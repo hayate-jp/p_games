@@ -67,13 +67,13 @@
       align-items: center;
       width: 100%;
       height: 100dvh;
-      max-width: 1040px;
+      max-width: 1080px;
       margin: 0 auto;
-      padding-top: max(8px, var(--safe-top));
-      padding-bottom: max(10px, var(--safe-bottom));
-      padding-left: max(10px, var(--safe-left));
-      padding-right: max(10px, var(--safe-right));
-      gap: clamp(5px, 1vh, 10px);
+      padding-top: max(6px, var(--safe-top));
+      padding-bottom: max(8px, var(--safe-bottom));
+      padding-left: max(8px, var(--safe-left));
+      padding-right: max(8px, var(--safe-right));
+      gap: clamp(4px, 0.9vh, 10px);
     }
 
     /* ヘッダー */
@@ -82,30 +82,34 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       flex-shrink: 0;
+      min-width: 0;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       min-width: 0;
+      flex: 1 1 auto;
     }
 
     .back-link {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 6px 10px;
-      border-radius: 10px;
+      gap: 3px;
+      height: clamp(28px, 4vh, 34px);
+      padding: 0 clamp(7px, 1.8vw, 10px);
+      border-radius: 9px;
       background: rgba(30, 41, 59, 0.85);
       border: 1px solid var(--panel-border);
       color: #cbd5e1;
       text-decoration: none;
-      font-size: clamp(0.72rem, 2vw, 0.8rem);
+      font-size: clamp(0.7rem, 2vw, 0.8rem);
       font-weight: 700;
       white-space: nowrap;
+      flex-shrink: 0;
       transition: background 0.15s, color 0.15s;
     }
 
@@ -116,10 +120,12 @@
 
     .game-title {
       margin: 0;
-      font-size: clamp(0.98rem, 3vw, 1.22rem);
+      font-size: clamp(0.88rem, 3.6vw, 1.22rem);
       font-weight: 900;
-      letter-spacing: 0.08em;
+      letter-spacing: clamp(0.03em, 0.3vw, 0.08em);
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       background: linear-gradient(90deg, #38bdf8, #a855f7, #f472b6);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
@@ -128,7 +134,7 @@
     .top-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       flex-shrink: 0;
     }
 
@@ -137,13 +143,13 @@
       align-items: center;
       justify-content: center;
       gap: 4px;
-      height: clamp(30px, 4.2vh, 36px);
-      padding: 0 clamp(8px, 2vw, 12px);
-      border-radius: 10px;
+      height: clamp(28px, 4vh, 34px);
+      padding: 0 clamp(7px, 1.8vw, 12px);
+      border-radius: 9px;
       border: 1px solid var(--panel-border);
       background: rgba(30, 41, 59, 0.85);
       color: var(--text-main);
-      font-size: clamp(0.72rem, 1.9vw, 0.82rem);
+      font-size: clamp(0.7rem, 1.9vw, 0.82rem);
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
@@ -165,14 +171,38 @@
       color: #bae6fd;
     }
 
-    /* モバイル縦持ち用コンパクトHUD */
+    .btn-label-full {
+      display: inline;
+    }
+
+    @media (max-width: 480px) {
+      .app-shell {
+        padding-left: max(6px, var(--safe-left));
+        padding-right: max(6px, var(--safe-right));
+      }
+
+      .btn-label-full {
+        display: none;
+      }
+
+      .icon-btn {
+        min-width: 34px;
+        padding: 0 8px;
+      }
+    }
+
+    /* 超縦長モバイル用コンパクトHUD（layout-top-hud 時のみ表示） */
     .mobile-hud {
       display: none;
       width: 100%;
-      max-width: 480px;
+      max-width: 520px;
       grid-template-columns: clamp(58px, 16vw, 76px) 1fr clamp(58px, 16vw, 76px);
       gap: 6px;
       flex-shrink: 0;
+    }
+
+    .app-shell.layout-top-hud .mobile-hud {
+      display: grid;
     }
 
     .mobile-mini-card {
@@ -188,7 +218,7 @@
     }
 
     .mobile-mini-label {
-      font-size: 0.6rem;
+      font-size: 0.58rem;
       font-weight: 800;
       letter-spacing: 0.08em;
       color: var(--text-sub);
@@ -208,20 +238,20 @@
     }
 
     .m-stat-label {
-      font-size: 0.58rem;
+      font-size: 0.56rem;
       font-weight: 700;
       color: var(--text-sub);
       letter-spacing: 0.05em;
     }
 
     .m-stat-val {
-      font-size: clamp(0.84rem, 2.8vw, 1rem);
+      font-size: clamp(0.82rem, 2.8vw, 1rem);
       font-weight: 900;
       font-variant-numeric: tabular-nums;
       color: #fff;
     }
 
-    /* メインゲーム領域 */
+    /* メインゲーム領域（layout-wide / layout-side-rail / layout-top-hud の3モードを自動最適切替） */
     .game-layout {
       flex: 1 1 auto;
       min-height: 0;
@@ -229,16 +259,17 @@
       display: flex;
       align-items: stretch;
       justify-content: center;
-      gap: clamp(10px, 2vw, 20px);
+      gap: clamp(10px, 1.8vw, 20px);
     }
 
     .side-col {
-      width: clamp(152px, 19vw, 196px);
+      width: var(--side-w, clamp(152px, 19vw, 196px));
       display: flex;
       flex-direction: column;
       justify-content: center;
       gap: clamp(8px, 1.5vh, 14px);
       flex-shrink: 0;
+      min-width: 0;
     }
 
     .card {
@@ -248,6 +279,7 @@
       padding: clamp(8px, 1.4vh, 12px);
       backdrop-filter: blur(10px);
       box-shadow: 0 10px 28px rgba(2, 6, 23, 0.45);
+      min-width: 0;
     }
 
     .card-title {
@@ -259,6 +291,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 4px;
     }
 
     .card-badge {
@@ -267,6 +300,7 @@
       border-radius: 999px;
       background: rgba(56, 189, 248, 0.16);
       color: var(--accent);
+      white-space: nowrap;
     }
 
     .preview-box {
@@ -279,16 +313,36 @@
       border: 1px solid rgba(148, 163, 184, 0.12);
     }
 
+    .preview-box.clickable {
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .preview-box.clickable:hover {
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+
+    .preview-box.clickable:active {
+      background: rgba(56, 189, 248, 0.16);
+    }
+
     .preview-box.locked {
       opacity: 0.45;
     }
 
     .preview-box canvas {
+      display: block;
       max-width: 100%;
       height: auto;
     }
 
     .stat-list {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(5px, 1vh, 8px);
+    }
+
+    .stat-pair {
       display: flex;
       flex-direction: column;
       gap: clamp(5px, 1vh, 8px);
@@ -301,6 +355,7 @@
       border-radius: 10px;
       padding: 6px 10px;
       border: 1px solid rgba(148, 163, 184, 0.1);
+      min-width: 0;
     }
 
     .stat-label {
@@ -308,6 +363,7 @@
       font-weight: 700;
       letter-spacing: 0.08em;
       color: var(--text-sub);
+      white-space: nowrap;
     }
 
     .stat-value {
@@ -316,6 +372,9 @@
       font-variant-numeric: tabular-nums;
       color: var(--text-main);
       line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .stat-value.gold { color: var(--gold); }
@@ -416,7 +475,7 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: clamp(12px, 3vw, 22px);
+      padding: clamp(10px, 3vw, 20px);
       z-index: 10;
       transition: opacity 0.2s ease;
     }
@@ -427,51 +486,53 @@
     }
 
     .overlay-badge {
-      font-size: 0.66rem;
+      font-size: clamp(0.56rem, 1.8vw, 0.66rem);
       font-weight: 800;
-      letter-spacing: 0.12em;
-      padding: 3px 10px;
+      letter-spacing: 0.1em;
+      padding: 3px 9px;
       border-radius: 999px;
       background: rgba(56, 189, 248, 0.16);
       color: var(--accent);
       border: 1px solid rgba(56, 189, 248, 0.35);
-      margin-bottom: 8px;
+      margin-bottom: 6px;
+      max-width: 100%;
     }
 
     .overlay h2 {
       margin: 0 0 6px;
-      font-size: clamp(1.35rem, 5vw, 1.9rem);
+      font-size: clamp(1.18rem, 4.6vw, 1.85rem);
       font-weight: 900;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.06em;
       background: linear-gradient(135deg, #f8fafc, #38bdf8 60%, #a855f7);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
 
     .overlay p {
-      margin: 0 0 12px;
-      font-size: clamp(0.74rem, 2.3vw, 0.84rem);
+      margin: 0 0 10px;
+      font-size: clamp(0.68rem, 2.2vw, 0.84rem);
       color: #cbd5e1;
-      line-height: 1.55;
+      line-height: 1.5;
     }
 
     .gesture-chips {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 5px;
-      margin-bottom: 14px;
-      max-width: 260px;
+      gap: 4px;
+      margin-bottom: 12px;
+      max-width: 100%;
     }
 
     .gesture-chip {
-      font-size: 0.66rem;
+      font-size: clamp(0.58rem, 1.9vw, 0.66rem);
       font-weight: 700;
       color: #e2e8f0;
       background: rgba(30, 41, 59, 0.88);
       border: 1px solid rgba(148, 163, 184, 0.26);
       border-radius: 999px;
-      padding: 3px 8px;
+      padding: 2px 7px;
+      white-space: nowrap;
     }
 
     .result-grid {
@@ -480,24 +541,24 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .result-box {
       background: rgba(30, 41, 59, 0.8);
       border: 1px solid rgba(148, 163, 184, 0.2);
       border-radius: 10px;
-      padding: 6px;
+      padding: 5px 6px;
     }
 
     .result-label {
-      font-size: 0.62rem;
+      font-size: 0.6rem;
       color: var(--text-sub);
       font-weight: 700;
     }
 
     .result-val {
-      font-size: 1rem;
+      font-size: clamp(0.88rem, 3vw, 1rem);
       font-weight: 900;
       color: #fff;
       font-variant-numeric: tabular-nums;
@@ -511,7 +572,7 @@
       background: rgba(251, 191, 36, 0.18);
       border: 1px solid rgba(251, 191, 36, 0.55);
       color: var(--gold);
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 800;
       letter-spacing: 0.06em;
     }
@@ -521,13 +582,13 @@
     }
 
     .primary-btn {
-      min-width: clamp(148px, 42vw, 184px);
-      padding: 11px 20px;
+      width: min(100%, 190px);
+      padding: clamp(9px, 1.8vh, 11px) 14px;
       border: none;
       border-radius: 12px;
       background: linear-gradient(135deg, #0ea5e9, #6366f1);
       color: #fff;
-      font-size: clamp(0.86rem, 2.6vw, 0.96rem);
+      font-size: clamp(0.8rem, 2.6vw, 0.96rem);
       font-weight: 800;
       letter-spacing: 0.04em;
       cursor: pointer;
@@ -540,13 +601,13 @@
 
     .secondary-btn {
       margin-top: 8px;
-      min-width: clamp(148px, 42vw, 184px);
-      padding: 8px 16px;
+      width: min(100%, 190px);
+      padding: 8px 12px;
       border-radius: 10px;
       border: 1px solid var(--panel-border);
       background: rgba(30, 41, 59, 0.85);
       color: #e2e8f0;
-      font-size: 0.82rem;
+      font-size: clamp(0.74rem, 2.3vw, 0.82rem);
       font-weight: 700;
       cursor: pointer;
     }
@@ -555,9 +616,9 @@
     .touch-pad-wrap {
       display: none;
       width: 100%;
-      max-width: 480px;
+      max-width: 520px;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
       flex-shrink: 0;
     }
 
@@ -568,13 +629,13 @@
     .touch-row-2 {
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
-      gap: 6px;
+      gap: 5px;
     }
 
     .touch-controls {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
+      gap: 5px;
     }
 
     .t-btn {
@@ -582,12 +643,12 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      height: clamp(42px, 6.4vh, 52px);
-      border-radius: 12px;
+      height: clamp(40px, 5.8vh, 50px);
+      border-radius: 11px;
       border: 1px solid rgba(148, 163, 184, 0.28);
       background: rgba(30, 41, 59, 0.92);
       color: #f8fafc;
-      font-size: clamp(0.95rem, 2.8vw, 1.08rem);
+      font-size: clamp(0.92rem, 2.8vw, 1.06rem);
       font-weight: 800;
       cursor: pointer;
       box-shadow: 0 3px 0 rgba(2, 6, 23, 0.72);
@@ -595,22 +656,22 @@
     }
 
     .t-btn span {
-      font-size: 0.56rem;
+      font-size: 0.54rem;
       color: var(--text-sub);
       font-weight: 700;
       margin-top: 1px;
     }
 
     .touch-row-2 .t-btn {
-      height: clamp(36px, 5.2vh, 44px);
+      height: clamp(32px, 4.6vh, 40px);
       flex-direction: row;
-      gap: 6px;
-      font-size: 0.82rem;
+      gap: 5px;
+      font-size: 0.8rem;
     }
 
     .touch-row-2 .t-btn span {
       margin-top: 0;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       color: #e2e8f0;
     }
 
@@ -631,120 +692,285 @@
       border-color: rgba(168, 85, 247, 0.5);
     }
 
-    /* スマホ・タブレット縦持ちなど幅が狭い画面 */
-    @media (max-width: 820px) and (min-height: 541px) {
-      .side-col {
-        display: none;
-      }
-
-      .mobile-hud {
-        display: grid;
-      }
+    /* =====================================================================
+       フレキシブル3モード（JS が画面比率・利用可能領域から最適な盤面最大モードを自動選択）
+       1) .layout-wide       : 3カラム（PC・タブレット・スマホ横持ち）
+       2) .layout-side-rail  : 2カラム（スマホ縦持ち標準：盤面を大きく取り、右にコンパクトレール）
+       3) .layout-top-hud    : 1カラム（超縦長画面：上コンパクトHUD＋盤面フル幅）
+       ===================================================================== */
+    .app-shell.layout-wide .game-layout {
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      gap: var(--wide-gap, clamp(10px, 1.8vw, 20px));
     }
 
-    /* スマホ横持ち・高さが極端に低い画面向けフレキシブルレイアウト */
-    @media (max-height: 540px) {
-      .app-shell {
-        gap: 4px;
-        padding-top: max(4px, var(--safe-top));
-        padding-bottom: max(4px, var(--safe-bottom));
-      }
+    .app-shell.layout-side-rail .game-layout {
+      display: grid;
+      grid-template-columns: auto var(--rail-w, 92px);
+      grid-template-rows: auto 1fr;
+      justify-content: center;
+      align-content: center;
+      align-items: start;
+      column-gap: 6px;
+      row-gap: 6px;
+    }
 
-      .mobile-hud {
-        display: none !important;
-      }
+    .app-shell.layout-side-rail .board-wrap {
+      grid-column: 1;
+      grid-row: 1 / span 2;
+      flex: 0 0 auto;
+      align-self: center;
+    }
 
-      .side-col {
-        display: flex;
-        width: clamp(118px, 20vw, 160px);
-        gap: 6px;
-      }
+    .app-shell.layout-side-rail .side-right {
+      grid-column: 2;
+      grid-row: 1;
+      width: 100%;
+      justify-content: flex-start;
+      gap: 6px;
+    }
 
-      .card {
-        padding: 6px 8px;
-        border-radius: 10px;
-      }
+    .app-shell.layout-side-rail .side-left {
+      grid-column: 2;
+      grid-row: 2;
+      width: 100%;
+      justify-content: flex-start;
+      gap: 6px;
+    }
 
-      .card-title {
-        font-size: 0.62rem;
-        margin-bottom: 4px;
-      }
+    .app-shell.layout-side-rail .controls-card,
+    .app-shell.layout-side-rail .card-badge,
+    .app-shell.layout-side-rail .stats-card .card-title {
+      display: none;
+    }
 
-      .controls-card {
-        display: none;
-      }
+    .app-shell.layout-side-rail .card {
+      padding: 6px;
+      border-radius: 11px;
+      box-shadow: 0 6px 18px rgba(2, 6, 23, 0.4);
+    }
 
-      .stat-item {
-        padding: 3px 6px;
-      }
+    .app-shell.layout-side-rail .card-title {
+      font-size: 0.6rem;
+      letter-spacing: 0.1em;
+      margin-bottom: 4px;
+      justify-content: center;
+    }
 
-      .stat-label {
-        font-size: 0.55rem;
-      }
+    .app-shell.layout-side-rail .preview-box {
+      padding: 4px;
+      border-radius: 8px;
+    }
 
-      .stat-value {
-        font-size: 0.9rem;
-      }
+    .app-shell.layout-side-rail #nextCanvas {
+      max-height: clamp(108px, 26dvh, 176px);
+      width: auto;
+      max-width: 100%;
+    }
 
-      .preview-box {
-        padding: 3px;
-      }
+    .app-shell.layout-side-rail #holdCanvas {
+      max-height: clamp(36px, 8.5dvh, 62px);
+      width: auto;
+      max-width: 100%;
+    }
 
-      .touch-pad-wrap {
-        max-width: 100%;
-      }
+    .app-shell.layout-side-rail .stat-list {
+      gap: 4px;
+    }
 
-      .app-shell.pad-visible .touch-pad-wrap {
-        flex-direction: row;
-        gap: 6px;
-      }
+    .app-shell.layout-side-rail .stat-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
 
-      .touch-row-2 {
-        flex: 0 0 38%;
-      }
+    .app-shell.layout-side-rail .stat-item {
+      padding: 4px 5px;
+      border-radius: 8px;
+      text-align: center;
+    }
 
-      .touch-controls {
-        flex: 1 1 auto;
-      }
+    .app-shell.layout-side-rail .stat-label {
+      font-size: 0.52rem;
+      letter-spacing: 0.04em;
+    }
 
-      .t-btn, .touch-row-2 .t-btn {
+    .app-shell.layout-side-rail .stat-value {
+      font-size: clamp(0.76rem, 3vw, 0.98rem);
+    }
+
+    /* 高さが特にタイトな小型スマホ縦持ち時のサイドレール圧縮 */
+    .app-shell.layout-side-rail.rail-compact .game-layout {
+      row-gap: 4px;
+    }
+
+    .app-shell.layout-side-rail.rail-compact .side-left,
+    .app-shell.layout-side-rail.rail-compact .side-right {
+      gap: 4px;
+    }
+
+    .app-shell.layout-side-rail.rail-compact .card {
+      padding: 4px 5px;
+    }
+
+    .app-shell.layout-side-rail.rail-compact .card-title {
+      font-size: 0.54rem;
+      margin-bottom: 2px;
+    }
+
+    .app-shell.layout-side-rail.rail-compact .preview-box {
+      padding: 2px;
+    }
+
+    .app-shell.layout-side-rail.rail-compact #nextCanvas {
+      max-height: 112px;
+      width: auto;
+    }
+
+    .app-shell.layout-side-rail.rail-compact #holdCanvas {
+      max-height: 36px;
+      width: auto;
+    }
+
+    .app-shell.layout-side-rail.rail-compact .stat-item {
+      padding: 3px 4px;
+    }
+
+    .app-shell.layout-side-rail.rail-compact .stat-value {
+      font-size: 0.78rem;
+    }
+
+    /* 1カラム（超縦長画面向け） */
+    .app-shell.layout-top-hud .side-col {
+      display: none;
+    }
+
+    /* 高さが低い小型縦持ち画面ではタッチパッドをややスリム化 */
+    @media (max-height: 560px) and (max-width: 539px) {
+      .t-btn {
         height: 36px;
-        font-size: 0.85rem;
+        font-size: 0.88rem;
       }
-
       .t-btn span {
         display: none;
       }
+      .touch-row-2 .t-btn {
+        height: 29px;
+        font-size: 0.74rem;
+      }
+      .touch-row-2 .t-btn span {
+        display: inline;
+        font-size: 0.64rem;
+      }
     }
 
-    /* 幅も高さも両方狭い超小型画面 */
-    @media (max-width: 560px) and (max-height: 540px) {
-      .side-col {
-        display: none;
-      }
-      .mobile-hud {
-        display: grid !important;
-      }
+    /* スマホ横持ち・高さが極端に低い画面向けコンパクト化 */
+    .app-shell.compact-landscape {
+      gap: 4px;
+      padding-top: max(4px, var(--safe-top));
+      padding-bottom: max(4px, var(--safe-bottom));
+    }
+
+    .app-shell.compact-landscape .side-col {
+      gap: 6px;
+    }
+
+    .app-shell.compact-landscape .card {
+      padding: 6px 8px;
+      border-radius: 10px;
+    }
+
+    .app-shell.compact-landscape .card-title {
+      font-size: 0.62rem;
+      margin-bottom: 4px;
+    }
+
+    .app-shell.compact-landscape .controls-card {
+      display: none;
+    }
+
+    .app-shell.compact-landscape .stat-list,
+    .app-shell.compact-landscape .stat-pair {
+      gap: 4px;
+    }
+
+    .app-shell.compact-landscape .stat-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .app-shell.compact-landscape .stat-item {
+      padding: 3px 6px;
+    }
+
+    .app-shell.compact-landscape .stat-label {
+      font-size: 0.54rem;
+    }
+
+    .app-shell.compact-landscape .stat-value {
+      font-size: 0.88rem;
+    }
+
+    .app-shell.compact-landscape .preview-box {
+      padding: 3px;
+    }
+
+    .app-shell.compact-landscape #nextCanvas {
+      max-height: 140px;
+      width: auto;
+    }
+
+    .app-shell.compact-landscape #holdCanvas {
+      max-height: 44px;
+      width: auto;
+    }
+
+    .app-shell.compact-landscape .touch-pad-wrap {
+      max-width: 100%;
+    }
+
+    .app-shell.compact-landscape.pad-visible .touch-pad-wrap {
+      flex-direction: row;
+      gap: 6px;
+    }
+
+    .app-shell.compact-landscape .touch-row-2 {
+      flex: 0 0 38%;
+    }
+
+    .app-shell.compact-landscape .touch-controls {
+      flex: 1 1 auto;
+    }
+
+    .app-shell.compact-landscape .t-btn,
+    .app-shell.compact-landscape .touch-row-2 .t-btn {
+      height: 34px;
+      font-size: 0.85rem;
+    }
+
+    .app-shell.compact-landscape .t-btn span {
+      display: none;
     }
   </style>
 </head>
 <body>
-  <div class="app-shell" id="appShell">
+  <div class="app-shell layout-side-rail" id="appShell">
     <!-- ヘッダー -->
-    <header class="top-bar">
+    <header class="top-bar" id="topBar">
       <div class="brand">
         <a href="../index.html" class="back-link" aria-label="トップページに戻る">← TOP</a>
         <h1 class="game-title">TETRIS NEO</h1>
       </div>
       <div class="top-actions">
-        <button id="padBtn" class="icon-btn" type="button" aria-label="タッチボタンの表示切替">🎮 PAD</button>
-        <button id="soundBtn" class="icon-btn" type="button" aria-label="効果音の切り替え">🔊 ON</button>
-        <button id="pauseBtn" class="icon-btn" type="button" aria-label="一時停止">⏸ PAUSE</button>
+        <button id="padBtn" class="icon-btn" type="button" aria-label="タッチボタンの表示切替">🎮<span class="btn-label-full"> PAD</span> <span id="padStateText">ON</span></button>
+        <button id="soundBtn" class="icon-btn" type="button" aria-label="効果音の切り替え"><span id="soundIcon">🔊</span><span class="btn-label-full" id="soundLabel">ON</span></button>
+        <button id="pauseBtn" class="icon-btn" type="button" aria-label="一時停止"><span id="pauseIcon">⏸</span><span class="btn-label-full" id="pauseLabel">PAUSE</span></button>
       </div>
     </header>
 
-    <!-- モバイル縦持ち用コンパクトHUD -->
-    <section class="mobile-hud" aria-label="ゲームステータス">
+    <!-- 超縦長画面向けコンパクトHUD -->
+    <section class="mobile-hud" id="mobileHud" aria-label="ゲームステータス">
       <div class="mobile-mini-card" id="mobileHoldCard" title="タップでホールド">
         <div class="mobile-mini-label">HOLD</div>
         <canvas id="mobileHoldCanvas" width="56" height="34"></canvas>
@@ -770,20 +996,20 @@
     </section>
 
     <!-- メインゲーム領域 -->
-    <main class="game-layout">
-      <!-- 左パネル -->
-      <aside class="side-col">
-        <div class="card">
+    <main class="game-layout" id="gameLayout">
+      <!-- 左パネル（サイドレール時は右下へ自動配置） -->
+      <aside class="side-col side-left">
+        <div class="card hold-card">
           <div class="card-title">
             <span>HOLD</span>
             <span class="card-badge">C / ↑フリック</span>
           </div>
-          <div class="preview-box" id="holdBox">
-            <canvas id="holdCanvas" width="120" height="78"></canvas>
+          <div class="preview-box clickable" id="holdBox" title="タップでホールド">
+            <canvas id="holdCanvas" width="120" height="72"></canvas>
           </div>
         </div>
 
-        <div class="card">
+        <div class="card stats-card">
           <div class="card-title"><span>STATS</span></div>
           <div class="stat-list">
             <div class="stat-item">
@@ -791,16 +1017,18 @@
               <span class="stat-value" id="scoreVal">0</span>
             </div>
             <div class="stat-item">
-              <span class="stat-label">BEST SCORE</span>
+              <span class="stat-label">BEST</span>
               <span class="stat-value gold" id="bestVal">0</span>
             </div>
-            <div class="stat-item">
-              <span class="stat-label">LEVEL</span>
-              <span class="stat-value accent" id="levelVal">1</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">LINES</span>
-              <span class="stat-value" id="linesVal">0</span>
+            <div class="stat-pair">
+              <div class="stat-item">
+                <span class="stat-label">LEVEL</span>
+                <span class="stat-value accent" id="levelVal">1</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">LINES</span>
+                <span class="stat-value" id="linesVal">0</span>
+              </div>
             </div>
           </div>
         </div>
@@ -864,15 +1092,15 @@
         </div>
       </div>
 
-      <!-- 右パネル -->
-      <aside class="side-col">
-        <div class="card">
+      <!-- 右パネル（サイドレール時は右上へ自動配置） -->
+      <aside class="side-col side-right">
+        <div class="card next-card">
           <div class="card-title">
             <span>NEXT</span>
             <span class="card-badge">3 PIECES</span>
           </div>
           <div class="preview-box">
-            <canvas id="nextCanvas" width="120" height="226"></canvas>
+            <canvas id="nextCanvas" width="120" height="204"></canvas>
           </div>
         </div>
 
@@ -921,7 +1149,9 @@
       const VISIBLE_ROWS = 20;
       const HIDDEN_ROWS = 2;
       const ROWS = VISIBLE_ROWS + HIDDEN_ROWS;
-      const CELL = 32; // 内部解像度 320x640
+      const CELL = 32; // 論理解像度 320x640（Retina端末ではDPRスケーリングで高精細描画）
+      const BOARD_W = COLS * CELL;
+      const BOARD_H = VISIBLE_ROWS * CELL;
 
       const LOCK_DELAY_MS = 500;
       const MAX_LOCK_RESETS = 15;
@@ -1080,6 +1310,9 @@
       // 3. DOM 要素参照
       // =========================================================================
       const appShell = document.getElementById('appShell');
+      const topBar = document.getElementById('topBar');
+      const mobileHud = document.getElementById('mobileHud');
+      const touchPadWrap = document.getElementById('touchPadWrap');
       const boardWrap = document.getElementById('boardWrap');
       const boardStage = document.getElementById('boardStage');
       const boardCanvas = document.getElementById('boardCanvas');
@@ -1115,16 +1348,36 @@
       const finalLevel = document.getElementById('finalLevel');
 
       const padBtn = document.getElementById('padBtn');
+      const padStateText = document.getElementById('padStateText');
       const soundBtn = document.getElementById('soundBtn');
+      const soundIcon = document.getElementById('soundIcon');
+      const soundLabel = document.getElementById('soundLabel');
       const pauseBtn = document.getElementById('pauseBtn');
+      const pauseIcon = document.getElementById('pauseIcon');
+      const pauseLabel = document.getElementById('pauseLabel');
       const startBtn = document.getElementById('startBtn');
       const resumeBtn = document.getElementById('resumeBtn');
       const restartFromPauseBtn = document.getElementById('restartFromPauseBtn');
       const retryBtn = document.getElementById('retryBtn');
 
       // =========================================================================
-      // 4. フレキシブルサイズ計算 ＆ タッチパッド表示管理
+      // 4. フレキシブルレイアウト ＆ 高DPIボードサイズ計算 ＆ タッチパッド表示管理
       // =========================================================================
+      let currentDpr = 1;
+      let currentLayoutMode = '';
+
+      function syncBoardCanvasResolution() {
+        const dpr = Math.min(2.5, Math.max(1, window.devicePixelRatio || 1));
+        const targetW = Math.round(BOARD_W * dpr);
+        const targetH = Math.round(BOARD_H * dpr);
+        if (boardCanvas.width !== targetW || boardCanvas.height !== targetH || currentDpr !== dpr) {
+          currentDpr = dpr;
+          boardCanvas.width = targetW;
+          boardCanvas.height = targetH;
+        }
+        ctx.setTransform(currentDpr, 0, 0, currentDpr, 0, 0);
+      }
+
       function isTouchCapableDevice() {
         return window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
       }
@@ -1143,37 +1396,120 @@
       function applyPadVisibility(save = false) {
         appShell.classList.toggle('pad-visible', showTouchPad);
         padBtn.classList.toggle('active', showTouchPad);
-        padBtn.textContent = showTouchPad ? '🎮 PAD ON' : '🎮 PAD OFF';
+        padStateText.textContent = showTouchPad ? 'ON' : 'OFF';
         if (save) {
           try { localStorage.setItem(STORAGE_PAD_KEY, showTouchPad ? 'on' : 'off'); } catch (_) {}
         }
+        fitBoard();
         requestAnimationFrame(fitBoard);
       }
 
-      function fitBoard() {
-        const availW = boardWrap.clientWidth;
-        const availH = boardWrap.clientHeight;
-        if (availW <= 0 || availH <= 0) return;
+      function calcStageSize(maxW, maxH, capH = 920) {
+        const stagePad = 10; // board-stage padding 5px * 2
+        const availW = Math.max(120, maxW);
+        const availH = Math.max(220, Math.min(maxH, capH));
 
-        // 1:2 の盤面比率（枠パディング10px分含む）で最大サイズを算出
-        const maxStageH = Math.min(availH, 740);
-        let stageH = maxStageH;
-        let stageW = Math.floor((stageH - 10) / 2) + 10;
+        let stageH = Math.floor(availH);
+        let stageW = Math.floor((stageH - stagePad) / 2) + stagePad;
 
         if (stageW > availW) {
           stageW = Math.floor(availW);
-          stageH = Math.floor((stageW - 10) * 2) + 10;
+          stageH = Math.floor((stageW - stagePad) * 2) + stagePad;
         }
 
-        boardStage.style.width = `${Math.max(120, stageW)}px`;
-        boardStage.style.height = `${Math.max(240, stageH)}px`;
+        return {
+          w: Math.max(110, stageW),
+          h: Math.max(210, stageH)
+        };
+      }
+
+      function fitBoard() {
+        syncBoardCanvasResolution();
+
+        const cs = getComputedStyle(appShell);
+        const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+        const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+        const rowGap = parseFloat(cs.rowGap) || 6;
+
+        const innerW = appShell.clientWidth - padX;
+        const innerH = appShell.clientHeight - padY;
+        if (innerW <= 0 || innerH <= 0) return;
+
+        // スマホ横持ちなどの低身長環境フラグを先に適用（タッチパッド1行化の高さを反映するため）
+        const isCompactLandscape = innerH <= 540 && innerW >= 540;
+        appShell.classList.toggle('compact-landscape', isCompactLandscape);
+
+        const topBarH = topBar.offsetHeight || 34;
+        const padWrapH = showTouchPad ? (touchPadWrap.offsetHeight || (isCompactLandscape ? 38 : 82)) : 0;
+        const baseGaps = showTouchPad ? rowGap * 2 : rowGap;
+        const mainAvailH = Math.max(180, innerH - topBarH - padWrapH - baseGaps);
+
+        // 1) 3カラム (layout-wide) 候補を評価
+        const sideW = isCompactLandscape
+          ? Math.round(Math.min(156, Math.max(112, innerW * 0.19)))
+          : Math.round(Math.min(196, Math.max(144, innerW * 0.19)));
+        const wideGap = innerW >= 920 ? 18 : 12;
+        const wideAvailW = innerW - sideW * 2 - wideGap * 2;
+        const canUseWide =
+          (isCompactLandscape && wideAvailW >= 150) ||
+          (!isCompactLandscape && innerW >= 720 && wideAvailW >= 240);
+
+        let chosenMode = 'layout-side-rail';
+        let stage = { w: 240, h: 480 };
+        let railW = 92;
+
+        if (canUseWide) {
+          chosenMode = 'layout-wide';
+          stage = calcStageSize(wideAvailW, mainAvailH, 920);
+          appShell.style.setProperty('--side-w', `${sideW}px`);
+          appShell.style.setProperty('--wide-gap', `${wideGap}px`);
+        } else {
+          // 2) 2カラム (layout-side-rail: 盤面＋右サイドレール) vs 3) 1カラム (layout-top-hud: 上HUD＋盤面フル幅)
+          const railGap = 6;
+          const minRailW = Math.round(Math.min(112, Math.max(76, innerW * 0.22)));
+          const maxRailW = Math.round(Math.min(156, Math.max(118, innerW * 0.34)));
+
+          const sideStage = calcStageSize(Math.max(120, innerW - minRailW - railGap), mainAvailH, 860);
+
+          const measuredHudH = mobileHud.offsetHeight > 0 ? mobileHud.offsetHeight : 54;
+          const topStage = calcStageSize(innerW, Math.max(180, mainAvailH - measuredHudH - rowGap), 860);
+
+          // 超極細画面または超縦長画面（上HUDにした方が盤面が明確に大きくなる場合）のみ1カラムを採用
+          const preferTopHud = innerW < 300 || (topStage.w > sideStage.w + 14);
+
+          if (preferTopHud) {
+            chosenMode = 'layout-top-hud';
+            stage = topStage;
+          } else {
+            chosenMode = 'layout-side-rail';
+            stage = sideStage;
+            // 残った横幅を右サイドレールに配分して画面幅を無駄なく活用
+            const remainW = innerW - stage.w - railGap;
+            railW = Math.round(Math.min(maxRailW, Math.max(minRailW, remainW)));
+            appShell.style.setProperty('--rail-w', `${railW}px`);
+          }
+        }
+
+        if (currentLayoutMode !== chosenMode) {
+          appShell.classList.remove('layout-wide', 'layout-side-rail', 'layout-top-hud');
+          appShell.classList.add(chosenMode);
+          currentLayoutMode = chosenMode;
+        }
+
+        appShell.classList.toggle('rail-compact', chosenMode === 'layout-side-rail' && mainAvailH < 460);
+
+        boardStage.style.width = `${stage.w}px`;
+        boardStage.style.height = `${stage.h}px`;
       }
 
       if (typeof ResizeObserver !== 'undefined') {
         const ro = new ResizeObserver(() => fitBoard());
-        ro.observe(boardWrap);
+        ro.observe(appShell);
       }
       window.addEventListener('resize', fitBoard);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', fitBoard);
+      }
       window.addEventListener('orientationchange', () => setTimeout(fitBoard, 120));
 
       // =========================================================================
@@ -1570,7 +1906,7 @@
           title,
           sub,
           color,
-          y: boardCanvas.height * 0.42 + offsetY,
+          y: BOARD_H * 0.42 + offsetY,
           life: 1.0
         });
       }
@@ -1578,11 +1914,11 @@
       function addGestureRipple(clientX, clientY, label, color = '#38bdf8') {
         const rect = boardCanvas.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
-        const x = ((clientX - rect.left) / rect.width) * boardCanvas.width;
-        const y = ((clientY - rect.top) / rect.height) * boardCanvas.height;
+        const x = ((clientX - rect.left) / rect.width) * BOARD_W;
+        const y = ((clientY - rect.top) / rect.height) * BOARD_H;
         gestureRipples.push({
-          x: Math.max(24, Math.min(boardCanvas.width - 24, x)),
-          y: Math.max(24, Math.min(boardCanvas.height - 24, y)),
+          x: Math.max(24, Math.min(BOARD_W - 24, x)),
+          y: Math.max(24, Math.min(BOARD_H - 24, y)),
           label,
           color,
           life: 1.0
@@ -1639,7 +1975,8 @@
         titleOverlay.classList.add('hidden');
         pauseOverlay.classList.add('hidden');
         gameOverOverlay.classList.add('hidden');
-        pauseBtn.textContent = '⏸ PAUSE';
+        pauseIcon.textContent = '⏸';
+        pauseLabel.textContent = 'PAUSE';
 
         updateHUD();
         spawnPiece();
@@ -1654,11 +1991,13 @@
           state = 'PAUSED';
           activeGesture = null;
           pauseOverlay.classList.remove('hidden');
-          pauseBtn.textContent = '▶ RESUME';
+          pauseIcon.textContent = '▶';
+          pauseLabel.textContent = 'RESUME';
         } else if (state === 'PAUSED') {
           state = 'PLAYING';
           pauseOverlay.classList.add('hidden');
-          pauseBtn.textContent = '⏸ PAUSE';
+          pauseIcon.textContent = '⏸';
+          pauseLabel.textContent = 'PAUSE';
           lastTimestamp = performance.now();
         }
       }
@@ -1793,7 +2132,7 @@
         for (let i = 0; i < 3; i++) {
           const t = nextQueue[i];
           if (t) {
-            drawMiniPiece(nextCtx, nextCanvas.width, nextCanvas.height, t, i === 0 ? 21 : 18, 39 + i * 74);
+            drawMiniPiece(nextCtx, nextCanvas.width, nextCanvas.height, t, i === 0 ? 20 : 17, 36 + i * 66);
           }
         }
 
@@ -1804,21 +2143,22 @@
       }
 
       function renderBoard() {
+        ctx.setTransform(currentDpr, 0, 0, currentDpr, 0, 0);
         ctx.fillStyle = '#060b16';
-        ctx.fillRect(0, 0, boardCanvas.width, boardCanvas.height);
+        ctx.fillRect(0, 0, BOARD_W, BOARD_H);
 
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
         ctx.lineWidth = 1;
         for (let c = 1; c < COLS; c++) {
           ctx.beginPath();
           ctx.moveTo(c * CELL + 0.5, 0);
-          ctx.lineTo(c * CELL + 0.5, boardCanvas.height);
+          ctx.lineTo(c * CELL + 0.5, BOARD_H);
           ctx.stroke();
         }
         for (let r = 1; r < VISIBLE_ROWS; r++) {
           ctx.beginPath();
           ctx.moveTo(0, r * CELL + 0.5);
-          ctx.lineTo(boardCanvas.width, r * CELL + 0.5);
+          ctx.lineTo(BOARD_W, r * CELL + 0.5);
           ctx.stroke();
         }
 
@@ -1904,15 +2244,15 @@
           ctx.font = '900 22px Inter, "Noto Sans JP", sans-serif';
           ctx.lineWidth = 4;
           ctx.strokeStyle = 'rgba(2, 6, 23, 0.9)';
-          ctx.strokeText(pop.title, boardCanvas.width / 2, pop.y);
+          ctx.strokeText(pop.title, BOARD_W / 2, pop.y);
           ctx.fillStyle = pop.color;
-          ctx.fillText(pop.title, boardCanvas.width / 2, pop.y);
+          ctx.fillText(pop.title, BOARD_W / 2, pop.y);
 
           if (pop.sub) {
             ctx.font = '800 14px Inter, "Noto Sans JP", sans-serif';
-            ctx.strokeText(pop.sub, boardCanvas.width / 2, pop.y + 20);
+            ctx.strokeText(pop.sub, BOARD_W / 2, pop.y + 20);
             ctx.fillStyle = '#f8fafc';
-            ctx.fillText(pop.sub, boardCanvas.width / 2, pop.y + 20);
+            ctx.fillText(pop.sub, BOARD_W / 2, pop.y + 20);
           }
           ctx.restore();
         }
@@ -2145,7 +2485,13 @@
         }
       });
 
-      // モバイルHUDのHOLD枠タップでもホールド可能に
+      // HOLD枠（サイドレール・デスクトップ・モバイルHUDすべて）タップでホールド可能に
+      holdBox.addEventListener('pointerdown', (e) => {
+        if (state !== 'PLAYING') return;
+        e.preventDefault();
+        performHold();
+      });
+
       mobileHoldCard.addEventListener('pointerdown', (e) => {
         if (state !== 'PLAYING') return;
         e.preventDefault();
@@ -2351,7 +2697,8 @@
 
       soundBtn.addEventListener('click', () => {
         sfx.enabled = !sfx.enabled;
-        soundBtn.textContent = sfx.enabled ? '🔊 ON' : '🔇 OFF';
+        soundIcon.textContent = sfx.enabled ? '🔊' : '🔇';
+        soundLabel.textContent = sfx.enabled ? 'ON' : 'OFF';
       });
 
       // 初期表示
