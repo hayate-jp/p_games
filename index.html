@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ブラウザゲームコレクション（オセロ・チェス・ゴムdeびょーん・チャリ走・テトリス） | 公式サイト</title>
+  <meta name="description" content="AI最善手サポート付きオセロ・チェス、爽快アクション『ゴムdeびょーん』『チャリ走』、落ちものパズル『テトリス』をPC・スマホで無料プレイできるブラウザゲーム集。" />
+
+  <!-- Google Analytics 4 (GA4) 共通ローダー（./config.ini から測定IDを読み込み） -->
+  <script src="./ga4.js"></script>
+  <script>
+    GA4.init();
+
+    // ゲーム選択クリックをGA4カスタムイベントとして記録
+    function trackGameSelect(gameName, sourceArea) {
+      GA4.trackEvent('select_game', {
+        game_name: gameName,
+        source_area: sourceArea
+      });
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, #0f172a 65%);
+      color: #f8fafc;
+      line-height: 1.65;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1000px;
+      padding: 24px 16px 48px;
+    }
+
+    /* ヘッダー */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0 24px;
+      border-bottom: 1px solid #334155;
+      margin-bottom: 32px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      font-weight: 800;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: 0.03em;
+    }
+
+    .logo-badge {
+      font-size: 0.72rem;
+      background: #0ea5e9;
+      color: #0f172a;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 800;
+    }
+
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .header-nav a {
+      font-weight: 700;
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: opacity 0.15s ease;
+    }
+
+    .header-nav a:hover {
+      opacity: 0.8;
+    }
+
+    /* ヒーローセクション */
+    .hero {
+      text-align: center;
+      padding: 16px 12px 40px;
+    }
+
+    .hero-tag {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #7dd3fc;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.5rem, 4vw, 2.2rem);
+      line-height: 1.35;
+      margin: 0 0 14px;
+      letter-spacing: 0.02em;
+    }
+
+    .hero p {
+      max-width: 680px;
+      margin: 0 auto 28px;
+      color: #cbd5e1;
+      font-size: 0.95rem;
+    }
+
+    /* プレイ開始ボタン（オセロ・チェス・ゴムdeびょーん） */
+    .cta-group {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 1rem;
+      padding: 14px 26px;
+      border-radius: 12px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+    }
+
+    .cta-btn.reversi {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      box-shadow: 0 10px 24px rgba(239, 68, 68, 0.38);
+    }
+
+    .cta-btn.chess {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      box-shadow: 0 10px 24px rgba(14, 165, 233, 0.38);
+    }
+
+    .cta-btn.gdb {
+      background: linear-gradient(135deg, #10b981, #059669);
+      box-shadow: 0 10px 24px rgba(16, 185, 129, 0.38);
+    }
+
+    .cta-btn.crs {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      box-shadow: 0 10px 24px rgba(245, 158, 11, 0.38);
+    }
+
+    .cta-btn.ttls {
+      background: linear-gradient(135deg, #a855f7, #7c3aed);
+      box-shadow: 0 10px 24px rgba(168, 85, 247, 0.38);
+    }
+
+    .cta-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.07);
+    }
+
+    .sub-note {
+      display: block;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+
+    /* ゲームラインナップ・特徴カード */
+    .section-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin: 0 0 14px;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(275px, 1fr));
+      gap: 16px;
+      margin-top: 8px;
+    }
+
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.16s ease, transform 0.16s ease;
+    }
+
+    .card:hover {
+      border-color: #475569;
+      transform: translateY(-2px);
+    }
+
+    .card-top {
+      margin-bottom: 14px;
+    }
+
+    .card-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .card-icon {
+      font-size: 1.6rem;
+    }
+
+    .genre-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #0f172a;
+      color: #94a3b8;
+      border: 1px solid #334155;
+    }
+
+    .genre-pill.new {
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .card h2 {
+      font-size: 1.08rem;
+      margin: 0 0 8px;
+      color: #f8fafc;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 0.86rem;
+      color: #94a3b8;
+    }
+
+    .card-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      text-decoration: none;
+      padding-top: 10px;
+      border-top: 1px solid #334155;
+    }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid #334155;
+      text-align: center;
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">
+        <span>🎮 ブラウザゲームコレクション</span>
+        <span class="logo-badge">無料・インストール不要</span>
+      </div>
+      <!-- ヘッダーナビゲーション -->
+      <nav class="header-nav" aria-label="ゲーム一覧メニュー">
+        <a href="./reversi/index.html" onclick="trackGameSelect('reversi', 'header')" style="color:#fca5a5;">
+          オセロ →
+        </a>
+        <a href="./chess/index.html" onclick="trackGameSelect('chess', 'header')" style="color:#38bdf8;">
+          チェス →
+        </a>
+        <a href="./gdb/index.html" onclick="trackGameSelect('gomu_de_byon', 'header')" style="color:#6ee7b7;">
+          ゴムdeびょーん →
+        </a>
+        <a href="./crs/index.html" onclick="trackGameSelect('chari_so', 'header')" style="color:#fcd34d;">
+          チャリ走 →
+        </a>
+        <a href="./ttls/index.html" onclick="trackGameSelect('tetris', 'header')" style="color:#d8b4fe;">
+          テトリス →
+        </a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <span class="hero-tag">ボードゲーム × アクション × パズル 公開中</span>
+      <h1>思考と反射で楽しむ、<br />PC・スマホ対応ブラウザゲーム集</h1>
+      <p>
+        最善手と戦術理由をリアルタイム解説する「オセロ」「チェス」から、直感操作のアクション「ゴムdeびょーん」「チャリ走」、スワイプ対応の本格パズル「テトリス」まで、ブラウザからすぐ無料で遊べます。
+      </p>
+
+      <!-- 各ゲームへのメインリンクボタン -->
+      <div class="cta-group">
+        <a href="./reversi/index.html" onclick="trackGameSelect('reversi', 'hero')" class="cta-btn reversi">
+          <span>⚫⚪ オセロをプレイ</span>
+          <span>▶</span>
+        </a>
+        <a href="./chess/index.html" onclick="trackGameSelect('chess', 'hero')" class="cta-btn chess">
+          <span>♔ チェスをプレイ</span>
+          <span>▶</span>
+        </a>
+        <a href="./gdb/index.html" onclick="trackGameSelect('gomu_de_byon', 'hero')" class="cta-btn gdb">
+          <span>🟢 ゴムdeびょーん</span>
+          <span>▶</span>
+        </a>
+        <a href="./crs/index.html" onclick="trackGameSelect('chari_so', 'hero')" class="cta-btn crs">
+          <span>🚲 チャリ走</span>
+          <span>▶</span>
+        </a>
+        <a href="./ttls/index.html" onclick="trackGameSelect('tetris', 'hero')" class="cta-btn ttls">
+          <span>🧱 テトリス</span>
+          <span>▶</span>
+        </a>
+      </div>
+      <span class="sub-note">登録不要・無料・PC / スマートフォン完全対応</span>
+    </section>
+
+    <h2 class="section-title">🕹️ 公開中のゲーム一覧</h2>
+
+    <section class="features">
+      <!-- 1. オセロ -->
+      <article class="card">
+        <div class="card-top">
+          <div class="card-header-row">
+            <span class="card-icon">⚫⚪</span>
+            <span class="genre-pill">AI戦略ボードゲーム</span>
+          </div>
+          <h2>オセロ（リバーシ）</h2>
+          <p>10,000局の自己対戦学習済みAIと「相手をパスさせる」「角確保」「低開放度」など4つの戦略サポートモード・戦術理由解説を搭載しています。</p>
+        </div>
+        <a href="./reversi/index.html" onclick="trackGameSelect('reversi', 'card')" class="card-link" style="color:#fca5a5;">
+          <span>▶ オセロをプレイする</span>
+        </a>
+      </article>
+
+      <!-- 2. チェス -->
+      <article class="card">
+        <div class="card-top">
+          <div class="card-header-row">
+            <span class="card-icon">♔♕</span>
+            <span class="genre-pill">戦略ボードゲーム</span>
+          </div>
+          <h2>チェス（Chess）</h2>
+          <p>奥深い盤面戦略と読み合いを楽しめる本格チェス。PCのワイド画面でもスマートフォンの縦画面でも快適にブラウザ対局が可能です。</p>
+        </div>
+        <a href="./chess/index.html" onclick="trackGameSelect('chess', 'card')" class="card-link" style="color:#38bdf8;">
+          <span>▶ チェスをプレイする</span>
+        </a>
+      </article>
+
+      <!-- 3. ゴムdeびょーん -->
+      <article class="card">
+        <div class="card-top">
+          <div class="card-header-row">
+            <span class="card-icon">🟢✨</span>
+            <span class="genre-pill">アクション</span>
+          </div>
+          <h2>ゴムdeびょーん</h2>
+          <p>ゴムの弾力と反発を活かしてびょーんと飛び跳ねる爽快アクションゲーム！PCのマウス操作でもスマホのタッチ操作でも直感的に楽しめます。</p>
+        </div>
+        <a href="./gdb/index.html" onclick="trackGameSelect('gomu_de_byon', 'card')" class="card-link" style="color:#6ee7b7;">
+          <span>▶ ゴムdeびょーんをプレイする</span>
+        </a>
+      </article>
+
+      <!-- 4. チャリ走 -->
+      <article class="card">
+        <div class="card-top">
+          <div class="card-header-row">
+            <span class="card-icon">🚲💨</span>
+            <span class="genre-pill">ランアクション</span>
+          </div>
+          <h2>チャリ走</h2>
+          <p>自転車で疾走しながらタイミングよくジャンプして障害物や谷を飛び越える爽快ランアクション！どこまで走り抜けられるか記録に挑戦しよう。</p>
+        </div>
+        <a href="./crs/index.html" onclick="trackGameSelect('chari_so', 'card')" class="card-link" style="color:#fcd34d;">
+          <span>▶ チャリ走をプレイする</span>
+        </a>
+      </article>
+
+      <!-- 5. テトリス -->
+      <article class="card">
+        <div class="card-top">
+          <div class="card-header-row">
+            <span class="card-icon">🧱✨</span>
+            <span class="genre-pill new">NEW! 落ちものパズル</span>
+          </div>
+          <h2>テトリス（TETRIS NEO）</h2>
+          <p>SRS回転・ゴースト・ホールド・T-Spin＆コンボ対応の本格テトリス！PCキーボードはもちろん、スマホ盤面の直接スワイプ・フリック操作にも対応しています。</p>
+        </div>
+        <a href="./ttls/index.html" onclick="trackGameSelect('tetris', 'card')" class="card-link" style="color:#d8b4fe;">
+          <span>▶ テトリスをプレイする</span>
+        </a>
+      </article>
+    </section>
+
+    <footer>
+      <p>© 2026 Browser Game Collection — Powered by GitHub Pages</p>
+      <p style="margin-top:6px; font-size:0.74rem; color:#64748b;">
+        当サイトではアクセス状況の把握とサービス改善のため Google Analytics を利用しています（個人を特定する情報は収集しません）。
+      </p>
+    </footer>
+  </div>
+</body>
+</html>

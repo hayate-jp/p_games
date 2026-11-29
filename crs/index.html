@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>チャリ走DX</title>
+
+    <!-- Google Analytics 4 (GA4) 共通ローダー（../config.ini から測定IDを読み込み） -->
+    <script src="../ga4.js"></script>
+    <script>
+        GA4.init({
+            config: {
+                send_page_view: true,
+                app_name: 'ChariSoDX_WebGame'
+            }
+        });
+    </script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        /* ゲーム全体のフォントとタッチ操作最適化 */
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            touch-action: manipulation;
+            overflow: hidden;
+            height: 100vh;
+            height: 100dvh;
+        }
+
+        /* 立体的なアーケード風ボタン */
+        .btn-arcade {
+            transition: all 0.1s ease;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.25);
+            touch-action: manipulation;
+            cursor: pointer;
+        }
+        .btn-arcade:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+        }
+
+        /* タイトル文字の縁取り */
+        .text-outline {
+            text-shadow:
+                -2px -2px 0 #1e293b,
+                 2px -2px 0 #1e293b,
+                -2px  2px 0 #1e293b,
+                 2px  2px 0 #1e293b,
+                 0px  5px 0 #0f172a;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 flex items-center justify-center w-screen h-[100dvh] p-1.5 sm:p-4 overflow-hidden">
+
+    <!-- ゲームメインコンテナ：スマホでは画面高さいっぱいに広げ、PCでは16:9の最大幅内に収める -->
+    <div id="game-wrapper" class="relative w-full h-full max-w-4xl sm:h-auto sm:max-h-[92dvh] sm:aspect-[16/9] bg-sky-300 rounded-2xl overflow-hidden shadow-2xl border-2 sm:border-4 border-slate-800">
+        
+        <!-- ゲーム描画キャンバス -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- マイルストーン達成ポップアップ通知 -->
+        <div id="milestone-toast" class="hidden absolute top-14 sm:top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none w-max max-w-[90%]">
+            <div class="bg-slate-900/90 text-amber-300 border-2 border-amber-400 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full shadow-xl flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-sm font-black tracking-wide animate-bounce">
+                <span>🏆 ACHIEVEMENT:</span>
+                <span id="milestone-toast-text">100m 突破！</span>
+            </div>
+        </div>
+
+        <!-- プレイ中のHUD（スコア・モード表示） -->
+        <div id="hud" class="hidden absolute top-0 left-0 w-full p-2.5 sm:p-5 flex justify-between items-start gap-2 pointer-events-none">
+            <!-- 現在のモード表示バッジ -->
+            <div class="flex flex-col gap-1 sm:gap-1.5">
+                <span id="hud-mode-badge" class="inline-block px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-sm font-black tracking-wider shadow-md border-2 border-slate-900 bg-amber-400 text-slate-900">
+                    通常モード (2段ジャンプ)
+                </span>
+                <div class="flex flex-wrap gap-1 sm:gap-1.5">
+                    <span id="hud-jump-info" class="text-[11px] sm:text-sm font-bold text-slate-800 bg-white/85 backdrop-blur-sm px-2 sm:px-2.5 py-0.5 rounded-lg inline-block w-fit">
+                        残りジャンプ: 2回
+                    </span>
+                    <span id="hud-total-jumps" class="text-[11px] sm:text-sm font-bold text-indigo-900 bg-indigo-100/90 backdrop-blur-sm px-2 sm:px-2.5 py-0.5 rounded-lg inline-block w-fit">
+                        累計ジャンプ: 0回
+                    </span>
+                </div>
+            </div>
+
+            <!-- 走行距離・ハイスコア -->
+            <div class="text-right bg-slate-900/85 text-white px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl border-2 border-slate-700 shadow-lg shrink-0">
+                <div class="text-[9px] sm:text-xs text-slate-300 font-bold">走行距離</div>
+                <div id="hud-distance" class="text-xl sm:text-4xl font-black tracking-tight text-amber-400 font-mono leading-tight">
+                    0000<span class="text-xs sm:text-lg ml-0.5 text-white">m</span>
+                </div>
+                <div id="hud-best" class="text-[9px] sm:text-xs text-sky-300 font-bold mt-0.5">
+                    BEST: 0000m
+                </div>
+            </div>
+        </div>
+
+        <!-- タイトル / モード選択画面 -->
+        <div id="start-screen" class="absolute inset-0 z-30 bg-slate-900/45 backdrop-blur-[2px] flex flex-col items-center justify-center p-3 sm:p-4 text-center overflow-y-auto">
+            <div class="bg-white/95 border-3 sm:border-4 border-slate-900 rounded-2xl sm:rounded-3xl p-4 sm:p-8 max-w-md w-full shadow-2xl my-auto">
+                <div class="inline-block bg-rose-500 text-white text-[10px] sm:text-xs font-black px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full mb-1.5 sm:mb-2 border-2 border-slate-900">
+                    爆走アクション！
+                </div>
+                <h1 class="text-3xl sm:text-5xl font-black text-amber-400 text-outline tracking-wider mb-1.5 sm:mb-2">
+                    チャリ走DX
+                </h1>
+                <p class="text-slate-600 text-xs sm:text-sm font-bold mb-4 sm:mb-6">
+                    画面タップ・クリック または [Space / ↑] でジャンプ！
+                </p>
+
+                <!-- モード選択ボタン群 -->
+                <div class="space-y-2.5 sm:space-y-4">
+                    <!-- 通常モード -->
+                    <button type="button" id="btn-normal-mode" class="btn-arcade w-full bg-amber-400 hover:bg-amber-300 text-slate-900 border-3 sm:border-4 border-slate-900 rounded-xl sm:rounded-2xl p-3 sm:p-4 text-left flex items-center justify-between">
+                        <div>
+                            <div class="text-base sm:text-xl font-black flex items-center gap-1.5 sm:gap-2">
+                                <span>🚲 通常モード</span>
+                            </div>
+                            <div class="text-[11px] sm:text-xs font-bold text-slate-800 mt-0.5">
+                                王道の2段ジャンプ！スリル満点の崖越え
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0 ml-2">
+                            <span class="block text-[9px] sm:text-[10px] font-bold text-slate-700">BEST</span>
+                            <span id="best-normal-display" class="text-sm sm:text-base font-black font-mono">0m</span>
+                        </div>
+                    </button>
+
+                    <!-- 無限ジャンプモード -->
+                    <button type="button" id="btn-infinite-mode" class="btn-arcade w-full bg-gradient-to-r from-cyan-400 to-indigo-500 hover:from-cyan-300 hover:to-indigo-400 text-white border-3 sm:border-4 border-slate-900 rounded-xl sm:rounded-2xl p-3 sm:p-4 text-left flex items-center justify-between">
+                        <div>
+                            <div class="text-base sm:text-xl font-black flex flex-wrap items-center gap-1.5 sm:gap-2">
+                                <span>🚀 無限ジャンプモード</span>
+                                <span class="bg-yellow-300 text-slate-900 text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full font-black">ORIGINAL</span>
+                            </div>
+                            <div class="text-[11px] sm:text-xs font-bold text-cyan-50 mt-0.5">
+                                空中で何回でもジャンプ可能！爽快空中散歩
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0 ml-2">
+                            <span class="block text-[9px] sm:text-[10px] font-bold text-cyan-100">BEST</span>
+                            <span id="best-infinite-display" class="text-sm sm:text-base font-black font-mono">0m</span>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ゲームオーバー画面 -->
+        <div id="gameover-screen" class="hidden absolute inset-0 z-30 bg-slate-950/65 backdrop-blur-sm flex flex-col items-center justify-center p-3 sm:p-4 text-center overflow-y-auto">
+            <div class="bg-white border-3 sm:border-4 border-slate-900 rounded-2xl sm:rounded-3xl p-4 sm:p-8 max-w-sm w-full shadow-2xl my-auto">
+                <div id="gameover-reason" class="text-rose-500 font-black text-xs sm:text-base mb-0.5 sm:mb-1">
+                    崖に落ちた！
+                </div>
+                <h2 class="text-2xl sm:text-4xl font-black text-slate-900 mb-3 sm:mb-4">
+                    GAME OVER
+                </h2>
+
+                <!-- スコア結果表示ボックス -->
+                <div class="bg-slate-100 border-2 border-slate-300 rounded-xl sm:rounded-2xl p-3 sm:p-4 mb-4 sm:mb-5">
+                    <div id="result-mode-label" class="text-[11px] sm:text-xs font-black text-slate-500 mb-0.5 sm:mb-1">
+                        通常モード
+                    </div>
+                    <div class="text-3xl sm:text-5xl font-black text-amber-500 font-mono my-0.5 sm:my-1">
+                        <span id="result-distance">0</span><span class="text-lg sm:text-xl text-slate-700 ml-1">m</span>
+                    </div>
+                    <div id="new-record-badge" class="hidden inline-block bg-rose-500 text-white text-[11px] sm:text-xs font-black px-2.5 py-0.5 rounded-full mt-1 animate-bounce">
+                        🎉 NEW RECORD!
+                    </div>
+                    <div class="flex justify-center gap-3 sm:gap-4 text-[11px] sm:text-xs font-bold text-slate-500 mt-2 pt-2 border-t border-slate-200">
+                        <span>最高記録: <strong id="result-best" class="text-slate-800">0m</strong></span>
+                        <span>総ジャンプ: <strong id="result-jumps" class="text-slate-800">0回</strong></span>
+                    </div>
+                </div>
+
+                <!-- アクションボタン -->
+                <div class="flex flex-col gap-2.5 sm:gap-3">
+                    <button type="button" id="btn-retry" class="btn-arcade w-full bg-emerald-400 hover:bg-emerald-300 text-slate-900 font-black text-base sm:text-lg py-2.5 sm:py-3 rounded-xl border-3 sm:border-4 border-slate-900">
+                        🔄 もう一度走る
+                    </button>
+                    <button type="button" id="btn-switch-mode" class="btn-arcade w-full bg-slate-200 hover:bg-slate-300 text-slate-800 font-black text-xs sm:text-sm py-2 sm:py-2.5 rounded-xl border-2 border-slate-900">
+                        タイトル / モード変更
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =====================================================================
+         * チャリ走DX - ゲームロジック本体
+         * =====================================================================
+         */
+        (function () {
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+
+            // UI要素の取得
+            const startScreen = document.getElementById('start-screen');
+            const gameoverScreen = document.getElementById('gameover-screen');
+            const hud = document.getElementById('hud');
+            const hudModeBadge = document.getElementById('hud-mode-badge');
+            const hudJumpInfo = document.getElementById('hud-jump-info');
+            const hudTotalJumps = document.getElementById('hud-total-jumps');
+            const hudDistance = document.getElementById('hud-distance');
+            const hudBest = document.getElementById('hud-best');
+            const milestoneToast = document.getElementById('milestone-toast');
+            const milestoneToastText = document.getElementById('milestone-toast-text');
+
+            const bestNormalDisplay = document.getElementById('best-normal-display');
+            const bestInfiniteDisplay = document.getElementById('best-infinite-display');
+
+            const gameoverReasonEl = document.getElementById('gameover-reason');
+            const resultModeLabel = document.getElementById('result-mode-label');
+            const resultDistance = document.getElementById('result-distance');
+            const resultBest = document.getElementById('result-best');
+            const resultJumps = document.getElementById('result-jumps');
+            const newRecordBadge = document.getElementById('new-record-badge');
+
+            const btnNormalMode = document.getElementById('btn-normal-mode');
+            const btnInfiniteMode = document.getElementById('btn-infinite-mode');
+            const btnRetry = document.getElementById('btn-retry');
+            const btnSwitchMode = document.getElementById('btn-switch-mode');
+
+            // ハイスコア管理（localStorage）
+            const STORAGE_KEY_NORMAL = 'chari_so_best_normal_v1';
+            const STORAGE_KEY_INFINITE = 'chari_so_best_infinite_v1';
+
+            let bestScores = {
+                normal: parseInt(localStorage.getItem(STORAGE_KEY_NORMAL) || '0', 10),
+                infinite: parseInt(localStorage.getItem(STORAGE_KEY_INFINITE) || '0', 10)
+            };
+
+            function updateBestDisplays() {
+                bestNormalDisplay.textContent = `${bestScores.normal}m`;
+                bestInfiniteDisplay.textContent = `${bestScores.infinite}m`;
+            }
+            updateBestDisplays();
+
+            // 論理キャンバスサイズ
+            let width = 800;
+            let height = 450;
+
+            // ゲーム状態変数（resizeCanvasから参照されるため先に宣言）
+            let gameState = 'TITLE'; // 'TITLE' | 'PLAYING' | 'GAMEOVER'
+            let gameMode = 'normal'; // 'normal' | 'infinite'
+            let distance = 0;
+            let speed = 6.5;
+            let totalJumpsInRun = 0;
+            let runStartTimeMs = 0;
+            let lastTimestamp = 0;
+            let wheelAngle = 0;
+
+            // プレイヤー（チャリ）オブジェクト
+            const player = {
+                x: 130,
+                y: 200,
+                width: 44,
+                height: 36,
+                vy: 0,
+                gravity: 0.65,
+                jumpPower: -12.2,
+                jumpCount: 0,
+                maxJumps: 2,
+                grounded: false,
+                tilt: 0
+            };
+
+            // 足場（プラットフォーム）・装飾（雲・山）・エフェクト（波紋・火花）
+            let platforms = [];
+            let clouds = [];
+            let hills = [];
+            let ripples = [];
+            let particles = [];
+
+            function resizeCanvas() {
+                const wrapper = document.getElementById('game-wrapper');
+                const rect = wrapper.getBoundingClientRect();
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                const prevHeight = height;
+                width = rect.width || 800;
+                height = rect.height || 450;
+                canvas.width = Math.round(width * dpr);
+                canvas.height = Math.round(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                // 画面回転やモバイルアドレスバー伸縮時に既存の足場・プレイヤー位置も高さ比率に追従させる
+                if (prevHeight > 0 && height > 0 && Math.abs(prevHeight - height) > 2 && platforms.length > 0) {
+                    const ratioY = height / prevHeight;
+                    platforms.forEach(p => {
+                        p.y *= ratioY;
+                        p.height = height - p.y + 80;
+                    });
+                    player.y *= ratioY;
+                    player.x = Math.min(140, width * 0.18);
+                }
+            }
+            window.addEventListener('resize', resizeCanvas);
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', resizeCanvas);
+            }
+            resizeCanvas();
+
+            // マイルストーン達成管理（1プレイ1回のみ発火）
+            const MILESTONES = [100, 300, 500, 1000, 2000];
+            let achievedMilestones = new Set();
+            let toastTimeoutId = null;
+
+            function showMilestoneToast(meters) {
+                milestoneToastText.textContent = `${meters}m 突破！`;
+                milestoneToast.classList.remove('hidden');
+                if (toastTimeoutId) clearTimeout(toastTimeoutId);
+                toastTimeoutId = setTimeout(() => {
+                    milestoneToast.classList.add('hidden');
+                }, 2200);
+            }
+
+            function initBackground() {
+                clouds = [];
+                for (let i = 0; i < 6; i++) {
+                    clouds.push({
+                        x: Math.random() * width,
+                        y: 30 + Math.random() * (height * 0.35),
+                        scale: 0.6 + Math.random() * 0.8,
+                        speed: 0.4 + Math.random() * 0.6
+                    });
+                }
+                hills = [];
+                for (let i = 0; i < 5; i++) {
+                    hills.push({
+                        x: i * 260,
+                        w: 220 + Math.random() * 140,
+                        h: 80 + Math.random() * 70
+                    });
+                }
+            }
+
+            function spawnInitialPlatforms() {
+                platforms = [];
+                const baseFloorY = height * 0.72;
+                // スタート直後の安全な長い足場
+                platforms.push({
+                    x: 0,
+                    y: baseFloorY,
+                    width: width * 1.15,
+                    height: height - baseFloorY + 60,
+                    hasSpike: false
+                });
+
+                let currentX = width * 1.15;
+                while (currentX < width * 2.2) {
+                    currentX = appendNextPlatform(currentX, baseFloorY);
+                }
+            }
+
+            function appendNextPlatform(prevEndX, prevY) {
+                const difficulty = Math.min(distance / 800, 1);
+                const minGap = 75 + difficulty * 35;
+                const maxGap = gameMode === 'infinite'
+                    ? 190 + difficulty * 90
+                    : 155 + difficulty * 65;
+                const gap = minGap + Math.random() * (maxGap - minGap);
+
+                const minY = height * 0.38;
+                const maxY = height * 0.82;
+                const deltaY = (Math.random() - 0.52) * (gameMode === 'infinite' ? 190 : 125);
+                const nextY = Math.max(minY, Math.min(maxY, prevY + deltaY));
+
+                const nextW = 160 + Math.random() * (260 - difficulty * 70);
+                const nextX = prevEndX + gap;
+
+                // 障害物（三角コーン/トゲ）の配置確率
+                const canPlaceSpike = nextW > 230 && distance > 35;
+                const hasSpike = canPlaceSpike && Math.random() < (0.28 + difficulty * 0.25);
+                const spikeOffset = hasSpike ? nextW * (0.45 + Math.random() * 0.25) : 0;
+
+                platforms.push({
+                    x: nextX,
+                    y: nextY,
+                    width: nextW,
+                    height: height - nextY + 80,
+                    hasSpike,
+                    spikeOffset
+                });
+
+                return nextX + nextW;
+            }
+
+            function addRipple(x, y, isInfiniteAir) {
+                ripples.push({
+                    x,
+                    y,
+                    radius: 8,
+                    maxRadius: isInfiniteAir ? 52 : 36,
+                    alpha: 0.9,
+                    color: isInfiniteAir ? '#38bdf8' : '#fbbf24'
+                });
+            }
+
+            function addJumpParticles(x, y, isInfiniteAir) {
+                const count = isInfiniteAir ? 10 : 6;
+                for (let i = 0; i < count; i++) {
+                    particles.push({
+                        x,
+                        y,
+                        vx: -2 - Math.random() * 4,
+                        vy: (Math.random() - 0.5) * 4,
+                        size: 3 + Math.random() * 4,
+                        alpha: 1,
+                        color: isInfiniteAir ? '#22d3ee' : '#f8fafc'
+                    });
+                }
+            }
+
+            // ゲーム開始処理
+            function startGame(selectedMode) {
+                gameMode = selectedMode;
+                gameState = 'PLAYING';
+                distance = 0;
+                speed = 6.5;
+                totalJumpsInRun = 0;
+                runStartTimeMs = performance.now();
+                achievedMilestones.clear();
+                milestoneToast.classList.add('hidden');
+
+                ripples = [];
+                particles = [];
+                initBackground();
+                spawnInitialPlatforms();
+
+                const startFloorY = platforms[0].y;
+                player.x = Math.min(140, width * 0.18);
+                player.y = startFloorY - player.height;
+                player.vy = 0;
+                player.jumpCount = 0;
+                player.maxJumps = gameMode === 'infinite' ? Infinity : 2;
+                player.grounded = true;
+                player.tilt = 0;
+
+                // HUD表示更新
+                startScreen.classList.add('hidden');
+                gameoverScreen.classList.add('hidden');
+                hud.classList.remove('hidden');
+
+                if (gameMode === 'infinite') {
+                    hudModeBadge.textContent = '無限ジャンプモード (空中無制限)';
+                    hudModeBadge.className = 'inline-block px-3 py-1 rounded-full text-xs sm:text-sm font-black tracking-wider shadow-md border-2 border-slate-900 bg-cyan-400 text-slate-900';
+                    hudJumpInfo.textContent = '残りジャンプ: ∞ (無限)';
+                } else {
+                    hudModeBadge.textContent = '通常モード (2段ジャンプ)';
+                    hudModeBadge.className = 'inline-block px-3 py-1 rounded-full text-xs sm:text-sm font-black tracking-wider shadow-md border-2 border-slate-900 bg-amber-400 text-slate-900';
+                    hudJumpInfo.textContent = '残りジャンプ: 2回';
+                }
+
+                hudTotalJumps.textContent = '累計ジャンプ: 0回';
+                hudBest.textContent = `BEST: ${String(bestScores[gameMode]).padStart(4, '0')}m`;
+
+                // GA4: level_start イベント送信
+                GA4.trackEvent('level_start', {
+                    level_name: gameMode === 'infinite' ? 'infinite_jump_mode' : 'normal_2jump_mode',
+                    game_mode: gameMode
+                });
+
+                lastTimestamp = performance.now();
+            }
+
+            // ジャンプ入力処理
+            function triggerJump() {
+                if (gameState !== 'PLAYING') return;
+
+                if (gameMode === 'infinite' || player.jumpCount < player.maxJumps) {
+                    const isAirJump = !player.grounded;
+                    player.vy = player.jumpPower;
+                    player.grounded = false;
+                    player.jumpCount += 1;
+                    totalJumpsInRun += 1;
+
+                    addRipple(player.x + player.width * 0.4, player.y + player.height, gameMode === 'infinite' && isAirJump);
+                    addJumpParticles(player.x + 8, player.y + player.height - 4, gameMode === 'infinite' && isAirJump);
+
+                    hudTotalJumps.textContent = `累計ジャンプ: ${totalJumpsInRun}回`;
+                    if (gameMode === 'normal') {
+                        const rem = Math.max(0, player.maxJumps - player.jumpCount);
+                        hudJumpInfo.textContent = `残りジャンプ: ${rem}回`;
+                    }
+                }
+            }
+
+            // ゲームオーバー処理
+            function triggerGameOver(reasonText) {
+                if (gameState === 'GAMEOVER') return;
+                gameState = 'GAMEOVER';
+
+                const finalMeters = Math.floor(distance);
+                const playTimeSec = Number(((performance.now() - runStartTimeMs) / 1000).toFixed(1));
+
+                let isNewRecord = false;
+                if (finalMeters > bestScores[gameMode]) {
+                    bestScores[gameMode] = finalMeters;
+                    isNewRecord = true;
+                    localStorage.setItem(
+                        gameMode === 'infinite' ? STORAGE_KEY_INFINITE : STORAGE_KEY_NORMAL,
+                        String(finalMeters)
+                    );
+                    updateBestDisplays();
+                }
+
+                gameoverReasonEl.textContent = reasonText;
+                resultModeLabel.textContent = gameMode === 'infinite' ? '🚀 無限ジャンプモード' : '🚲 通常モード';
+                resultDistance.textContent = finalMeters;
+                resultBest.textContent = `${bestScores[gameMode]}m`;
+                resultJumps.textContent = `${totalJumpsInRun}回`;
+
+                if (isNewRecord) {
+                    newRecordBadge.classList.remove('hidden');
+                } else {
+                    newRecordBadge.classList.add('hidden');
+                }
+
+                hud.classList.add('hidden');
+                milestoneToast.classList.add('hidden');
+                gameoverScreen.classList.remove('hidden');
+
+                // GA4: level_end イベント送信（ジャンプ総数やプレイ時間もまとめて送信）
+                GA4.trackEvent('level_end', {
+                    level_name: gameMode === 'infinite' ? 'infinite_jump_mode' : 'normal_2jump_mode',
+                    game_mode: gameMode,
+                    score: finalMeters,
+                    jump_count: totalJumpsInRun,
+                    play_time_sec: playTimeSec,
+                    is_new_record: isNewRecord,
+                    failure_reason: reasonText,
+                    success: false
+                });
+            }
+
+            // 物理演算＆状態更新
+            function update(dtFactor) {
+                // タイトル画面でも背景とチャリをデモ走行させる
+                if (gameState === 'TITLE') {
+                    wheelAngle += 0.18 * dtFactor;
+                    clouds.forEach(c => {
+                        c.x -= c.speed * dtFactor;
+                        if (c.x < -120) c.x = width + 100;
+                    });
+                    return;
+                }
+
+                if (gameState !== 'PLAYING') return;
+
+                // 距離に応じたスピードアップ
+                speed = Math.min(13.5, 6.5 + distance * 0.0032);
+                const moveDx = speed * dtFactor;
+                distance += moveDx * 0.14;
+                wheelAngle += (moveDx / 14);
+
+                const currentMeters = Math.floor(distance);
+                hudDistance.innerHTML = `${String(currentMeters).padStart(4, '0')}<span class="text-sm sm:text-lg ml-0.5 text-white">m</span>`;
+
+                // マイルストーン達成チェック
+                for (const m of MILESTONES) {
+                    if (currentMeters >= m && !achievedMilestones.has(m)) {
+                        achievedMilestones.add(m);
+                        showMilestoneToast(m);
+                        GA4.trackEvent('unlock_achievement', {
+                            achievement_id: `distance_${m}m_${gameMode}`,
+                            game_mode: gameMode,
+                            milestone_meters: m
+                        });
+                    }
+                }
+
+                // 背景スクロール
+                clouds.forEach(c => {
+                    c.x -= (c.speed + speed * 0.08) * dtFactor;
+                    if (c.x < -120) c.x = width + 100;
+                });
+                hills.forEach(h => {
+                    h.x -= speed * 0.25 * dtFactor;
+                    if (h.x + h.w < 0) {
+                        h.x = width + Math.random() * 80;
+                    }
+                });
+
+                // プレイヤー重力適用
+                const prevBottom = player.y + player.height;
+                player.vy += player.gravity * dtFactor;
+                player.y += player.vy * dtFactor;
+                player.grounded = false;
+
+                // 足場移動と当たり判定
+                for (let i = 0; i < platforms.length; i++) {
+                    const p = platforms[i];
+                    p.x -= moveDx;
+
+                    const playerRight = player.x + player.width - 6;
+                    const playerLeft = player.x + 6;
+                    const playerBottom = player.y + player.height;
+
+                    // 足場との水平重なり
+                    if (playerRight > p.x && playerLeft < p.x + p.width) {
+                        // 上面への着地判定
+                        if (player.vy >= 0 && prevBottom <= p.y + 14 && playerBottom >= p.y) {
+                            player.y = p.y - player.height;
+                            player.vy = 0;
+                            player.grounded = true;
+                            player.jumpCount = 0;
+                            if (gameMode === 'normal') {
+                                hudJumpInfo.textContent = '残りジャンプ: 2回';
+                            }
+                        } else if (playerBottom > p.y + 14 && player.y < p.y + p.height) {
+                            // 足場の左側面への激突
+                            triggerGameOver('壁に激突した！');
+                            return;
+                        }
+
+                        // トゲ障害物との当たり判定
+                        if (p.hasSpike) {
+                            const spikeX = p.x + p.spikeOffset;
+                            const spikeTop = p.y - 22;
+                            if (
+                                playerRight > spikeX - 8 &&
+                                playerLeft < spikeX + 8 &&
+                                playerBottom > spikeTop + 4
+                            ) {
+                                triggerGameOver('トゲに刺さった！');
+                                return;
+                            }
+                        }
+                    }
+                }
+
+                // 画面外に出た古い足場を削除し、新しい足場を生成
+                if (platforms.length > 0 && platforms[0].x + platforms[0].width < -100) {
+                    platforms.shift();
+                }
+                const lastPlat = platforms[platforms.length - 1];
+                if (lastPlat && lastPlat.x + lastPlat.width < width * 1.8) {
+                    appendNextPlatform(lastPlat.x + lastPlat.width, lastPlat.y);
+                }
+
+                // 谷底への落下判定
+                if (player.y > height + 40) {
+                    triggerGameOver('崖に落ちた！');
+                    return;
+                }
+
+                // 車体の傾き計算
+                const targetTilt = player.grounded ? 0 : Math.max(-0.35, Math.min(0.45, player.vy * 0.03));
+                player.tilt += (targetTilt - player.tilt) * 0.2;
+
+                // 波紋＆パーティクル更新
+                ripples.forEach(r => {
+                    r.radius += 2.2 * dtFactor;
+                    r.alpha -= 0.045 * dtFactor;
+                });
+                ripples = ripples.filter(r => r.alpha > 0);
+
+                particles.forEach(pt => {
+                    pt.x += pt.vx * dtFactor;
+                    pt.y += pt.vy * dtFactor;
+                    pt.alpha -= 0.04 * dtFactor;
+                });
+                particles = particles.filter(pt => pt.alpha > 0);
+            }
+
+            // 描画処理
+            function draw() {
+                // 空のグラデーション（モードによって色調変化）
+                const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+                if (gameMode === 'infinite' && gameState === 'PLAYING') {
+                    skyGrad.addColorStop(0, '#0284c7');
+                    skyGrad.addColorStop(0.6, '#38bdf8');
+                    skyGrad.addColorStop(1, '#e0f2fe');
+                } else {
+                    skyGrad.addColorStop(0, '#38bdf8');
+                    skyGrad.addColorStop(0.65, '#bae6fd');
+                    skyGrad.addColorStop(1, '#f0f9ff');
+                }
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(0, 0, width, height);
+
+                // 遠景の山
+                hills.forEach(h => {
+                    ctx.fillStyle = gameMode === 'infinite' && gameState === 'PLAYING' ? '#7dd3fc' : '#86efac';
+                    ctx.beginPath();
+                    ctx.moveTo(h.x, height);
+                    ctx.quadraticCurveTo(h.x + h.w * 0.5, height - h.h * 2, h.x + h.w, height);
+                    ctx.closePath();
+                    ctx.fill();
+                });
+
+                // 雲の描画
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+                clouds.forEach(c => {
+                    ctx.save();
+                    ctx.translate(c.x, c.y);
+                    ctx.scale(c.scale, c.scale);
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 22, 0, Math.PI * 2);
+                    ctx.arc(20, -6, 26, 0, Math.PI * 2);
+                    ctx.arc(42, 0, 20, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // 足場（地面）の描画
+                platforms.forEach(p => {
+                    // 土台部分
+                    ctx.fillStyle = '#78350f';
+                    ctx.fillRect(p.x, p.y, p.width, p.height);
+
+                    // 側面の影
+                    ctx.fillStyle = '#451a03';
+                    ctx.fillRect(p.x, p.y, 8, p.height);
+
+                    // 上部の芝生
+                    ctx.fillStyle = gameMode === 'infinite' && gameState === 'PLAYING' ? '#22d3ee' : '#22c55e';
+                    ctx.fillRect(p.x, p.y, p.width, 12);
+
+                    // 芝生のハイライト線
+                    ctx.fillStyle = '#1e293b';
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(p.x, p.y, p.width, p.height);
+
+                    // トゲ障害物の描画
+                    if (p.hasSpike) {
+                        const sx = p.x + p.spikeOffset;
+                        ctx.fillStyle = '#ef4444';
+                        ctx.strokeStyle = '#1e293b';
+                        ctx.lineWidth = 2.5;
+                        ctx.beginPath();
+                        ctx.moveTo(sx - 11, p.y);
+                        ctx.lineTo(sx, p.y - 24);
+                        ctx.lineTo(sx + 11, p.y);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                });
+
+                // ジャンプ波紋エフェクト
+                ripples.forEach(r => {
+                    ctx.save();
+                    ctx.strokeStyle = r.color;
+                    ctx.globalAlpha = Math.max(0, r.alpha);
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.ellipse(r.x, r.y, r.radius, r.radius * 0.35, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                });
+
+                // パーティクル描画
+                particles.forEach(pt => {
+                    ctx.save();
+                    ctx.fillStyle = pt.color;
+                    ctx.globalAlpha = Math.max(0, pt.alpha);
+                    ctx.beginPath();
+                    ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // プレイヤー（チャリ＆棒人間）の描画
+                drawBicyclePlayer();
+            }
+
+            function drawBicyclePlayer() {
+                const drawX = gameState === 'TITLE' ? width * 0.25 : player.x;
+                const drawY = gameState === 'TITLE' ? height * 0.72 - player.height + Math.sin(wheelAngle * 0.5) * 3 : player.y;
+
+                ctx.save();
+                ctx.translate(drawX + player.width * 0.5, drawY + player.height * 0.5);
+                ctx.rotate(gameState === 'TITLE' ? 0 : player.tilt);
+                ctx.translate(-player.width * 0.5, -player.height * 0.5);
+
+                const wheelRadius = 9;
+                const rearWheelX = 9;
+                const frontWheelX = 35;
+                const wheelY = player.height - wheelRadius;
+
+                // 後輪・前輪
+                [rearWheelX, frontWheelX].forEach(wx => {
+                    ctx.fillStyle = '#1e293b';
+                    ctx.beginPath();
+                    ctx.arc(wx, wheelY, wheelRadius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#e2e8f0';
+                    ctx.beginPath();
+                    ctx.arc(wx, wheelY, wheelRadius - 3.5, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // スポーク回転
+                    ctx.strokeStyle = '#475569';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.moveTo(wx + Math.cos(wheelAngle) * 5, wheelY + Math.sin(wheelAngle) * 5);
+                    ctx.lineTo(wx - Math.cos(wheelAngle) * 5, wheelY - Math.sin(wheelAngle) * 5);
+                    ctx.stroke();
+                });
+
+                // 自転車フレーム（無限モード中はシアン、通常はレッド）
+                ctx.strokeStyle = gameMode === 'infinite' ? '#06b6d4' : '#ef4444';
+                ctx.lineWidth = 3;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(rearWheelX, wheelY);
+                ctx.lineTo(20, wheelY);
+                ctx.lineTo(29, wheelY - 11);
+                ctx.lineTo(15, wheelY - 11);
+                ctx.closePath();
+                ctx.moveTo(frontWheelX, wheelY);
+                ctx.lineTo(27, wheelY - 16);
+                ctx.stroke();
+
+                // ハンドル
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(25, wheelY - 16);
+                ctx.lineTo(31, wheelY - 16);
+                ctx.stroke();
+
+                // 無限モード時のなびくマフラー演出
+                if (gameMode === 'infinite') {
+                    ctx.strokeStyle = '#facc15';
+                    ctx.lineWidth = 3.5;
+                    ctx.beginPath();
+                    ctx.moveTo(18, 12);
+                    ctx.quadraticCurveTo(6, 10 + Math.sin(wheelAngle * 1.5) * 4, -6, 14 + Math.cos(wheelAngle * 1.5) * 5);
+                    ctx.stroke();
+                }
+
+                // 棒人間（ライダー）
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 3;
+                // 胴体
+                ctx.beginPath();
+                ctx.moveTo(15, wheelY - 12);
+                ctx.lineTo(20, 10);
+                // 腕
+                ctx.lineTo(29, wheelY - 16);
+                ctx.stroke();
+
+                // 頭
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.arc(21, 4, 5.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            // メインアニメーションループ
+            function gameLoop(timestamp) {
+                if (!lastTimestamp) lastTimestamp = timestamp;
+                const elapsed = timestamp - lastTimestamp;
+                lastTimestamp = timestamp;
+                const dtFactor = Math.min(elapsed / 16.667, 2.5);
+
+                update(dtFactor);
+                draw();
+                requestAnimationFrame(gameLoop);
+            }
+
+            // 初期背景・足場セットアップ
+            initBackground();
+            spawnInitialPlatforms();
+
+            // タッチ・クリック両対応の確実なボタンハンドラ登録ヘルパー
+            function bindActionButton(btnElement, handler) {
+                if (!btnElement) return;
+                let lastTriggered = 0;
+                const invokeOnce = (e) => {
+                    e.stopPropagation();
+                    const now = Date.now();
+                    if (now - lastTriggered < 350) return;
+                    lastTriggered = now;
+                    handler(e);
+                };
+                btnElement.addEventListener('click', invokeOnce);
+                btnElement.addEventListener('touchend', (e) => {
+                    e.preventDefault();
+                    invokeOnce(e);
+                }, { passive: false });
+            }
+
+            // UIボタンイベント登録
+            bindActionButton(btnNormalMode, () => {
+                GA4.trackEvent('select_content', {
+                    content_type: 'game_mode',
+                    item_id: 'normal_2jump_mode'
+                });
+                startGame('normal');
+            });
+
+            bindActionButton(btnInfiniteMode, () => {
+                GA4.trackEvent('select_content', {
+                    content_type: 'game_mode',
+                    item_id: 'infinite_jump_mode'
+                });
+                startGame('infinite');
+            });
+
+            bindActionButton(btnRetry, () => {
+                startGame(gameMode);
+            });
+
+            bindActionButton(btnSwitchMode, () => {
+                gameState = 'TITLE';
+                gameoverScreen.classList.add('hidden');
+                hud.classList.add('hidden');
+                startScreen.classList.remove('hidden');
+            });
+
+            // ジャンプ入力（キャンバス上のマウス・タッチ・キーボード）
+            canvas.addEventListener('pointerdown', (e) => {
+                if (gameState === 'PLAYING') {
+                    e.preventDefault();
+                    triggerJump();
+                }
+            });
+
+            window.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' || e.code === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+                    if (gameState === 'PLAYING') {
+                        e.preventDefault();
+                        triggerJump();
+                    }
+                }
+            });
+
+            // ウィンドウロード後にループ開始
+            let loopStarted = false;
+            function ensureLoopStarted() {
+                if (loopStarted) return;
+                loopStarted = true;
+                resizeCanvas();
+                requestAnimationFrame(gameLoop);
+            }
+            window.addEventListener('load', ensureLoopStarted);
+            ensureLoopStarted();
+        })();
+    </script>
+</body>
+</html>
