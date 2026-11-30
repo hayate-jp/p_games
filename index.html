@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ブラウザゲームコレクション（オセロ・チェス・ゴムdeびょーん・チャリ走・テトリス） | 公式サイト</title>
-  <meta name="description" content="AI最善手サポート付きオセロ・チェス、爽快アクション『ゴムdeびょーん』『チャリ走』、落ちものパズル『テトリス』をPC・スマホで無料プレイできるブラウザゲーム集。" />
+  <title>ブラウザゲームコレクション（オセロ・チェス・ゴムdeびょーん・チャリ走・テトリス・花札） | 公式サイト</title>
+  <meta name="description" content="AI最善手サポート付きオセロ・チェス・花札（こいこい）、爽快アクション『ゴムdeびょーん』『チャリ走』、落ちものパズル『テトリス』をPC・スマホで無料プレイできるブラウザゲーム集。" />
 
   <!-- Google Analytics 4 (GA4) 共通ローダー（./config.ini から測定IDを読み込み） -->
   <script src="./ga4.js"></script>
@@ -167,6 +167,11 @@
       box-shadow: 0 10px 24px rgba(168, 85, 247, 0.38);
     }
 
+    .cta-btn.hnfd {
+      background: linear-gradient(135deg, #f43f5e, #be123c);
+      box-shadow: 0 10px 24px rgba(244, 63, 94, 0.38);
+    }
+
     .cta-btn:hover {
       transform: translateY(-2px);
       filter: brightness(1.07);
@@ -302,14 +307,17 @@
         <a href="./ttls/index.html" onclick="trackGameSelect('tetris', 'header')" style="color:#d8b4fe;">
           テトリス →
         </a>
+        <a href="./hnfd/index.html" onclick="trackGameSelect('hanafuda', 'header')" style="color:#fda4af;">
+          花札 →
+        </a>
       </nav>
     </header>
 
     <section class="hero">
-      <span class="hero-tag">ボードゲーム × アクション × パズル 公開中</span>
+      <span class="hero-tag">ボードゲーム × カード × アクション × パズル 公開中</span>
       <h1>思考と反射で楽しむ、<br />PC・スマホ対応ブラウザゲーム集</h1>
       <p>
-        最善手と戦術理由をリアルタイム解説する「オセロ」「チェス」から、直感操作のアクション「ゴムdeびょーん」「チャリ走」、スワイプ対応の本格パズル「テトリス」まで、ブラウザからすぐ無料で遊べます。
+        最善手と戦術理由をリアルタイム解説する「オセロ」「チェス」「花札（こいこい）」から、直感操作のアクション「ゴムdeびょーん」「チャリ走」、スワイプ対応の本格パズル「テトリス」まで、ブラウザからすぐ無料で遊べます。
       </p>
 
       <!-- 各ゲームへのメインリンクボタン -->
@@ -332,6 +340,10 @@
         </a>
         <a href="./ttls/index.html" onclick="trackGameSelect('tetris', 'hero')" class="cta-btn ttls">
           <span>🧱 テトリス</span>
+          <span>▶</span>
+        </a>
+        <a href="./hnfd/index.html" onclick="trackGameSelect('hanafuda', 'hero')" class="cta-btn hnfd">
+          <span>🎴 花札（こいこい）</span>
           <span>▶</span>
         </a>
       </div>
@@ -406,13 +418,28 @@
         <div class="card-top">
           <div class="card-header-row">
             <span class="card-icon">🧱✨</span>
-            <span class="genre-pill new">NEW! 落ちものパズル</span>
+            <span class="genre-pill">落ちものパズル</span>
           </div>
           <h2>テトリス（TETRIS NEO）</h2>
           <p>SRS回転・ゴースト・ホールド・T-Spin＆コンボ対応の本格テトリス！PCキーボードはもちろん、スマホ盤面の直接スワイプ・フリック操作にも対応しています。</p>
         </div>
         <a href="./ttls/index.html" onclick="trackGameSelect('tetris', 'card')" class="card-link" style="color:#d8b4fe;">
           <span>▶ テトリスをプレイする</span>
+        </a>
+      </article>
+
+      <!-- 6. 花札（こいこい） -->
+      <article class="card">
+        <div class="card-top">
+          <div class="card-header-row">
+            <span class="card-icon">🎴🌸</span>
+            <span class="genre-pill new">NEW! AI戦術カードゲーム</span>
+          </div>
+          <h2>花札（こいこい）</h2>
+          <p>和モダンな48枚札で楽しむ本格「こいこい」！リアルタイムAI最善手ハイライト・4つの戦術方針・こいこい/あがり判断解説・リーチ警戒モニターを搭載しています。</p>
+        </div>
+        <a href="./hnfd/index.html" onclick="trackGameSelect('hanafuda', 'card')" class="card-link" style="color:#fda4af;">
+          <span>▶ 花札をプレイする</span>
         </a>
       </article>
     </section>
