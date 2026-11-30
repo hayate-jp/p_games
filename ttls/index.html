@@ -8,6 +8,7 @@
 
   <!-- Google Analytics 4 (GA4) 共通ローダー（../config.ini から測定IDを読み込み） -->
   <script src="../ga4.js"></script>
+  <script src="../i18n.js"></script>
   <script>
     GA4.init({
       config: {
@@ -15,7 +16,8 @@
         page_path: '/ttls/index.html'
       },
       defaultParams: {
-        game_title: 'tetris'
+        game_title: 'tetris',
+        language: I18N.getLang()
       }
     });
   </script>
@@ -962,7 +964,7 @@
         <a href="../index.html" class="back-link" aria-label="トップページに戻る">← TOP</a>
         <h1 class="game-title">TETRIS NEO</h1>
       </div>
-      <div class="top-actions">
+      <div class="top-actions" id="topActions">
         <button id="padBtn" class="icon-btn" type="button" aria-label="タッチボタンの表示切替">🎮<span class="btn-label-full"> PAD</span> <span id="padStateText">ON</span></button>
         <button id="soundBtn" class="icon-btn" type="button" aria-label="効果音の切り替え"><span id="soundIcon">🔊</span><span class="btn-label-full" id="soundLabel">ON</span></button>
         <button id="pauseBtn" class="icon-btn" type="button" aria-label="一時停止"><span id="pauseIcon">⏸</span><span class="btn-label-full" id="pauseLabel">PAUSE</span></button>
@@ -1002,9 +1004,9 @@
         <div class="card hold-card">
           <div class="card-title">
             <span>HOLD</span>
-            <span class="card-badge">C / ↑フリック</span>
+            <span class="card-badge" data-i18n="hold_badge">C / ↑フリック</span>
           </div>
-          <div class="preview-box clickable" id="holdBox" title="タップでホールド">
+          <div class="preview-box clickable" id="holdBox" data-i18n-title="tap_hold" title="タップでホールド">
             <canvas id="holdCanvas" width="120" height="72"></canvas>
           </div>
         </div>
@@ -1044,23 +1046,23 @@
             <div class="overlay" id="titleOverlay">
               <span class="overlay-badge">SWIPE • FLICK • KEYBOARD</span>
               <h2>TETRIS NEO</h2>
-              <p>盤面を直接スワイプ＆フリック操作可能！<br />T-Spin・Back-to-Back・コンボ対応</p>
+              <p data-i18n-html="title_desc">盤面を直接スワイプ＆フリック操作可能！<br />T-Spin・Back-to-Back・コンボ対応</p>
               <div class="gesture-chips">
-                <span class="gesture-chip">👆 タップ: 回転</span>
-                <span class="gesture-chip">↔ スワイプ: 移動</span>
-                <span class="gesture-chip">⬇ フリック: 落下</span>
-                <span class="gesture-chip">⬆ フリック: HOLD</span>
+                <span class="gesture-chip" data-i18n="chip_tap">👆 タップ: 回転</span>
+                <span class="gesture-chip" data-i18n="chip_swipe">↔ スワイプ: 移動</span>
+                <span class="gesture-chip" data-i18n="chip_down">⬇ フリック: 落下</span>
+                <span class="gesture-chip" data-i18n="chip_up">⬆ フリック: HOLD</span>
               </div>
-              <button id="startBtn" class="primary-btn" type="button">ゲームスタート</button>
+              <button id="startBtn" class="primary-btn" type="button" data-i18n="start_btn">ゲームスタート</button>
             </div>
 
             <!-- ポーズオーバーレイ -->
             <div class="overlay hidden" id="pauseOverlay">
               <span class="overlay-badge">PAUSED</span>
-              <h2>一時停止中</h2>
-              <p>再開ボタンまたはスペースで戻ります</p>
-              <button id="resumeBtn" class="primary-btn" type="button">ゲーム再開</button>
-              <button id="restartFromPauseBtn" class="secondary-btn" type="button">最初からやり直す</button>
+              <h2 data-i18n="pause_title">一時停止中</h2>
+              <p data-i18n="pause_desc">再開ボタンまたはスペースで戻ります</p>
+              <button id="resumeBtn" class="primary-btn" type="button" data-i18n="resume_btn">ゲーム再開</button>
+              <button id="restartFromPauseBtn" class="secondary-btn" type="button" data-i18n="restart_btn">最初からやり直す</button>
             </div>
 
             <!-- ゲームオーバーオーバーレイ -->
@@ -1086,7 +1088,7 @@
                   <div class="result-val" id="finalLevel" style="color: var(--accent);">1</div>
                 </div>
               </div>
-              <button id="retryBtn" class="primary-btn" type="button">もう一度プレイ</button>
+              <button id="retryBtn" class="primary-btn" type="button" data-i18n="retry_btn">もう一度プレイ</button>
             </div>
           </div>
         </div>
@@ -1107,16 +1109,16 @@
         <div class="card controls-card">
           <div class="card-title"><span>CONTROLS</span></div>
           <div class="key-guide">
-            <div class="key-row"><span>左右移動</span><span><kbd>←</kbd> <kbd>→</kbd></span></div>
-            <div class="key-row"><span>ソフトドロップ</span><span><kbd>↓</kbd></span></div>
-            <div class="key-row"><span>ハードドロップ</span><span><kbd>Space</kbd></span></div>
-            <div class="key-row"><span>右 / 左回転</span><span><kbd>↑</kbd> / <kbd>Z</kbd></span></div>
-            <div class="key-row"><span>ホールド</span><span><kbd>C</kbd> / <kbd>Shift</kbd></span></div>
+            <div class="key-row"><span data-i18n="k_move">左右移動</span><span><kbd>←</kbd> <kbd>→</kbd></span></div>
+            <div class="key-row"><span data-i18n="k_soft">ソフトドロップ</span><span><kbd>↓</kbd></span></div>
+            <div class="key-row"><span data-i18n="k_hard">ハードドロップ</span><span><kbd>Space</kbd></span></div>
+            <div class="key-row"><span data-i18n="k_rot">右 / 左回転</span><span><kbd>↑</kbd> / <kbd>Z</kbd></span></div>
+            <div class="key-row"><span data-i18n="k_hold">ホールド</span><span><kbd>C</kbd> / <kbd>Shift</kbd></span></div>
             <div class="guide-divider"></div>
-            <div class="key-row"><span>盤面タップ</span><span>左:↺ / 右:↻</span></div>
-            <div class="key-row"><span>左右スワイプ</span><span>連続移動</span></div>
-            <div class="key-row"><span>下ドラッグ / フリック</span><span>落下 / 即落</span></div>
-            <div class="key-row"><span>上フリック</span><span>ホールド</span></div>
+            <div class="key-row"><span data-i18n="g_tap">盤面タップ</span><span data-i18n="g_tap_v">左:↺ / 右:↻</span></div>
+            <div class="key-row"><span data-i18n="g_swipe">左右スワイプ</span><span data-i18n="g_swipe_v">連続移動</span></div>
+            <div class="key-row"><span data-i18n="g_down">下ドラッグ / フリック</span><span data-i18n="g_down_v">落下 / 即落</span></div>
+            <div class="key-row"><span data-i18n="g_up">上フリック</span><span data-i18n="g_up_v">ホールド</span></div>
           </div>
         </div>
       </aside>
@@ -1126,14 +1128,14 @@
     <div class="touch-pad-wrap" id="touchPadWrap">
       <section class="touch-row-2" aria-label="補助操作">
         <button class="t-btn purple" id="btnHold" type="button">⇄ <span>HOLD</span></button>
-        <button class="t-btn" id="btnRotL" type="button">↺ <span>左回転</span></button>
+        <button class="t-btn" id="btnRotL" type="button">↺ <span data-i18n="t_rotl">左回転</span></button>
         <button class="t-btn accent" id="btnHardDrop" type="button">⤓ <span>DROP</span></button>
       </section>
       <section class="touch-controls" aria-label="移動・回転操作">
-        <button class="t-btn" id="btnLeft" type="button">◀<span>左</span></button>
-        <button class="t-btn" id="btnDown" type="button">▼<span>下</span></button>
-        <button class="t-btn" id="btnRight" type="button">▶<span>右</span></button>
-        <button class="t-btn accent" id="btnRotR" type="button" style="grid-column: span 2;">↻<span>右回転</span></button>
+        <button class="t-btn" id="btnLeft" type="button">◀<span data-i18n="t_left">左</span></button>
+        <button class="t-btn" id="btnDown" type="button">▼<span data-i18n="t_down">下</span></button>
+        <button class="t-btn" id="btnRight" type="button">▶<span data-i18n="t_right">右</span></button>
+        <button class="t-btn accent" id="btnRotR" type="button" style="grid-column: span 2;">↻<span data-i18n="t_rotr">右回転</span></button>
       </section>
     </div>
   </div>
@@ -2700,6 +2702,86 @@
         soundIcon.textContent = sfx.enabled ? '🔊' : '🔇';
         soundLabel.textContent = sfx.enabled ? 'ON' : 'OFF';
       });
+
+      // 多言語辞書 ＆ 切替トグル
+      const TTLS_DICT = {
+        ja: {
+          _pageTitle: 'テトリス | ブラウザゲームコレクション',
+          _metaDesc: 'SRS回転・ゴースト・ホールド・ネクスト表示・盤面スワイプ＆フリック操作対応のフレキシブルデザイン本格ブラウザテトリス。',
+          hold_badge: 'C / ↑フリック',
+          tap_hold: 'タップでホールド',
+          title_desc: '盤面を直接スワイプ＆フリック操作可能！<br />T-Spin・Back-to-Back・コンボ対応',
+          chip_tap: '👆 タップ: 回転',
+          chip_swipe: '↔ スワイプ: 移動',
+          chip_down: '⬇ フリック: 落下',
+          chip_up: '⬆ フリック: HOLD',
+          start_btn: 'ゲームスタート',
+          pause_title: '一時停止中',
+          pause_desc: '再開ボタンまたはスペースで戻ります',
+          resume_btn: 'ゲーム再開',
+          restart_btn: '最初からやり直す',
+          retry_btn: 'もう一度プレイ',
+          k_move: '左右移動',
+          k_soft: 'ソフトドロップ',
+          k_hard: 'ハードドロップ',
+          k_rot: '右 / 左回転',
+          k_hold: 'ホールド',
+          g_tap: '盤面タップ',
+          g_tap_v: '左:↺ / 右:↻',
+          g_swipe: '左右スワイプ',
+          g_swipe_v: '連続移動',
+          g_down: '下ドラッグ / フリック',
+          g_down_v: '落下 / 即落',
+          g_up: '上フリック',
+          g_up_v: 'ホールド',
+          t_rotl: '左回転',
+          t_rotr: '右回転',
+          t_left: '左',
+          t_down: '下',
+          t_right: '右'
+        },
+        en: {
+          _pageTitle: 'Tetris NEO | Browser Game Collection',
+          _metaDesc: 'Authentic browser Tetris with SRS rotation, Ghost, Hold, T-Spin & Combo scoring, and direct board swipe/flick gestures.',
+          hold_badge: 'C / ↑ Flick',
+          tap_hold: 'Tap to Hold',
+          title_desc: 'Swipe & flick directly on the board!<br />Supports T-Spin, Back-to-Back & Combos',
+          chip_tap: '👆 Tap: Rotate',
+          chip_swipe: '↔ Swipe: Move',
+          chip_down: '⬇ Flick: Drop',
+          chip_up: '⬆ Flick: HOLD',
+          start_btn: 'Start Game',
+          pause_title: 'Paused',
+          pause_desc: 'Click Resume or press Space to continue',
+          resume_btn: 'Resume',
+          restart_btn: 'Restart',
+          retry_btn: 'Play Again',
+          k_move: 'Move Left / Right',
+          k_soft: 'Soft Drop',
+          k_hard: 'Hard Drop',
+          k_rot: 'Rotate CW / CCW',
+          k_hold: 'Hold Piece',
+          g_tap: 'Tap Board',
+          g_tap_v: 'Left:↺ / Right:↻',
+          g_swipe: 'Swipe Left / Right',
+          g_swipe_v: 'Continuous Move',
+          g_down: 'Drag / Flick Down',
+          g_down_v: 'Soft / Hard Drop',
+          g_up: 'Flick Up',
+          g_up_v: 'Hold Piece',
+          t_rotl: 'CCW',
+          t_rotr: 'Rotate',
+          t_left: 'Left',
+          t_down: 'Down',
+          t_right: 'Right'
+        }
+      };
+
+      I18N.mountToggle('#topActions', { compact: true });
+      I18N.onChange(() => {
+        I18N.applyDom(TTLS_DICT);
+        fitBoard();
+      }, true);
 
       // 初期表示
       applyPadVisibility(false);

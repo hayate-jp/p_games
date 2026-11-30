@@ -6,8 +6,14 @@
 <title>ゴムdeびょーん - Modern Edition</title>
 <!-- Google Analytics 4 (GA4) 共通ローダー（../config.ini から測定IDを読み込み） -->
 <script src="../ga4.js"></script>
+<script src="../i18n.js"></script>
 <script>
-  GA4.init();
+  GA4.init({
+    defaultParams: {
+      game_title: 'gomu_de_byon',
+      language: I18N.getLang()
+    }
+  });
   GA4.trackEvent('game_app_loaded', { game_name: 'gum_de_byon_modern' });
 </script>
 <style>
@@ -371,39 +377,40 @@
     <div id="areaBadge">🌿 草原の青空</div>
     <div id="comboBadge">2 COMBO!</div>
   </div>
-  <div class="hud-group">
+  <div class="hud-group" id="gdbHudRight" style="pointer-events:auto;">
+    <a href="../index.html" class="icon-btn" style="width:auto;padding:0 10px;font-size:12px;font-weight:800;text-decoration:none;color:#f8fafc;" title="Top">← TOP</a>
     <button class="icon-btn" id="soundBtn" title="サウンド切替">🔊</button>
     <button class="icon-btn" id="restartBtn" title="最初からやり直す">↻</button>
   </div>
 </div>
 
-<div id="hintToast">タップ／クリックで近くの障害物へアンカーを射出！</div>
+<div id="hintToast" data-i18n="hint_toast">タップ／クリックで近くの障害物へアンカーを射出！</div>
 
 <!-- タイトルオーバーレイ -->
 <div class="overlay" id="titleOverlay">
   <div class="modal-card">
     <div class="title-tag">MODERN WIRE ACTION</div>
-    <h1>ゴムdeびょーん</h1>
-    <p>アンカー付きゴム紐を障害物に引っ掛け、弾力で大空から宇宙の果てまで駆け上がろう！</p>
+    <h1 data-i18n="title">ゴムdeびょーん</h1>
+    <p data-i18n="subtitle">アンカー付きゴム紐を障害物に引っ掛け、弾力で大空から宇宙の果てまで駆け上がろう！</p>
     <div class="guide-grid">
       <div class="guide-item">
-        <strong>🎯 タップ / クリック</strong>
-        <span>ターゲット方向へアンカー発射</span>
+        <strong data-i18n="g1_t">🎯 タップ / クリック</strong>
+        <span data-i18n="g1_d">ターゲット方向へアンカー発射</span>
       </div>
       <div class="guide-item">
-        <strong>⚡ ゴムの反発力</strong>
-        <span>引き寄せて通過時に超加速</span>
+        <strong data-i18n="g2_t">⚡ ゴムの反発力</strong>
+        <span data-i18n="g2_d">引き寄せて通過時に超加速</span>
       </div>
       <div class="guide-item">
-        <strong>🌟 黄金スター</strong>
-        <span>超高反発のブーストポイント</span>
+        <strong data-i18n="g3_t">🌟 黄金スター</strong>
+        <span data-i18n="g3_d">超高反発のブーストポイント</span>
       </div>
       <div class="guide-item">
-        <strong>☁️ 白い雲 & 🛸 UFO</strong>
-        <span>消える足場＆動くターゲット</span>
+        <strong data-i18n="g4_t">☁️ 白い雲 & 🛸 UFO</strong>
+        <span data-i18n="g4_d">消える足場＆動くターゲット</span>
       </div>
     </div>
-    <button class="primary-btn" id="startBtn">プレイ開始</button>
+    <button class="primary-btn" id="startBtn" data-i18n="start_btn">プレイ開始</button>
   </div>
 </div>
 
@@ -411,23 +418,23 @@
 <div class="overlay hidden" id="gameOverOverlay">
   <div class="modal-card">
     <div class="title-tag" id="resultRank">SKY CHALLENGER</div>
-    <h1>記録達成！</h1>
+    <h1 data-i18n="over_title">記録達成！</h1>
     <p id="resultComment">さらに高い空を目指してもう一度チャレンジしよう！</p>
     <div class="result-stats">
       <div class="stat-box">
-        <div class="s-label">到達高度</div>
+        <div class="s-label" data-i18n="stat_alt">到達高度</div>
         <div class="s-val gold" id="finalAlt">0 m</div>
       </div>
       <div class="stat-box">
-        <div class="s-label">自己ベスト</div>
+        <div class="s-label" data-i18n="stat_best">自己ベスト</div>
         <div class="s-val" id="finalBest">0 m</div>
       </div>
       <div class="stat-box">
-        <div class="s-label">最大コンボ</div>
+        <div class="s-label" data-i18n="stat_combo">最大コンボ</div>
         <div class="s-val" id="finalCombo">0</div>
       </div>
     </div>
-    <button class="primary-btn" id="retryBtn">もう一度飛ぶ</button>
+    <button class="primary-btn" id="retryBtn" data-i18n="retry_btn">もう一度飛ぶ</button>
   </div>
 </div>
 
@@ -931,10 +938,10 @@ function updateComboUI() {
 }
 
 function getAreaInfo(alt) {
-  if (alt < 250) return { name: '🌿 草原の青空', top: '#0284c7', mid: '#38bdf8', bot: '#bae6fd', stars: 0 };
-  if (alt < 650) return { name: '🌅 マジックアワー', top: '#311042', mid: '#db2777', bot: '#fb923c', stars: 0.25 };
-  if (alt < 1200) return { name: '🌌 オーロラ成層圏', top: '#090d16', mid: '#1e1b4b', bot: '#0f766e', stars: 0.75 };
-  return { name: '🚀 深宇宙・星雲', top: '#030712', mid: '#090d16', bot: '#1e1b4b', stars: 1.0 };
+  if (alt < 250) return { name: I18N.tr('🌿 草原の青空', '🌿 Blue Sky Meadow'), top: '#0284c7', mid: '#38bdf8', bot: '#bae6fd', stars: 0 };
+  if (alt < 650) return { name: I18N.tr('🌅 マジックアワー', '🌅 Sunset Glow'), top: '#311042', mid: '#db2777', bot: '#fb923c', stars: 0.25 };
+  if (alt < 1200) return { name: I18N.tr('🌌 オーロラ成層圏', '🌌 Aurora Stratosphere'), top: '#090d16', mid: '#1e1b4b', bot: '#0f766e', stars: 0.75 };
+  return { name: I18N.tr('🚀 深宇宙・星雲', '🚀 Deep Space Nebula'), top: '#030712', mid: '#090d16', bot: '#1e1b4b', stars: 1.0 };
 }
 
 function lerpColor(hex1, hex2, t) {
@@ -987,16 +994,16 @@ function triggerGameOver() {
   document.getElementById('finalCombo').textContent = `${maxCombo}`;
 
   let rank = 'SKY ROOKIE';
-  let comment = 'アンカーをテンポよく繋いでコンボを伸ばそう！';
+  let comment = I18N.tr('アンカーをテンポよく繋いでコンボを伸ばそう！', 'Chain anchors smoothly to build massive combos!');
   if (maxAltitude >= 1500) {
     rank = 'GALAXY LEGEND';
-    comment = '銀河の果てまで到達！まさにゴムマスターの領域です！';
+    comment = I18N.tr('銀河の果てまで到達！まさにゴムマスターの領域です！', 'Reached the edge of the galaxy — true Elastic Master!');
   } else if (maxAltitude >= 800) {
     rank = 'STRATOSPHERE ACE';
-    comment = '成層圏を突破！黄金スターの活用が光っています！';
+    comment = I18N.tr('成層圏を突破！黄金スターの活用が光っています！', 'Broke through the stratosphere! Awesome Golden Star boosts!');
   } else if (maxAltitude >= 350) {
     rank = 'CLOUD SURFER';
-    comment = '雲海を抜けて夕焼けの空へ！次は宇宙を目指そう！';
+    comment = I18N.tr('雲海を抜けて夕焼けの空へ！次は宇宙を目指そう！', 'Soared above the clouds into sunset! Next stop: outer space!');
   }
 
   document.getElementById('resultRank').textContent = rank;
@@ -1482,6 +1489,55 @@ function loop() {
   draw();
   requestAnimationFrame(loop);
 }
+
+const GDB_DICT = {
+  ja: {
+    _pageTitle: 'ゴムdeびょーん - Modern Edition',
+    hint_toast: 'タップ／クリックで近くの障害物へアンカーを射出！',
+    title: 'ゴムdeびょーん',
+    subtitle: 'アンカー付きゴム紐を障害物に引っ掛け、弾力で大空から宇宙の果てまで駆け上がろう！',
+    g1_t: '🎯 タップ / クリック',
+    g1_d: 'ターゲット方向へアンカー発射',
+    g2_t: '⚡ ゴムの反発力',
+    g2_d: '引き寄せて通過時に超加速',
+    g3_t: '🌟 黄金スター',
+    g3_d: '超高反発のブーストポイント',
+    g4_t: '☁️ 白い雲 & 🛸 UFO',
+    g4_d: '消える足場＆動くターゲット',
+    start_btn: 'プレイ開始',
+    over_title: '記録達成！',
+    stat_alt: '到達高度',
+    stat_best: '自己ベスト',
+    stat_combo: '最大コンボ',
+    retry_btn: 'もう一度飛ぶ'
+  },
+  en: {
+    _pageTitle: 'Gomu de Byon (Elastic Bounce) - Modern Edition',
+    hint_toast: 'Tap / Click to shoot an elastic anchor toward nearby targets!',
+    title: 'Elastic Bounce',
+    subtitle: 'Hook your elastic wire onto floating targets and slingshot from the sky into deep space!',
+    g1_t: '🎯 Tap / Click',
+    g1_d: 'Fire anchor toward a target',
+    g2_t: '⚡ Elastic Slingshot',
+    g2_d: 'Accelerate sharply as you zip past',
+    g3_t: '🌟 Golden Star',
+    g3_d: 'Super high-rebound boost point',
+    g4_t: '☁️ Clouds & 🛸 UFOs',
+    g4_d: 'Vanishing clouds & moving targets',
+    start_btn: 'Start Game',
+    over_title: 'Flight Complete!',
+    stat_alt: 'Altitude',
+    stat_best: 'Best',
+    stat_combo: 'Max Combo',
+    retry_btn: 'Fly Again'
+  }
+};
+
+I18N.mountToggle('#gdbHudRight', { compact: true, prepend: true });
+I18N.onChange(() => {
+  I18N.applyDom(GDB_DICT);
+  areaBadge.textContent = getAreaInfo(maxAltitude || 0).name;
+}, true);
 
 // 初期セットアップ＆ループ開始
 resetGame();

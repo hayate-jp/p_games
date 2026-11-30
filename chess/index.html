@@ -7,6 +7,7 @@
 
   <!-- Google Analytics 4 (GA4) 共通ローダー（../config.ini から測定IDを読み込み） -->
   <script src="../ga4.js"></script>
+  <script src="../i18n.js"></script>
   <script>
     GA4.init({
       config: {
@@ -14,7 +15,8 @@
         page_path: '/chess/index.html'
       },
       defaultParams: {
-        game_title: 'chess'
+        game_title: 'chess',
+        language: I18N.getLang()
       }
     });
   </script>
@@ -109,11 +111,11 @@
   <!-- ヘッダー -->
   <header class="w-full max-w-6xl flex flex-wrap items-center justify-between gap-2 mb-3 sm:mb-5 px-2">
     <div class="flex items-center gap-2.5">
-      <a href="../index.html" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition flex items-center gap-1 shadow-sm" title="ゲーム一覧ポータルへ戻る">
+      <a href="../index.html" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition flex items-center gap-1 shadow-sm" data-i18n-title="back_title" title="ゲーム一覧ポータルへ戻る">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
         </svg>
-        <span>一覧</span>
+        <span data-i18n="back_label">一覧</span>
       </a>
       <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-900/50">
         <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor">
@@ -121,15 +123,17 @@
         </svg>
       </div>
       <div>
-        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">AIマスターチェス</h1>
-        <p class="text-xs text-slate-400 hidden sm:block">ミニマックス探索エンジン搭載・リアルタイム最善手サポート</p>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white" data-i18n="header_title">AIマスターチェス</h1>
+        <p class="text-xs text-slate-400 hidden sm:block" data-i18n="header_sub">ミニマックス探索エンジン搭載・リアルタイム最善手サポート</p>
       </div>
     </div>
 
-    <!-- ステータスバッジ -->
-    <div id="status-banner" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-slate-800 border border-slate-700 text-emerald-400 flex items-center gap-2 shadow">
-      <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-      <span id="status-text">白の番です</span>
+    <div id="chessHeaderRight" class="flex items-center gap-2 flex-wrap">
+      <!-- ステータスバッジ -->
+      <div id="status-banner" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-slate-800 border border-slate-700 text-emerald-400 flex items-center gap-2 shadow">
+        <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span id="status-text">白の番です</span>
+      </div>
     </div>
   </header>
 
@@ -175,7 +179,7 @@
 
           <!-- ポーン昇格（プロモーション）選択モーダル -->
           <div id="promotion-modal" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm z-30 flex flex-col items-center justify-center p-4">
-            <p class="text-sm sm:text-base font-bold text-white mb-3">昇格する駒を選択してください</p>
+            <p class="text-sm sm:text-base font-bold text-white mb-3" data-i18n="promo_title">昇格する駒を選択してください</p>
             <div id="promotion-choices" class="flex gap-3 bg-slate-800 p-3 rounded-2xl border border-slate-600 shadow-xl"></div>
           </div>
 
@@ -184,7 +188,7 @@
             <div class="w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center mb-3 text-2xl">🏆</div>
             <h2 id="gameover-title" class="text-xl sm:text-2xl font-bold text-white mb-1">チェックメイト！</h2>
             <p id="gameover-desc" class="text-sm text-slate-300 mb-5">白の勝利です</p>
-            <button onclick="resetGame()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg transition">
+            <button onclick="resetGame()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg transition" data-i18n="play_again">
               もう一度対局する
             </button>
           </div>
@@ -216,12 +220,12 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
               </svg>
             </span>
-            <h2 class="text-sm sm:text-base font-bold text-white">AI最善手サポート</h2>
+            <h2 class="text-sm sm:text-base font-bold text-white" data-i18n="ai_card_title">AI最善手サポート</h2>
           </div>
 
           <!-- 自動ヒントトグル -->
           <label class="inline-flex items-center cursor-pointer gap-2">
-            <span class="text-xs text-slate-300 font-medium">自動ヒント</span>
+            <span class="text-xs text-slate-300 font-medium" data-i18n="auto_hint">自動ヒント</span>
             <input type="checkbox" id="auto-hint-toggle" class="sr-only peer" checked>
             <div class="relative w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-sky-500"></div>
           </label>
@@ -230,13 +234,13 @@
         <!-- AI推奨手表示ボックス -->
         <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-3 mb-3 flex items-center justify-between">
           <div>
-            <div class="text-[11px] text-slate-400 mb-0.5">推奨される最善手</div>
+            <div class="text-[11px] text-slate-400 mb-0.5" data-i18n="rec_move_lbl">推奨される最善手</div>
             <div id="best-move-display" class="text-base sm:text-lg font-bold text-sky-400 tracking-wide">計算中...</div>
             <div id="best-move-reason" class="text-[11px] text-slate-400 mt-0.5">局面を解析しています</div>
           </div>
           <div class="text-right">
-            <div class="text-[11px] text-slate-400 mb-0.5">局面評価値</div>
-            <div id="eval-text-display" class="text-sm sm:text-base font-bold text-emerald-400">±0.0 (互角)</div>
+            <div class="text-[11px] text-slate-400 mb-0.5" data-i18n="eval_lbl">局面評価値</div>
+            <div id="eval-text-display" class="text-sm sm:text-base font-bold text-emerald-400">±0.0</div>
             <div id="repetition-badge" class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">
               同形反復: 1/3・ループ回避ON
             </div>
@@ -247,7 +251,7 @@
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
           </svg>
-          <span>AI最善手を解析・表示する</span>
+          <span data-i18n="hint_btn">AI最善手を解析・表示する</span>
         </button>
       </div>
 
@@ -256,22 +260,22 @@
         <div class="grid grid-cols-2 gap-2.5">
           <!-- 対戦モード -->
           <div>
-            <label for="game-mode" class="block text-[11px] font-medium text-slate-400 mb-1">対戦モード</label>
+            <label for="game-mode" class="block text-[11px] font-medium text-slate-400 mb-1" data-i18n="mode_lbl">対戦モード</label>
             <select id="game-mode" onchange="onSettingsChange()" class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-xl px-2.5 py-2 focus:outline-none focus:border-emerald-500">
-              <option value="human-white">人間(白) vs AI(黒)</option>
-              <option value="human-black">AI(白) vs 人間(黒)</option>
-              <option value="pvp">2人対戦 (練習モード)</option>
-              <option value="ai-vs-ai">AI vs AI (観戦モード)</option>
+              <option value="human-white" data-i18n="mode_hw">人間(白) vs AI(黒)</option>
+              <option value="human-black" data-i18n="mode_hb">AI(白) vs 人間(黒)</option>
+              <option value="pvp" data-i18n="mode_pvp">2人対戦 (練習モード)</option>
+              <option value="ai-vs-ai" data-i18n="mode_aa">AI vs AI (観戦モード)</option>
             </select>
           </div>
 
           <!-- AI探索深さ -->
           <div>
-            <label for="ai-depth" class="block text-[11px] font-medium text-slate-400 mb-1">AI思考レベル</label>
+            <label for="ai-depth" class="block text-[11px] font-medium text-slate-400 mb-1" data-i18n="depth_lbl">AI思考レベル</label>
             <select id="ai-depth" onchange="onSettingsChange()" class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-xl px-2.5 py-2 focus:outline-none focus:border-emerald-500">
-              <option value="1">Lv.1 初級 (高速)</option>
-              <option value="2" selected>Lv.2 中級 (標準)</option>
-              <option value="3">Lv.3 上級 (本格探索)</option>
+              <option value="1" data-i18n="depth_1">Lv.1 初級 (高速)</option>
+              <option value="2" selected data-i18n="depth_2">Lv.2 中級 (標準)</option>
+              <option value="3" data-i18n="depth_3">Lv.3 上級 (本格探索)</option>
             </select>
           </div>
         </div>
@@ -282,21 +286,21 @@
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
             </svg>
-            <span>待った</span>
+            <span data-i18n="btn_undo">待った</span>
           </button>
 
           <button onclick="flipBoard()" class="py-2 px-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold transition flex items-center justify-center gap-1.5">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
             </svg>
-            <span>盤面反転</span>
+            <span data-i18n="btn_flip">盤面反転</span>
           </button>
 
           <button onclick="resetGame()" class="py-2 px-2.5 rounded-xl bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
-            <span>リセット</span>
+            <span data-i18n="btn_reset">リセット</span>
           </button>
         </div>
       </div>
@@ -304,7 +308,7 @@
       <!-- 棋譜（Move History）カード -->
       <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-4 shadow-xl flex flex-col h-48 sm:h-56">
         <div class="flex items-center justify-between mb-2">
-          <h3 class="text-xs sm:text-sm font-bold text-slate-200">棋譜 (Move History)</h3>
+          <h3 class="text-xs sm:text-sm font-bold text-slate-200" data-i18n="history_title">棋譜 (Move History)</h3>
           <span id="move-count-badge" class="text-[11px] text-slate-400">0 手目</span>
         </div>
         <div id="move-history" class="flex-1 overflow-y-auto bg-slate-900/90 border border-slate-700/80 rounded-xl p-2 text-xs font-mono space-y-1">
@@ -318,14 +322,80 @@
   <!-- GitHub Pages マルチゲーム構成用フッター -->
   <footer class="w-full max-w-6xl mt-6 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 px-2 text-xs text-slate-500">
     <div class="flex items-center gap-3">
-      <a href="../index.html" class="hover:text-slate-300 transition">← ゲームポータル (Top)</a>
+      <a href="../index.html" class="hover:text-slate-300 transition" data-i18n="footer_portal">← ゲームポータル (Top)</a>
       <span>|</span>
-      <a href="../reversi/index.html" class="hover:text-slate-300 transition">AIオセロへ</a>
+      <a href="../reversi/index.html" class="hover:text-slate-300 transition" data-i18n="footer_reversi">AIオセロへ</a>
     </div>
     <div>AI Master Chess • GA4 Analytics Ready</div>
   </footer>
 
   <script>
+    const CL = (ja, en) => I18N.tr(ja, en);
+    const PIECE_NAMES_EN = { p: 'Pawn', n: 'Knight', b: 'Bishop', r: 'Rook', q: 'Queen', k: 'King' };
+    function getPieceLabel(p) {
+      return I18N.isEn() ? (PIECE_NAMES_EN[p] || '') : (PIECE_NAMES_JP[p] || '');
+    }
+    const CHESS_DICT = {
+      ja: {
+        _pageTitle: 'AIサポート付きブラウザチェス',
+        back_title: 'ゲーム一覧ポータルへ戻る',
+        back_label: '一覧',
+        header_title: 'AIマスターチェス',
+        header_sub: 'ミニマックス探索エンジン搭載・リアルタイム最善手サポート',
+        promo_title: '昇格する駒を選択してください',
+        play_again: 'もう一度対局する',
+        ai_card_title: 'AI最善手サポート',
+        auto_hint: '自動ヒント',
+        rec_move_lbl: '推奨される最善手',
+        eval_lbl: '局面評価値',
+        hint_btn: 'AI最善手を解析・表示する',
+        mode_lbl: '対戦モード',
+        mode_hw: '人間(白) vs AI(黒)',
+        mode_hb: 'AI(白) vs 人間(黒)',
+        mode_pvp: '2人対戦 (練習モード)',
+        mode_aa: 'AI vs AI (観戦モード)',
+        depth_lbl: 'AI思考レベル',
+        depth_1: 'Lv.1 初級 (高速)',
+        depth_2: 'Lv.2 中級 (標準)',
+        depth_3: 'Lv.3 上級 (本格探索)',
+        btn_undo: '待った',
+        btn_flip: '盤面反転',
+        btn_reset: 'リセット',
+        history_title: '棋譜 (Move History)',
+        footer_portal: '← ゲームポータル (Top)',
+        footer_reversi: 'AIオセロへ'
+      },
+      en: {
+        _pageTitle: 'AI Master Chess | Browser Game Collection',
+        back_title: 'Back to Game Portal',
+        back_label: 'Top',
+        header_title: 'AI Master Chess',
+        header_sub: 'Minimax search engine with real-time best-move advisor',
+        promo_title: 'Choose Promotion Piece',
+        play_again: 'Play Again',
+        ai_card_title: 'AI Best-Move Support',
+        auto_hint: 'Auto Hints',
+        rec_move_lbl: 'Recommended Move',
+        eval_lbl: 'Evaluation',
+        hint_btn: 'Analyze & Show Best Move',
+        mode_lbl: 'Game Mode',
+        mode_hw: 'Human (White) vs AI (Black)',
+        mode_hb: 'AI (White) vs Human (Black)',
+        mode_pvp: '2 Players (Local)',
+        mode_aa: 'AI vs AI (Spectate)',
+        depth_lbl: 'AI Strength',
+        depth_1: 'Lv.1 Easy (Fast)',
+        depth_2: 'Lv.2 Normal (Standard)',
+        depth_3: 'Lv.3 Hard (Deep Search)',
+        btn_undo: 'Undo',
+        btn_flip: 'Flip',
+        btn_reset: 'Reset',
+        history_title: 'Move History',
+        footer_portal: '← Game Portal (Top)',
+        footer_reversi: 'Play AI Othello'
+      }
+    };
+
     /**
      * =========================================================================
      * 0. ゲーム設定パラメータ取得ヘルパー（GA4 計測用）
@@ -615,7 +685,7 @@
     function findBestMove(chessInstance, depth) {
       const moves = orderMoves(chessInstance.moves({ verbose: true }));
       if (moves.length === 0) {
-        return { bestMove: null, score: evaluateBoard(chessInstance), reason: '合法手がありません' };
+        return { bestMove: null, score: evaluateBoard(chessInstance), reason: CL('合法手がありません', 'No legal moves') };
       }
 
       const currentNormFen = getNormalizedFen(chessInstance.fen());
@@ -632,7 +702,7 @@
           return {
             bestMove: chosen,
             score: currentStaticEval,
-            reason: '定跡に基づく序盤の展開（千日手防止）'
+            reason: CL('定跡に基づく序盤の展開（千日手防止）', 'Standard opening book development')
           };
         }
       }
@@ -640,7 +710,7 @@
       let bestMove = moves[0];
       let bestScore = isMaximizing ? -Infinity : Infinity;
       let bestRawEval = currentStaticEval;
-      let bestReason = '局面を総合的に改善する手';
+      let bestReason = CL('局面を総合的に改善する手', 'Improves overall position');
 
       const rootPathSet = new Set([currentNormFen]);
 
@@ -665,9 +735,9 @@
             // 2回目以降の反復は極めて大きなペナルティを課して完全回避
             const penalty = repeatCount >= 2 ? 950 : 480;
             adjustedScore += isMaximizing ? -penalty : penalty;
-            reasonTag = '反復回避';
+            reasonTag = CL('反復回避', 'Avoids repetition');
           } else {
-            reasonTag = '劣勢時の引き分け狙い';
+            reasonTag = CL('劣勢時の引き分け狙い', 'Seeks perpetual draw');
           }
         }
 
@@ -675,25 +745,25 @@
         let progressBonus = 0;
         if (move.captured) {
           progressBonus += 18;
-          reasonTag = reasonTag || '駒得・戦力優位の確保';
+          reasonTag = reasonTag || CL('駒得・戦力優位の確保', 'Wins material advantage');
         }
         if (move.promotion) {
           progressBonus += 40;
-          reasonTag = reasonTag || 'ポーンの昇格による戦力強化';
+          reasonTag = reasonTag || CL('ポーンの昇格による戦力強化', 'Promotes pawn for decisive force');
         }
         if (move.piece === 'p') {
           // 停滞（ハーフムーブクロック増加）しているほどポーン前進を高く評価
           progressBonus += 8 + Math.min(25, halfMoveClock * 1.2);
-          reasonTag = reasonTag || 'ポーン推進による陣地拡大';
+          reasonTag = reasonTag || CL('ポーン推進による陣地拡大', 'Advances pawn for space');
         }
         // 中央4マス (d4, e4, d5, e5) への進出ボーナス
         if (['d4', 'e4', 'd5', 'e5'].includes(move.to)) {
           progressBonus += 10;
-          reasonTag = reasonTag || '中央マスの制圧';
+          reasonTag = reasonTag || CL('中央マスの制圧', 'Controls the center');
         }
         if (move.san.includes('+')) {
           progressBonus += 12;
-          reasonTag = reasonTag || '相手キングへの王手';
+          reasonTag = reasonTag || CL('相手キングへの王手', 'Checks opponent king');
         }
 
         adjustedScore += isMaximizing ? progressBonus : -progressBonus;
@@ -707,14 +777,14 @@
             bestScore = adjustedScore;
             bestRawEval = rawScore;
             bestMove = move;
-            bestReason = reasonTag || 'コマの働きを高める最善手';
+            bestReason = reasonTag || CL('コマの働きを高める最善手', 'Improves piece activity');
           }
         } else {
           if (adjustedScore < bestScore) {
             bestScore = adjustedScore;
             bestRawEval = rawScore;
             bestMove = move;
-            bestReason = reasonTag || 'コマの働きを高める最善手';
+            bestReason = reasonTag || CL('コマの働きを高める最善手', 'Improves piece activity');
           }
         }
       }
@@ -957,8 +1027,8 @@
 
       if (isAiTurn) {
         isAiThinking = true;
-        const turnLabel = game.turn() === 'w' ? 'AI(白)' : 'AI(黒)';
-        updateStatusBanner(`${turnLabel}が思考中...`, 'amber');
+        const turnLabel = game.turn() === 'w' ? CL('AI(白)', 'AI (White)') : CL('AI(黒)', 'AI (Black)');
+        updateStatusBanner(CL(`${turnLabel}が思考中...`, `${turnLabel} is thinking...`), 'amber');
         // UI描画をブロックしないよう少し遅延させてAI探索を実行（観戦モードはテンポよく進行）
         const delayMs = mode === 'ai-vs-ai' ? 280 : 120;
         aiLoopTimer = setTimeout(() => {
@@ -967,7 +1037,7 @@
           isAiThinking = false;
           if (bestMove) {
             if (mode === 'ai-vs-ai') {
-              const pieceName = PIECE_NAMES_JP[bestMove.piece] || '';
+              const pieceName = getPieceLabel(bestMove.piece);
               document.getElementById('best-move-display').textContent = `${bestMove.san} (${bestMove.from} → ${bestMove.to} / ${pieceName})`;
               document.getElementById('best-move-reason').textContent = reason;
               updateEvaluationDisplay(score);
@@ -981,8 +1051,8 @@
         if (autoHint) {
           calculateAndShowHint(false);
         } else {
-          document.getElementById('best-move-display').textContent = '非表示 (ボタンを押して解析)';
-          document.getElementById('best-move-reason').textContent = '自動ヒントがオフになっています';
+          document.getElementById('best-move-display').textContent = CL('非表示 (ボタンを押して解析)', 'Hidden (Click button to analyze)');
+          document.getElementById('best-move-reason').textContent = CL('自動ヒントがオフになっています', 'Auto Hints is turned off');
           updateEvalBarOnly();
         }
       }
@@ -996,8 +1066,8 @@
 
       const bestMoveEl = document.getElementById('best-move-display');
       const reasonEl = document.getElementById('best-move-reason');
-      bestMoveEl.textContent = '解析中...';
-      reasonEl.textContent = '反復局面を除外して最善手を探索中...';
+      bestMoveEl.textContent = CL('解析中...', 'Analyzing...');
+      reasonEl.textContent = CL('反復局面を除外して最善手を探索中...', 'Searching best move without repetitions...');
 
       setTimeout(() => {
         const depth = parseInt(document.getElementById('ai-depth').value, 10);
@@ -1005,9 +1075,9 @@
 
         if (bestMove) {
           currentHintMove = bestMove;
-          const pieceName = PIECE_NAMES_JP[bestMove.piece] || '';
+          const pieceName = getPieceLabel(bestMove.piece);
           bestMoveEl.textContent = `${bestMove.san} (${bestMove.from} → ${bestMove.to} / ${pieceName})`;
-          reasonEl.textContent = `理由: ${reason}`;
+          reasonEl.textContent = CL(`理由: ${reason}`, `Reason: ${reason}`);
 
           if (forceShow) {
             GA4.trackEvent('ai_hint_used', {
@@ -1047,7 +1117,7 @@
       // メイト判定スコアの場合
       if (Math.abs(centipawns) > 90000) {
         const isWhiteWin = centipawns > 0;
-        evalTextEl.textContent = isWhiteWin ? '白チェックメイト圏内' : '黒チェックメイト圏内';
+        evalTextEl.textContent = isWhiteWin ? CL('白チェックメイト圏内', 'White Mate Threat') : CL('黒チェックメイト圏内', 'Black Mate Threat');
         evalTextEl.className = `text-sm sm:text-base font-bold ${isWhiteWin ? 'text-emerald-400' : 'text-rose-400'}`;
         barBlack.style.height = isWhiteWin ? '0%' : '100%';
         scoreTop.textContent = isWhiteWin ? '' : 'M';
@@ -1057,11 +1127,11 @@
 
       const pawns = (centipawns / 100).toFixed(1);
       const sign = centipawns > 0 ? '+' : '';
-      let statusLabel = '互角';
-      if (centipawns >= 300) statusLabel = '白勝勢';
-      else if (centipawns >= 100) statusLabel = '白優勢';
-      else if (centipawns <= -300) statusLabel = '黒勝勢';
-      else if (centipawns <= -100) statusLabel = '黒優勢';
+      let statusLabel = CL('互角', 'Equal');
+      if (centipawns >= 300) statusLabel = CL('白勝勢', 'White Winning');
+      else if (centipawns >= 100) statusLabel = CL('白優勢', 'White Better');
+      else if (centipawns <= -300) statusLabel = CL('黒勝勢', 'Black Winning');
+      else if (centipawns <= -100) statusLabel = CL('黒優勢', 'Black Better');
 
       evalTextEl.textContent = `${sign}${pawns} (${statusLabel})`;
       evalTextEl.className = `text-sm sm:text-base font-bold ${
@@ -1133,8 +1203,8 @@
     function updateUI() {
       // ステータス表示更新
       if (!game.game_over()) {
-        const turnText = game.turn() === 'w' ? '白の番です' : '黒の番です';
-        const checkText = game.in_check() ? '（チェック！）' : '';
+        const turnText = game.turn() === 'w' ? CL('白の番です', "White's Turn") : CL('黒の番です', "Black's Turn");
+        const checkText = game.in_check() ? CL('（チェック！）', ' (Check!)') : '';
         updateStatusBanner(turnText + checkText, game.in_check() ? 'rose' : 'emerald');
       }
 
@@ -1145,13 +1215,13 @@
       const repBadge = document.getElementById('repetition-badge');
       if (repBadge) {
         if (repCount >= 2) {
-          repBadge.textContent = `⚠️ 同一局面 ${repCount}/3回目・強制回避中`;
+          repBadge.textContent = CL(`⚠️ 同一局面 ${repCount}/3回目・強制回避中`, `⚠️ Repeat ${repCount}/3 • Avoiding`);
           repBadge.className = 'inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
         } else if (halfMoves >= 60) {
-          repBadge.textContent = `50手ルール進行: ${Math.floor(halfMoves / 2)}/50手・積極推進中`;
+          repBadge.textContent = CL(`50手ルール進行: ${Math.floor(halfMoves / 2)}/50手・積極推進中`, `50-move rule: ${Math.floor(halfMoves / 2)}/50`);
           repBadge.className = 'inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40';
         } else {
-          repBadge.textContent = `同形反復: ${repCount}/3・千日手回避ON`;
+          repBadge.textContent = CL(`同形反復: ${repCount}/3・千日手回避ON`, `Repetition: ${repCount}/3 • Anti-Loop ON`);
           repBadge.className = 'inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-emerald-400 border border-slate-700';
         }
       }
@@ -1190,21 +1260,21 @@
       const bottomColor = isBoardFlipped ? 'b' : 'w';
 
       const getRoleName = (color) => {
-        if (mode === 'pvp') return color === 'w' ? 'プレイヤー1 (ホワイト)' : 'プレイヤー2 (ブラック)';
-        if (mode === 'ai-vs-ai') return color === 'w' ? 'AIエンジン (ホワイト)' : 'AIエンジン (ブラック)';
-        if (mode === 'human-white') return color === 'w' ? 'あなた (ホワイト)' : 'AI (ブラック)';
-        return color === 'w' ? 'AI (ホワイト)' : 'あなた (ブラック)';
+        if (mode === 'pvp') return color === 'w' ? CL('プレイヤー1 (ホワイト)', 'Player 1 (White)') : CL('プレイヤー2 (ブラック)', 'Player 2 (Black)');
+        if (mode === 'ai-vs-ai') return color === 'w' ? CL('AIエンジン (ホワイト)', 'AI Engine (White)') : CL('AIエンジン (ブラック)', 'AI Engine (Black)');
+        if (mode === 'human-white') return color === 'w' ? CL('あなた (ホワイト)', 'You (White)') : CL('AI (ブラック)', 'AI (Black)');
+        return color === 'w' ? CL('AI (ホワイト)', 'AI (White)') : CL('あなた (ブラック)', 'You (Black)');
       };
 
       // 上部パネル
-      document.getElementById('top-player-icon').textContent = topColor === 'w' ? '白' : '黒';
+      document.getElementById('top-player-icon').textContent = topColor === 'w' ? CL('白', 'W') : CL('黒', 'B');
       document.getElementById('top-player-icon').className = `w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold ${
         topColor === 'w' ? 'bg-slate-100 text-slate-900' : 'bg-slate-900 border border-slate-600 text-slate-100'
       }`;
       document.getElementById('top-player-name').textContent = getRoleName(topColor);
 
       // 下部パネル
-      document.getElementById('bottom-player-icon').textContent = bottomColor === 'w' ? '白' : '黒';
+      document.getElementById('bottom-player-icon').textContent = bottomColor === 'w' ? CL('白', 'W') : CL('黒', 'B');
       document.getElementById('bottom-player-icon').className = `w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold ${
         bottomColor === 'w' ? 'bg-slate-100 text-slate-900' : 'bg-slate-900 border border-slate-600 text-slate-100'
       }`;
@@ -1258,10 +1328,10 @@
       const container = document.getElementById('move-history');
       const badge = document.getElementById('move-count-badge');
 
-      badge.textContent = `${history.length} 手目`;
+      badge.textContent = CL(`${history.length} 手目`, `Move ${history.length}`);
 
       if (history.length === 0) {
-        container.innerHTML = '<div class="text-slate-500 text-center py-6">駒を動かすとここに棋譜が記録されます</div>';
+        container.innerHTML = `<div class="text-slate-500 text-center py-6">${CL('駒を動かすとここに棋譜が記録されます', 'Moves will appear here once you start playing')}</div>`;
         return;
       }
 
@@ -1296,32 +1366,32 @@
 
       if (game.in_checkmate()) {
         const isWhiteWin = game.turn() === 'b';
-        const winner = isWhiteWin ? '白' : '黒';
+        const winner = isWhiteWin ? CL('白', 'White') : CL('黒', 'Black');
         result = isWhiteWin ? 'white_win' : 'black_win';
         endReason = 'checkmate';
-        titleEl.textContent = 'チェックメイト！';
-        descEl.textContent = `${winner}の勝利です`;
-        updateStatusBanner(`終局：${winner}の勝利`, 'emerald');
+        titleEl.textContent = CL('チェックメイト！', 'Checkmate!');
+        descEl.textContent = CL(`${winner}の勝利です`, `${winner} wins!`);
+        updateStatusBanner(CL(`終局：${winner}の勝利`, `Game Over: ${winner} Wins`), 'emerald');
       } else if (game.in_stalemate()) {
         endReason = 'stalemate';
-        titleEl.textContent = 'ステイルメイト';
-        descEl.textContent = '合法手がないため引き分けです';
-        updateStatusBanner('終局：引き分け', 'amber');
+        titleEl.textContent = CL('ステイルメイト', 'Stalemate');
+        descEl.textContent = CL('合法手がないため引き分けです', 'Draw — no legal moves available');
+        updateStatusBanner(CL('終局：引き分け', 'Game Over: Draw'), 'amber');
       } else if (game.in_threefold_repetition()) {
         endReason = 'threefold_repetition';
-        titleEl.textContent = '千日手（同形反復）';
-        descEl.textContent = '同一局面が3回出現したため引き分けです';
-        updateStatusBanner('終局：引き分け', 'amber');
+        titleEl.textContent = CL('千日手（同形反復）', 'Threefold Repetition');
+        descEl.textContent = CL('同一局面が3回出現したため引き分けです', 'Draw — same position repeated 3 times');
+        updateStatusBanner(CL('終局：引き分け', 'Game Over: Draw'), 'amber');
       } else if (game.insufficient_material()) {
         endReason = 'insufficient_material';
-        titleEl.textContent = '戦力不足';
-        descEl.textContent = 'チェックメイト不可能な駒組みのため引き分けです';
-        updateStatusBanner('終局：引き分け', 'amber');
+        titleEl.textContent = CL('戦力不足', 'Insufficient Material');
+        descEl.textContent = CL('チェックメイト不可能な駒組みのため引き分けです', 'Draw — checkmate is impossible');
+        updateStatusBanner(CL('終局：引き分け', 'Game Over: Draw'), 'amber');
       } else {
         endReason = 'fifty_move_rule';
-        titleEl.textContent = '引き分け';
-        descEl.textContent = '50手ルール等により引き分けとなりました';
-        updateStatusBanner('終局：引き分け', 'amber');
+        titleEl.textContent = CL('引き分け', 'Draw');
+        descEl.textContent = CL('50手ルール等により引き分けとなりました', 'Draw by 50-move rule');
+        updateStatusBanner(CL('終局：引き分け', 'Game Over: Draw'), 'amber');
       }
 
       GA4.trackEvent('game_end', {
@@ -1438,10 +1508,27 @@
         calculateAndShowHint(true, 'auto_on');
       } else {
         currentHintMove = null;
-        document.getElementById('best-move-display').textContent = '非表示 (ボタンを押して解析)';
+        document.getElementById('best-move-display').textContent = CL('非表示 (ボタンを押して解析)', 'Hidden (Click button to analyze)');
+        document.getElementById('best-move-reason').textContent = CL('自動ヒントがオフになっています', 'Auto Hints is turned off');
         renderBoard();
       }
     });
+
+    // グローバル言語切替トグル配置＆即時再描画
+    I18N.mountToggle('#chessHeaderRight', { compact: true });
+    I18N.onChange(() => {
+      I18N.applyDom(CHESS_DICT);
+      updateUI();
+      updateEvalBarOnly();
+      if (!game.game_over() && !isAiThinking) {
+        const autoHint = document.getElementById('auto-hint-toggle').checked;
+        if (autoHint) calculateAndShowHint(false);
+        else {
+          document.getElementById('best-move-display').textContent = CL('非表示 (ボタンを押して解析)', 'Hidden (Click button to analyze)');
+          document.getElementById('best-move-reason').textContent = CL('自動ヒントがオフになっています', 'Auto Hints is turned off');
+        }
+      }
+    }, true);
   </script>
 </body>
 </html>

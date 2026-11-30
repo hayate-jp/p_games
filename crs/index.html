@@ -7,11 +7,13 @@
 
     <!-- Google Analytics 4 (GA4) 共通ローダー（../config.ini から測定IDを読み込み） -->
     <script src="../ga4.js"></script>
+    <script src="../i18n.js"></script>
     <script>
         GA4.init({
             config: {
                 send_page_view: true,
-                app_name: 'ChariSoDX_WebGame'
+                app_name: 'ChariSoDX_WebGame',
+                language: window.I18N ? I18N.getLang() : 'ja'
             }
         });
     </script>
@@ -57,10 +59,19 @@
         }
     </style>
 </head>
-<body class="bg-slate-950 flex items-center justify-center w-screen h-[100dvh] p-1.5 sm:p-4 overflow-hidden">
+<body class="bg-slate-950 flex flex-col items-center justify-center w-screen h-[100dvh] p-1.5 sm:p-4 gap-1.5 sm:gap-2 overflow-hidden">
+
+    <!-- トップユーティリティバー（TOPリンク・言語切替） -->
+    <div class="w-full max-w-4xl flex items-center justify-between gap-2 px-1 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+            <a href="../index.html" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold transition-colors shrink-0">← TOP</a>
+            <span class="text-xs sm:text-sm font-black text-amber-400 tracking-wide truncate" data-i18n="title">チャリ走DX</span>
+        </div>
+        <div id="crsLangHost" class="shrink-0"></div>
+    </div>
 
     <!-- ゲームメインコンテナ：スマホでは画面高さいっぱいに広げ、PCでは16:9の最大幅内に収める -->
-    <div id="game-wrapper" class="relative w-full h-full max-w-4xl sm:h-auto sm:max-h-[92dvh] sm:aspect-[16/9] bg-sky-300 rounded-2xl overflow-hidden shadow-2xl border-2 sm:border-4 border-slate-800">
+    <div id="game-wrapper" class="relative w-full flex-1 min-h-0 max-w-4xl sm:flex-none sm:h-auto sm:max-h-[86dvh] sm:aspect-[16/9] bg-sky-300 rounded-2xl overflow-hidden shadow-2xl border-2 sm:border-4 border-slate-800">
         
         <!-- ゲーム描画キャンバス -->
         <canvas id="gameCanvas"></canvas>
@@ -92,7 +103,7 @@
 
             <!-- 走行距離・ハイスコア -->
             <div class="text-right bg-slate-900/85 text-white px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl border-2 border-slate-700 shadow-lg shrink-0">
-                <div class="text-[9px] sm:text-xs text-slate-300 font-bold">走行距離</div>
+                <div class="text-[9px] sm:text-xs text-slate-300 font-bold" data-i18n="distanceLabel">走行距離</div>
                 <div id="hud-distance" class="text-xl sm:text-4xl font-black tracking-tight text-amber-400 font-mono leading-tight">
                     0000<span class="text-xs sm:text-lg ml-0.5 text-white">m</span>
                 </div>
@@ -105,13 +116,13 @@
         <!-- タイトル / モード選択画面 -->
         <div id="start-screen" class="absolute inset-0 z-30 bg-slate-900/45 backdrop-blur-[2px] flex flex-col items-center justify-center p-3 sm:p-4 text-center overflow-y-auto">
             <div class="bg-white/95 border-3 sm:border-4 border-slate-900 rounded-2xl sm:rounded-3xl p-4 sm:p-8 max-w-md w-full shadow-2xl my-auto">
-                <div class="inline-block bg-rose-500 text-white text-[10px] sm:text-xs font-black px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full mb-1.5 sm:mb-2 border-2 border-slate-900">
+                <div class="inline-block bg-rose-500 text-white text-[10px] sm:text-xs font-black px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full mb-1.5 sm:mb-2 border-2 border-slate-900" data-i18n="actionBadge">
                     爆走アクション！
                 </div>
-                <h1 class="text-3xl sm:text-5xl font-black text-amber-400 text-outline tracking-wider mb-1.5 sm:mb-2">
+                <h1 class="text-3xl sm:text-5xl font-black text-amber-400 text-outline tracking-wider mb-1.5 sm:mb-2" data-i18n="title">
                     チャリ走DX
                 </h1>
-                <p class="text-slate-600 text-xs sm:text-sm font-bold mb-4 sm:mb-6">
+                <p class="text-slate-600 text-xs sm:text-sm font-bold mb-4 sm:mb-6" data-i18n="controlsHint">
                     画面タップ・クリック または [Space / ↑] でジャンプ！
                 </p>
 
@@ -121,9 +132,9 @@
                     <button type="button" id="btn-normal-mode" class="btn-arcade w-full bg-amber-400 hover:bg-amber-300 text-slate-900 border-3 sm:border-4 border-slate-900 rounded-xl sm:rounded-2xl p-3 sm:p-4 text-left flex items-center justify-between">
                         <div>
                             <div class="text-base sm:text-xl font-black flex items-center gap-1.5 sm:gap-2">
-                                <span>🚲 通常モード</span>
+                                <span data-i18n="normalModeTitle">🚲 通常モード</span>
                             </div>
-                            <div class="text-[11px] sm:text-xs font-bold text-slate-800 mt-0.5">
+                            <div class="text-[11px] sm:text-xs font-bold text-slate-800 mt-0.5" data-i18n="normalModeDesc">
                                 王道の2段ジャンプ！スリル満点の崖越え
                             </div>
                         </div>
@@ -137,10 +148,10 @@
                     <button type="button" id="btn-infinite-mode" class="btn-arcade w-full bg-gradient-to-r from-cyan-400 to-indigo-500 hover:from-cyan-300 hover:to-indigo-400 text-white border-3 sm:border-4 border-slate-900 rounded-xl sm:rounded-2xl p-3 sm:p-4 text-left flex items-center justify-between">
                         <div>
                             <div class="text-base sm:text-xl font-black flex flex-wrap items-center gap-1.5 sm:gap-2">
-                                <span>🚀 無限ジャンプモード</span>
+                                <span data-i18n="infiniteModeTitle">🚀 無限ジャンプモード</span>
                                 <span class="bg-yellow-300 text-slate-900 text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full font-black">ORIGINAL</span>
                             </div>
-                            <div class="text-[11px] sm:text-xs font-bold text-cyan-50 mt-0.5">
+                            <div class="text-[11px] sm:text-xs font-bold text-cyan-50 mt-0.5" data-i18n="infiniteModeDesc">
                                 空中で何回でもジャンプ可能！爽快空中散歩
                             </div>
                         </div>
@@ -175,17 +186,17 @@
                         🎉 NEW RECORD!
                     </div>
                     <div class="flex justify-center gap-3 sm:gap-4 text-[11px] sm:text-xs font-bold text-slate-500 mt-2 pt-2 border-t border-slate-200">
-                        <span>最高記録: <strong id="result-best" class="text-slate-800">0m</strong></span>
-                        <span>総ジャンプ: <strong id="result-jumps" class="text-slate-800">0回</strong></span>
+                        <span><span data-i18n="bestLabel">最高記録:</span> <strong id="result-best" class="text-slate-800">0m</strong></span>
+                        <span><span data-i18n="totalJumpsLabel">総ジャンプ:</span> <strong id="result-jumps" class="text-slate-800">0回</strong></span>
                     </div>
                 </div>
 
                 <!-- アクションボタン -->
                 <div class="flex flex-col gap-2.5 sm:gap-3">
-                    <button type="button" id="btn-retry" class="btn-arcade w-full bg-emerald-400 hover:bg-emerald-300 text-slate-900 font-black text-base sm:text-lg py-2.5 sm:py-3 rounded-xl border-3 sm:border-4 border-slate-900">
+                    <button type="button" id="btn-retry" class="btn-arcade w-full bg-emerald-400 hover:bg-emerald-300 text-slate-900 font-black text-base sm:text-lg py-2.5 sm:py-3 rounded-xl border-3 sm:border-4 border-slate-900" data-i18n="retryBtn">
                         🔄 もう一度走る
                     </button>
-                    <button type="button" id="btn-switch-mode" class="btn-arcade w-full bg-slate-200 hover:bg-slate-300 text-slate-800 font-black text-xs sm:text-sm py-2 sm:py-2.5 rounded-xl border-2 border-slate-900">
+                    <button type="button" id="btn-switch-mode" class="btn-arcade w-full bg-slate-200 hover:bg-slate-300 text-slate-800 font-black text-xs sm:text-sm py-2 sm:py-2.5 rounded-xl border-2 border-slate-900" data-i18n="switchModeBtn">
                         タイトル / モード変更
                     </button>
                 </div>
@@ -229,6 +240,88 @@
             const btnInfiniteMode = document.getElementById('btn-infinite-mode');
             const btnRetry = document.getElementById('btn-retry');
             const btnSwitchMode = document.getElementById('btn-switch-mode');
+
+            // 多言語（日本語 / English）辞書とヘルパー
+            const CRS_DICT = {
+                ja: {
+                    _pageTitle: 'チャリ走DX',
+                    title: 'チャリ走DX',
+                    distanceLabel: '走行距離',
+                    actionBadge: '爆走アクション！',
+                    controlsHint: '画面タップ・クリック または [Space / ↑] でジャンプ！',
+                    normalModeTitle: '🚲 通常モード',
+                    normalModeDesc: '王道の2段ジャンプ！スリル満点の崖越え',
+                    infiniteModeTitle: '🚀 無限ジャンプモード',
+                    infiniteModeDesc: '空中で何回でもジャンプ可能！爽快空中散歩',
+                    bestLabel: '最高記録:',
+                    totalJumpsLabel: '総ジャンプ:',
+                    retryBtn: '🔄 もう一度走る',
+                    switchModeBtn: 'タイトル / モード変更'
+                },
+                en: {
+                    _pageTitle: 'Chari-So DX - Bike Runner',
+                    title: 'Chari-So DX',
+                    distanceLabel: 'DISTANCE',
+                    actionBadge: 'HIGH-SPEED ACTION!',
+                    controlsHint: 'Tap / Click or press [Space / ↑] to Jump!',
+                    normalModeTitle: '🚲 Normal Mode',
+                    normalModeDesc: 'Classic double-jump! Thrilling cliff leaps',
+                    infiniteModeTitle: '🚀 Infinite Jump Mode',
+                    infiniteModeDesc: 'Jump endlessly in midair! Breezy sky run',
+                    bestLabel: 'Best:',
+                    totalJumpsLabel: 'Total Jumps:',
+                    retryBtn: '🔄 Run Again',
+                    switchModeBtn: 'Title / Change Mode'
+                }
+            };
+
+            const REASON_TEXTS = {
+                wall:  { ja: '壁に激突した！',   en: 'Crashed into a wall!' },
+                spike: { ja: 'トゲに刺さった！', en: 'Hit a spike!' },
+                cliff: { ja: '崖に落ちた！',     en: 'Fell off the cliff!' }
+            };
+
+            const tr = (ja, en) => (window.I18N && I18N.isEn() ? en : ja);
+            let lastGameOverReasonKey = 'cliff';
+            let lastMilestoneMeters = 100;
+
+            function refreshHudText() {
+                if (gameMode === 'infinite') {
+                    hudModeBadge.textContent = tr('無限ジャンプモード (空中無制限)', 'Infinite Jump Mode (Unlimited Air)');
+                    hudJumpInfo.textContent = tr('残りジャンプ: ∞ (無限)', 'Jumps Left: ∞ (Unlimited)');
+                } else {
+                    hudModeBadge.textContent = tr('通常モード (2段ジャンプ)', 'Normal Mode (Double Jump)');
+                    const rem = Math.max(0, player.maxJumps - player.jumpCount);
+                    hudJumpInfo.textContent = tr(`残りジャンプ: ${rem}回`, `Jumps Left: ${rem}`);
+                }
+                hudTotalJumps.textContent = tr(`累計ジャンプ: ${totalJumpsInRun}回`, `Total Jumps: ${totalJumpsInRun}`);
+            }
+
+            function refreshGameOverText() {
+                const reasonObj = REASON_TEXTS[lastGameOverReasonKey] || REASON_TEXTS.cliff;
+                gameoverReasonEl.textContent = tr(reasonObj.ja, reasonObj.en);
+                resultModeLabel.textContent = gameMode === 'infinite'
+                    ? tr('🚀 無限ジャンプモード', '🚀 Infinite Jump Mode')
+                    : tr('🚲 通常モード', '🚲 Normal Mode');
+                resultJumps.textContent = tr(`${totalJumpsInRun}回`, `${totalJumpsInRun}`);
+            }
+
+            function refreshMilestoneText() {
+                milestoneToastText.textContent = tr(`${lastMilestoneMeters}m 突破！`, `${lastMilestoneMeters}m Reached!`);
+            }
+
+            function applyCrsLanguage() {
+                if (window.I18N) {
+                    I18N.applyDom(CRS_DICT);
+                }
+                refreshHudText();
+                refreshGameOverText();
+                refreshMilestoneText();
+            }
+
+            if (window.I18N) {
+                I18N.mountToggle('#crsLangHost', { compact: true });
+            }
 
             // ハイスコア管理（localStorage）
             const STORAGE_KEY_NORMAL = 'chari_so_best_normal_v1';
@@ -315,7 +408,8 @@
             let toastTimeoutId = null;
 
             function showMilestoneToast(meters) {
-                milestoneToastText.textContent = `${meters}m 突破！`;
+                lastMilestoneMeters = meters;
+                refreshMilestoneText();
                 milestoneToast.classList.remove('hidden');
                 if (toastTimeoutId) clearTimeout(toastTimeoutId);
                 toastTimeoutId = setTimeout(() => {
@@ -451,16 +545,12 @@
                 hud.classList.remove('hidden');
 
                 if (gameMode === 'infinite') {
-                    hudModeBadge.textContent = '無限ジャンプモード (空中無制限)';
                     hudModeBadge.className = 'inline-block px-3 py-1 rounded-full text-xs sm:text-sm font-black tracking-wider shadow-md border-2 border-slate-900 bg-cyan-400 text-slate-900';
-                    hudJumpInfo.textContent = '残りジャンプ: ∞ (無限)';
                 } else {
-                    hudModeBadge.textContent = '通常モード (2段ジャンプ)';
                     hudModeBadge.className = 'inline-block px-3 py-1 rounded-full text-xs sm:text-sm font-black tracking-wider shadow-md border-2 border-slate-900 bg-amber-400 text-slate-900';
-                    hudJumpInfo.textContent = '残りジャンプ: 2回';
                 }
 
-                hudTotalJumps.textContent = '累計ジャンプ: 0回';
+                refreshHudText();
                 hudBest.textContent = `BEST: ${String(bestScores[gameMode]).padStart(4, '0')}m`;
 
                 // GA4: level_start イベント送信
@@ -486,18 +576,16 @@
                     addRipple(player.x + player.width * 0.4, player.y + player.height, gameMode === 'infinite' && isAirJump);
                     addJumpParticles(player.x + 8, player.y + player.height - 4, gameMode === 'infinite' && isAirJump);
 
-                    hudTotalJumps.textContent = `累計ジャンプ: ${totalJumpsInRun}回`;
-                    if (gameMode === 'normal') {
-                        const rem = Math.max(0, player.maxJumps - player.jumpCount);
-                        hudJumpInfo.textContent = `残りジャンプ: ${rem}回`;
-                    }
+                    refreshHudText();
                 }
             }
 
             // ゲームオーバー処理
-            function triggerGameOver(reasonText) {
+            function triggerGameOver(reasonKey) {
                 if (gameState === 'GAMEOVER') return;
                 gameState = 'GAMEOVER';
+                lastGameOverReasonKey = REASON_TEXTS[reasonKey] ? reasonKey : 'cliff';
+                const reasonObj = REASON_TEXTS[lastGameOverReasonKey];
 
                 const finalMeters = Math.floor(distance);
                 const playTimeSec = Number(((performance.now() - runStartTimeMs) / 1000).toFixed(1));
@@ -513,11 +601,9 @@
                     updateBestDisplays();
                 }
 
-                gameoverReasonEl.textContent = reasonText;
-                resultModeLabel.textContent = gameMode === 'infinite' ? '🚀 無限ジャンプモード' : '🚲 通常モード';
+                refreshGameOverText();
                 resultDistance.textContent = finalMeters;
                 resultBest.textContent = `${bestScores[gameMode]}m`;
-                resultJumps.textContent = `${totalJumpsInRun}回`;
 
                 if (isNewRecord) {
                     newRecordBadge.classList.remove('hidden');
@@ -537,7 +623,7 @@
                     jump_count: totalJumpsInRun,
                     play_time_sec: playTimeSec,
                     is_new_record: isNewRecord,
-                    failure_reason: reasonText,
+                    failure_reason: reasonObj.ja,
                     success: false
                 });
             }
@@ -614,11 +700,11 @@
                             player.grounded = true;
                             player.jumpCount = 0;
                             if (gameMode === 'normal') {
-                                hudJumpInfo.textContent = '残りジャンプ: 2回';
+                                refreshHudText();
                             }
                         } else if (playerBottom > p.y + 14 && player.y < p.y + p.height) {
                             // 足場の左側面への激突
-                            triggerGameOver('壁に激突した！');
+                            triggerGameOver('wall');
                             return;
                         }
 
@@ -631,7 +717,7 @@
                                 playerLeft < spikeX + 8 &&
                                 playerBottom > spikeTop + 4
                             ) {
-                                triggerGameOver('トゲに刺さった！');
+                                triggerGameOver('spike');
                                 return;
                             }
                         }
@@ -649,7 +735,7 @@
 
                 // 谷底への落下判定
                 if (player.y > height + 40) {
-                    triggerGameOver('崖に落ちた！');
+                    triggerGameOver('cliff');
                     return;
                 }
 
@@ -941,6 +1027,12 @@
             });
 
             // ウィンドウロード後にループ開始
+            if (window.I18N) {
+                I18N.onChange(applyCrsLanguage, true);
+            } else {
+                applyCrsLanguage();
+            }
+
             let loopStarted = false;
             function ensureLoopStarted() {
                 if (loopStarted) return;

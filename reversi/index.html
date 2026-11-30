@@ -7,8 +7,14 @@
 
   <!-- Google Analytics 4 (GA4) 共通ローダー（../config.ini から測定IDを読み込み） -->
   <script src="../ga4.js"></script>
+  <script src="../i18n.js"></script>
   <script>
-    GA4.init();
+    GA4.init({
+      defaultParams: {
+        game_title: 'reversi',
+        language: I18N.getLang()
+      }
+    });
   </script>
   <style>
     * { box-sizing: border-box; }
@@ -652,10 +658,13 @@
 <body>
   <header class="app-header">
     <div class="header-left">
-      <h1>オセロ（リバーシ）</h1>
+      <a href="../index.html" style="display:inline-flex;align-items:center;padding:4px 9px;border-radius:8px;background:#1e293b;border:1px solid #334155;color:#cbd5e1;text-decoration:none;font-size:0.75rem;font-weight:700;">← TOP</a>
+      <h1 data-i18n="title">オセロ（リバーシ）</h1>
       <span class="trained-badge" id="header-games-badge">10,000局自己対戦学習済</span>
     </div>
-    <span class="layout-hint-badge" id="device-layout-label">レスポンシブ最適表示</span>
+    <div id="reversiHeaderRight" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span class="layout-hint-badge" id="device-layout-label">レスポンシブ最適表示</span>
+    </div>
   </header>
 
   <main class="container" id="main-container">
@@ -665,7 +674,7 @@
       <section class="status-bar layout-item" data-block="status" aria-label="スコアと手番">
         <div class="player-box">
           <span class="mini-disc black"></span>
-          <span>あなた: <span id="black-count">2</span></span>
+          <span><span data-i18n="you_lbl">あなた</span>: <span id="black-count">2</span></span>
         </div>
         <div id="turn-badge" class="turn-badge">あなたの番（黒）</div>
         <div class="player-box">
@@ -701,27 +710,27 @@
         <div class="controls">
           <label class="checkbox-label">
             <input type="checkbox" id="toggle-assist" checked />
-            赤枠・サポート解説を表示
+            <span data-i18n="toggle_assist">赤枠・サポート解説を表示</span>
           </label>
 
           <div class="control-group">
-            <label for="cpu-level">CPU強さ:</label>
+            <label for="cpu-level" data-i18n="cpu_lbl">CPU強さ:</label>
             <select id="cpu-level" class="ctrl-select">
-              <option value="1">初級</option>
-              <option value="2" selected>中級</option>
-              <option value="3">上級</option>
+              <option value="1" data-i18n="lv1">初級</option>
+              <option value="2" selected data-i18n="lv2">中級</option>
+              <option value="3" data-i18n="lv3">上級</option>
             </select>
-            <button type="button" class="action-btn" id="reset-btn">最初からやり直す</button>
+            <button type="button" class="action-btn" id="reset-btn" data-i18n="reset_btn">最初からやり直す</button>
           </div>
         </div>
 
         <div class="lab-panel">
           <div class="lab-header">
             <div class="lab-title">
-              <span>1万回（10,000局）自己対戦学習ラボ</span>
+              <span data-i18n="lab_title">1万回（10,000局）自己対戦学習ラボ</span>
               <span id="sim-status-text" style="font-size:0.74rem; color:#94a3b8; font-weight:500;">（累計 10,000局 学習完了）</span>
             </div>
-            <button type="button" class="action-btn sim-btn" id="run-sim-btn">1万回（10,000局）追加学習を実行</button>
+            <button type="button" class="action-btn sim-btn" id="run-sim-btn" data-i18n="run_sim_btn">1万回（10,000局）追加学習を実行</button>
           </div>
 
           <div class="progress-wrap">
@@ -739,22 +748,22 @@
         <div class="advisor-header" id="advisor-drag-handle" title="上下にドラッグして好きな位置へ移動・挿入できます">
           <span class="advisor-title">
             <span class="drag-grip">⋮⋮</span>
-            <span>赤枠の戦略サポート</span>
-            <span class="drag-hint">（ドラッグで上下移動・挿入）</span>
+            <span data-i18n="adv_title">赤枠の戦略サポート</span>
+            <span class="drag-hint" data-i18n="drag_hint">（ドラッグで上下移動・挿入）</span>
           </span>
           <div class="header-actions">
             <span class="coord-pill" id="best-coord">-</span>
-            <button type="button" class="reset-pos-btn" id="reset-pos-btn">元の位置</button>
+            <button type="button" class="reset-pos-btn" id="reset-pos-btn" data-i18n="reset_pos">元の位置</button>
           </div>
         </div>
 
         <div class="support-selector-row">
-          <label for="support-mode">サポート方針:</label>
+          <label for="support-mode" data-i18n="mode_lbl">サポート方針:</label>
           <select id="support-mode" class="support-select">
-            <option value="balanced">総合バランス（AI最善手）</option>
-            <option value="force_pass">相手をパスさせる（パス誘導）</option>
-            <option value="corner">角（コーナー）確保・安全重視</option>
-            <option value="quiet">少なめ返し（低開放度・静かな手）</option>
+            <option value="balanced" data-i18n="mode_balanced">総合バランス（AI最善手）</option>
+            <option value="force_pass" data-i18n="mode_pass">相手をパスさせる（パス誘導）</option>
+            <option value="corner" data-i18n="mode_corner">角（コーナー）確保・安全重視</option>
+            <option value="quiet" data-i18n="mode_quiet">少なめ返し（低開放度・静かな手）</option>
           </select>
         </div>
 
@@ -766,6 +775,58 @@
   </main>
 
   <script>
+    const RL = (ja, en) => I18N.tr(ja, en);
+    const REVERSI_DICT = {
+      ja: {
+        _pageTitle: 'オセロ（リバーシ）- PC・スマホ最適化＆1万回学習AI',
+        title: 'オセロ（リバーシ）',
+        you_lbl: 'あなた',
+        toggle_assist: '赤枠・サポート解説を表示',
+        cpu_lbl: 'CPU強さ:',
+        lv1: '初級',
+        lv2: '中級',
+        lv3: '上級',
+        reset_btn: '最初からやり直す',
+        lab_title: '1万回（10,000局）自己対戦学習ラボ',
+        run_sim_btn: '1万回（10,000局）追加学習を実行',
+        adv_title: '赤枠の戦略サポート',
+        drag_hint: '（ドラッグで上下移動・挿入）',
+        reset_pos: '元の位置',
+        mode_lbl: 'サポート方針:',
+        mode_balanced: '総合バランス（AI最善手）',
+        mode_pass: '相手をパスさせる（パス誘導）',
+        mode_corner: '角（コーナー）確保・安全重視',
+        mode_quiet: '少なめ返し（低開放度・静かな手）'
+      },
+      en: {
+        _pageTitle: 'Othello (Reversi) — 10,000-Game Self-Play AI Advisor',
+        title: 'Othello (Reversi)',
+        you_lbl: 'You',
+        toggle_assist: 'Show Red Highlight & AI Advice',
+        cpu_lbl: 'CPU Level:',
+        lv1: 'Easy',
+        lv2: 'Normal',
+        lv3: 'Hard',
+        reset_btn: 'Restart',
+        lab_title: '10,000-Game Self-Play Training Lab',
+        run_sim_btn: 'Run +10,000 Self-Play Training',
+        adv_title: 'Red-Frame Strategy Advisor',
+        drag_hint: '(Drag to reorder)',
+        reset_pos: 'Reset Pos',
+        mode_lbl: 'Strategy:',
+        mode_balanced: 'Balanced (Best AI Move)',
+        mode_pass: 'Force Pass (Restrict CPU)',
+        mode_corner: 'Corner Control & Safety',
+        mode_quiet: 'Quiet Move (Low Openness)'
+      }
+    };
+    const MODE_LABELS_EN = {
+      balanced: 'Balanced',
+      force_pass: 'Force Pass',
+      corner: 'Corner Control',
+      quiet: 'Quiet / Low Openness'
+    };
+
     // =========================================================================
     // 1. 高速1次元（64マス Uint8Array）オセロエンジン定数と事前計算テーブル
     // =========================================================================
@@ -910,7 +971,7 @@
             targetParent.insertBefore(advisorPanelEl, targetParent.firstElementChild);
           }
         }
-        deviceLayoutLabel.textContent = "PC 2カラム最適表示";
+        deviceLayoutLabel.textContent = RL("PC 2カラム最適表示", "Desktop 2-Column Layout");
       } else {
         if (targetParent.lastElementChild !== advisorPanelEl) {
           if (animate) {
@@ -919,7 +980,7 @@
             targetParent.appendChild(advisorPanelEl);
           }
         }
-        deviceLayoutLabel.textContent = "スマホ最適表示（最下部サポート）";
+        deviceLayoutLabel.textContent = RL("スマホ最適表示（最下部サポート）", "Mobile Optimized Layout");
       }
     }
 
@@ -974,7 +1035,7 @@
 
       placeholderEl = document.createElement("div");
       placeholderEl.className = "drop-placeholder";
-      placeholderEl.textContent = "ここにサポートパネルを挿入";
+      placeholderEl.textContent = RL("ここにサポートパネルを挿入", "Drop Advisor Panel Here");
       placeholderEl.style.height = `${Math.min(rect.height, 46)}px`;
 
       const currentParent = advisorPanelEl.parentNode;
@@ -1469,25 +1530,40 @@
 
       // 定石ブック一致時の解説
       if (mode === "balanced" && OPENING_BOOK[getBoardKey64(b)]?.includes(idx)) {
-        reasons.push("【オセロ基本定石】序盤の主導権と中央の厚みを確保できる定石通りの正着です。");
+        reasons.push(RL(
+          "【オセロ基本定石】序盤の主導権と中央の厚みを確保できる定石通りの正着です。",
+          "[Opening Book] Classic book move securing early initiative and central control."
+        ));
       }
 
       if (mode === "force_pass") {
         if (oppMoves.length === 0) {
-          reasons.push("【即パス達成】この一手でCPUの合法手がゼロになり、強制パスで連続行動できます！");
+          reasons.push(RL(
+            "【即パス達成】この一手でCPUの合法手がゼロになり、強制パスで連続行動できます！",
+            "[Forced Pass!] Leaves CPU with 0 legal moves — you immediately play again!"
+          ));
         } else {
           const minOpp = Math.min(...allMoves.map(m => getValidMoves64(applyMove64(b, m.idx, BLACK, m.flips), WHITE).length));
           if (oppMoves.length === minOpp) {
-            reasons.push(`【パス追い込み】全候補の中でCPUの選択肢を最小（残り${oppMoves.length}ヶ所）に絞り、次のターンでパスに追い込みやすい手です。`);
+            reasons.push(RL(
+              `【パス追い込み】全候補の中でCPUの選択肢を最小（残り${oppMoves.length}ヶ所）に絞り、次のターンでパスに追い込みやすい手です。`,
+              `[Pass Squeeze] Minimizes CPU options to just ${oppMoves.length} move(s), setting up a forced pass.`
+            ));
           } else {
-            reasons.push(`CPUの選択肢を残り${oppMoves.length}ヶ所に抑えつつ、角を奪われない位置を維持してパスを狙います。`);
+            reasons.push(RL(
+              `CPUの選択肢を残り${oppMoves.length}ヶ所に抑えつつ、角を奪われない位置を維持してパスを狙います。`,
+              `Limits CPU to ${oppMoves.length} option(s) while protecting corners to build pass pressure.`
+            ));
           }
         }
       }
 
       const isCorner = (r === 0 || r === 7) && (c === 0 || c === 7);
       if (isCorner) {
-        reasons.push("絶対にひっくり返されない「角（コーナー）」を確保し、確定石の起点を作る最強の一手です。");
+        reasons.push(RL(
+          "絶対にひっくり返されない「角（コーナー）」を確保し、確定石の起点を作る最強の一手です。",
+          "Captures an unflippable Corner — the strongest anchor for building stable discs."
+        ));
       }
 
       const oppCanTakeCorner = oppMoves.some(m => {
@@ -1503,7 +1579,10 @@
         });
       });
       if (!oppCanTakeCorner && otherMovesGiveCorner) {
-        reasons.push("他の候補手と違い、次のターンでCPUに角を取られる隙を与えません。");
+        reasons.push(RL(
+          "他の候補手と違い、次のターンでCPUに角を取られる隙を与えません。",
+          "Unlike other candidates, prevents CPU from taking a corner on the next turn."
+        ));
       }
 
       const isXSquare = (r === 1 || r === 6) && (c === 1 || c === 6);
@@ -1514,34 +1593,55 @@
           return (mr === 1 || mr === 6) && (mc === 1 || mc === 6);
         });
         if (hasRiskyAlt) {
-          reasons.push("角を奪われやすい危険マス（斜め内側のX打ちなど）を避けて安全に打てます。");
+          reasons.push(RL(
+            "角を奪われやすい危険マス（斜め内側のX打ちなど）を避けて安全に打てます。",
+            "Safely avoids dangerous X-squares that could hand away a corner."
+          ));
         }
       }
 
       const isCenterBox = (r >= 2 && r <= 5 && c >= 2 && c <= 5);
       if (isCenterBox && flips.length <= 2 && total < 44) {
-        reasons.push(`盤面の内側（中割り）で${flips.length}枚だけ返す好手です。周囲に空きマスを作らず自分の選択肢を広げます。`);
+        reasons.push(RL(
+          `盤面の内側（中割り）で${flips.length}枚だけ返す好手です。周囲に空きマスを作らず自分の選択肢を広げます。`,
+          `Quiet interior move flipping only ${flips.length} disc(s), minimizing openness and preserving mobility.`
+        ));
       }
 
       const isEdge = (r === 0 || r === 7 || c === 0 || c === 7) && !isCorner && !isCSquare;
       if (isEdge) {
-        reasons.push("ウィングやC打ちの隙を作らず外周の「辺」を押さえ、安定した足場を築けます。");
+        reasons.push(RL(
+          "ウィングやC打ちの隙を作らず外周の「辺」を押さえ、安定した足場を築けます。",
+          "Claims a solid edge square without creating vulnerable C-square or wing shapes."
+        ));
       }
 
       if (mode !== "force_pass") {
         if (oppMoves.length === 0) {
-          reasons.push("CPUの打てる場所をゼロにして「パス」を強制でき、連続で自分の手番になります。");
+          reasons.push(RL(
+            "CPUの打てる場所をゼロにして「パス」を強制でき、連続で自分の手番になります。",
+            "Leaves CPU with no legal moves, forcing a pass so you move again!"
+          ));
         } else if (oppMoves.length <= 2) {
-          reasons.push(`CPUの次の選択肢をわずか${oppMoves.length}ヶ所に制限し、苦しい手を打たせられます。`);
+          reasons.push(RL(
+            `CPUの次の選択肢をわずか${oppMoves.length}ヶ所に制限し、苦しい手を打たせられます。`,
+            `Restricts CPU to only ${oppMoves.length} legal move(s), forcing an awkward reply.`
+          ));
         }
       }
 
       if (total >= 46 && flips.length >= 3) {
-        reasons.push(`終盤の石数勝負（残り${64 - total}マス）に向けて、一度に${flips.length}個の石をまとめて確保します。`);
+        reasons.push(RL(
+          `終盤の石数勝負（残り${64 - total}マス）に向けて、一度に${flips.length}個の石をまとめて確保します。`,
+          `Endgame push (${64 - total} empty left): secures ${flips.length} discs at once.`
+        ));
       }
 
       if (reasons.length === 0) {
-        reasons.push("深い先読み（中盤は4手先・終盤は10手完全読み）で開放度・確定石・辺の形が最も優れる手です。");
+        reasons.push(RL(
+          "深い先読み（中盤は4手先・終盤は10手完全読み）で開放度・確定石・辺の形が最も優れる手です。",
+          "Top move by deep lookahead (4-ply midgame / 10-ply exact endgame) across mobility, stability, and edge shape."
+        ));
       }
 
       return reasons.slice(0, 3);
@@ -1570,7 +1670,9 @@
         bestCoordEl.textContent = "-";
         metricsStripEl.innerHTML = "";
         advisorReasonsEl.innerHTML = `<li style="list-style:none; margin-left:-18px; color:#94a3b8;">${
-          gameOver ? "対局終了です。「最初からやり直す」で再戦できます。" : "CPUの思考中です..."
+          gameOver
+            ? RL("対局終了です。「最初からやり直す」で再戦できます。", 'Game over. Click "Restart" to play again.')
+            : RL("CPUの思考中です...", "CPU is thinking...")
         }</li>`;
         return;
       }
@@ -1581,9 +1683,9 @@
 
       bestCoordEl.textContent = idxToCoord(currentBestMove.idx);
       metricsStripEl.innerHTML = `
-        <span class="metric-chip">反転数: <strong>${currentBestMove.flips.length}枚</strong></span>
-        <span class="metric-chip">次手CPU候補: <strong>${oppAfter === 0 ? "0ヶ所（即パス！）" : oppAfter + "ヶ所"}</strong></span>
-        <span class="metric-chip">黒の開放度: <strong>${openAfter}</strong></span>
+        <span class="metric-chip">${RL("反転数:", "Flips:")} <strong>${RL(currentBestMove.flips.length + "枚", String(currentBestMove.flips.length))}</strong></span>
+        <span class="metric-chip">${RL("次手CPU候補:", "CPU Moves Next:")} <strong>${oppAfter === 0 ? RL("0ヶ所（即パス！）", "0 (Forced Pass!)") : RL(oppAfter + "ヶ所", String(oppAfter))}</strong></span>
+        <span class="metric-chip">${RL("黒の開放度:", "Openness:")} <strong>${openAfter}</strong></span>
       `;
 
       const reasons = explainBestMove(board, currentBestMove, validMoves, supportModeSelect.value);
@@ -1645,13 +1747,13 @@
         turnBadgeEl.className = "turn-badge end";
         let resultLabel = "draw";
         if (black > white) {
-          turnBadgeEl.textContent = `終局：あなたの勝ち！（${black} 対 ${white}）`;
+          turnBadgeEl.textContent = RL(`終局：あなたの勝ち！（${black} 対 ${white}）`, `Game Over: You Win! (${black} - ${white})`);
           resultLabel = "player_win";
         } else if (white > black) {
-          turnBadgeEl.textContent = `終局：CPUの勝ち（${black} 対 ${white}）`;
+          turnBadgeEl.textContent = RL(`終局：CPUの勝ち（${black} 対 ${white}）`, `Game Over: CPU Wins (${black} - ${white})`);
           resultLabel = "cpu_win";
         } else {
-          turnBadgeEl.textContent = `終局：引き分け（${black} 対 ${white}）`;
+          turnBadgeEl.textContent = RL(`終局：引き分け（${black} 対 ${white}）`, `Game Over: Draw (${black} - ${white})`);
         }
         GA4.trackEvent("reversi_game_end", {
           result: resultLabel,
@@ -1665,13 +1767,13 @@
       }
 
       if (turn === BLACK && blackMoves.length === 0) {
-        toastEl.textContent = "あなたは打てる場所がないためパスします";
+        toastEl.textContent = RL("あなたは打てる場所がないためパスします", "No legal moves — your turn is passed");
         turn = WHITE;
         updateTurnState();
         return;
       }
       if (turn === WHITE && whiteMoves.length === 0) {
-        toastEl.textContent = "CPUは打てる場所がないためパスしました！あなたの番です";
+        toastEl.textContent = RL("CPUは打てる場所がないためパスしました！あなたの番です", "CPU has no moves and passed! Your turn again");
         turn = BLACK;
         updateTurnState();
         return;
@@ -1679,12 +1781,12 @@
 
       if (turn === BLACK) {
         turnBadgeEl.className = "turn-badge";
-        turnBadgeEl.textContent = "あなたの番（黒）";
+        turnBadgeEl.textContent = RL("あなたの番（黒）", "Your Turn (Black)");
         recalculateBestMoveForPlayer();
         render();
       } else {
         turnBadgeEl.className = "turn-badge cpu";
-        turnBadgeEl.textContent = "CPU思考中（白）...";
+        turnBadgeEl.textContent = RL("CPU思考中（白）...", "CPU Thinking (White)...");
         currentBestMove = null;
         render();
 
@@ -1694,7 +1796,7 @@
           if (cpuMove) {
             board = applyMove64(board, cpuMove.idx, WHITE, cpuMove.flips);
             lastMoveIdx = cpuMove.idx;
-            toastEl.textContent = `CPUは ${idxToCoord(cpuMove.idx)} に打ちました`;
+            toastEl.textContent = RL(`CPUは ${idxToCoord(cpuMove.idx)} に打ちました`, `CPU played ${idxToCoord(cpuMove.idx)}`);
           }
           turn = BLACK;
           updateTurnState();
@@ -1731,29 +1833,38 @@
     // 5. 1万回（10,000局）自己対戦学習ラボUI＆非同期シミュレーション
     // =========================================================================
     function renderLabStats() {
-      headerGamesBadge.textContent = `${tunedParams.totalGames.toLocaleString()}局自己対戦学習済`;
-      simStatusText.textContent = `（累計 ${tunedParams.totalGames.toLocaleString()}局 学習完了 / Gen.${tunedParams.generation}）`;
+      headerGamesBadge.textContent = RL(
+        `${tunedParams.totalGames.toLocaleString()}局自己対戦学習済`,
+        `${tunedParams.totalGames.toLocaleString()} Self-Play Games Trained`
+      );
+      simStatusText.textContent = RL(
+        `（累計 ${tunedParams.totalGames.toLocaleString()}局 学習完了 / Gen.${tunedParams.generation}）`,
+        `(Total ${tunedParams.totalGames.toLocaleString()} games trained / Gen.${tunedParams.generation})`
+      );
 
       const modes = ["balanced", "force_pass", "corner", "quiet"];
       statsGridEl.innerHTML = modes.map(key => {
         const st = tunedParams.modeStats[key];
         const winRate = ((st.wins / st.games) * 100).toFixed(1);
         const passRate = ((st.passInduced / st.games) * 100).toFixed(1);
+        const modeTitle = I18N.isEn() ? (MODE_LABELS_EN[key] || st.label) : st.label;
         return `
           <div class="stat-card">
             <div class="stat-card-title">
-              <span>${st.label}</span>
-              <span style="color:#38bdf8;">勝率 ${winRate}%</span>
+              <span>${modeTitle}</span>
+              <span style="color:#38bdf8;">${RL("勝率", "Win")} ${winRate}%</span>
             </div>
             <div class="stat-card-detail">
-              試行数: <span>${st.games.toLocaleString()}局</span> / パス誘発率: <span>${passRate}%</span>
+              ${RL("試行数:", "Trials:")} <span>${RL(st.games.toLocaleString() + "局", st.games.toLocaleString())}</span> / ${RL("パス誘発率:", "Pass Rate:")} <span>${passRate}%</span>
             </div>
           </div>
         `;
       }).join("");
 
-      labParamSummaryEl.textContent =
-        `学習済み係数 — 開放度抑制: ${tunedParams.opennessWeightEarly.toFixed(1)} / 手数重み: ${tunedParams.mobilityWeightMid.toFixed(1)} / 確定石連鎖: ${tunedParams.stableDiscWeight.toFixed(1)} / パス圧迫: ${tunedParams.passPressureWeight.toFixed(1)}`;
+      labParamSummaryEl.textContent = RL(
+        `学習済み係数 — 開放度抑制: ${tunedParams.opennessWeightEarly.toFixed(1)} / 手数重み: ${tunedParams.mobilityWeightMid.toFixed(1)} / 確定石連鎖: ${tunedParams.stableDiscWeight.toFixed(1)} / パス圧迫: ${tunedParams.passPressureWeight.toFixed(1)}`,
+        `Trained Weights — Openness: ${tunedParams.opennessWeightEarly.toFixed(1)} / Mobility: ${tunedParams.mobilityWeightMid.toFixed(1)} / Stability: ${tunedParams.stableDiscWeight.toFixed(1)} / Pass Pressure: ${tunedParams.passPressureWeight.toFixed(1)}`
+      );
     }
 
     function simulateSingleFastGame(mode) {
@@ -1823,7 +1934,7 @@
       if (isSimulating) return;
       isSimulating = true;
       runSimBtn.disabled = true;
-      runSimBtn.textContent = "10,000局 自己対戦学習中...";
+      runSimBtn.textContent = RL("10,000局 自己対戦学習中...", "Training 10,000 games...");
       simProgressBar.style.width = "0%";
 
       const targetGames = 10000;
@@ -1844,7 +1955,10 @@
 
         const pct = Math.min(100, Math.round((completed / targetGames) * 100));
         simProgressBar.style.width = `${pct}%`;
-        simStatusText.textContent = `（自己対戦中: ${completed.toLocaleString()} / 10,000局）`;
+        simStatusText.textContent = RL(
+          `（自己対戦中: ${completed.toLocaleString()} / 10,000局）`,
+          `(Self-play: ${completed.toLocaleString()} / 10,000)`
+        );
 
         if (completed < targetGames) {
           requestAnimationFrame(stepChunk);
@@ -1858,11 +1972,14 @@
 
           isSimulating = false;
           runSimBtn.disabled = false;
-          runSimBtn.textContent = "1万回（10,000局）追加学習を実行";
+          runSimBtn.textContent = RL("1万回（10,000局）追加学習を実行", "Run +10,000 Self-Play Training");
           renderLabStats();
           recalculateBestMoveForPlayer();
           render();
-          toastEl.textContent = "追加10,000局の自己対戦学習が完了し、サポート重みを更新しました！";
+          toastEl.textContent = RL(
+            "追加10,000局の自己対戦学習が完了し、サポート重みを更新しました！",
+            "Completed +10,000 self-play games and updated advisor weights!"
+          );
         }
       }
 
@@ -1895,6 +2012,22 @@
       });
       runTenThousandTraining();
     });
+
+    I18N.mountToggle("#reversiHeaderRight", { compact: true });
+    I18N.onChange(() => {
+      I18N.applyDom(REVERSI_DICT);
+      applyDefaultResponsivePosition(false);
+      renderLabStats();
+      if (!gameOver) {
+        turnBadgeEl.textContent = turn === BLACK ? RL("あなたの番（黒）", "Your Turn (Black)") : RL("CPU思考中（白）...", "CPU Thinking (White)...");
+      } else {
+        const { black, white } = countDiscs64(board);
+        if (black > white) turnBadgeEl.textContent = RL(`終局：あなたの勝ち！（${black} 対 ${white}）`, `Game Over: You Win! (${black} - ${white})`);
+        else if (white > black) turnBadgeEl.textContent = RL(`終局：CPUの勝ち（${black} 対 ${white}）`, `Game Over: CPU Wins (${black} - ${white})`);
+        else turnBadgeEl.textContent = RL(`終局：引き分け（${black} 対 ${white}）`, `Game Over: Draw (${black} - ${white})`);
+      }
+      render();
+    }, true);
 
     applyDefaultResponsivePosition(false);
     renderLabStats();

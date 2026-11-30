@@ -8,14 +8,20 @@
 
   <!-- Google Analytics 4 (GA4) 共通ローダー（./config.ini から測定IDを読み込み） -->
   <script src="./ga4.js"></script>
+  <script src="./i18n.js"></script>
   <script>
-    GA4.init();
+    GA4.init({
+      defaultParams: {
+        language: I18N.getLang()
+      }
+    });
 
     // ゲーム選択クリックをGA4カスタムイベントとして記録
     function trackGameSelect(gameName, sourceArea) {
       GA4.trackEvent('select_game', {
         game_name: gameName,
-        source_area: sourceArea
+        source_area: sourceArea,
+        language: I18N.getLang()
       });
     }
   </script>
@@ -287,70 +293,71 @@
   <div class="container">
     <header>
       <div class="logo">
-        <span>🎮 ブラウザゲームコレクション</span>
-        <span class="logo-badge">無料・インストール不要</span>
+        <span data-i18n="logo_title">🎮 ブラウザゲームコレクション</span>
+        <span class="logo-badge" data-i18n="logo_badge">無料・インストール不要</span>
       </div>
       <!-- ヘッダーナビゲーション -->
       <nav class="header-nav" aria-label="ゲーム一覧メニュー">
-        <a href="./reversi/index.html" onclick="trackGameSelect('reversi', 'header')" style="color:#fca5a5;">
+        <a href="./reversi/index.html" onclick="trackGameSelect('reversi', 'header')" style="color:#fca5a5;" data-i18n="nav_reversi">
           オセロ →
         </a>
-        <a href="./chess/index.html" onclick="trackGameSelect('chess', 'header')" style="color:#38bdf8;">
+        <a href="./chess/index.html" onclick="trackGameSelect('chess', 'header')" style="color:#38bdf8;" data-i18n="nav_chess">
           チェス →
         </a>
-        <a href="./gdb/index.html" onclick="trackGameSelect('gomu_de_byon', 'header')" style="color:#6ee7b7;">
+        <a href="./gdb/index.html" onclick="trackGameSelect('gomu_de_byon', 'header')" style="color:#6ee7b7;" data-i18n="nav_gdb">
           ゴムdeびょーん →
         </a>
-        <a href="./crs/index.html" onclick="trackGameSelect('chari_so', 'header')" style="color:#fcd34d;">
+        <a href="./crs/index.html" onclick="trackGameSelect('chari_so', 'header')" style="color:#fcd34d;" data-i18n="nav_crs">
           チャリ走 →
         </a>
-        <a href="./ttls/index.html" onclick="trackGameSelect('tetris', 'header')" style="color:#d8b4fe;">
+        <a href="./ttls/index.html" onclick="trackGameSelect('tetris', 'header')" style="color:#d8b4fe;" data-i18n="nav_ttls">
           テトリス →
         </a>
-        <a href="./hnfd/index.html" onclick="trackGameSelect('hanafuda', 'header')" style="color:#fda4af;">
+        <a href="./hnfd/index.html" onclick="trackGameSelect('hanafuda', 'header')" style="color:#fda4af;" data-i18n="nav_hnfd">
           花札 →
         </a>
+        <span id="langToggleHost"></span>
       </nav>
     </header>
 
     <section class="hero">
-      <span class="hero-tag">ボードゲーム × カード × アクション × パズル 公開中</span>
-      <h1>思考と反射で楽しむ、<br />PC・スマホ対応ブラウザゲーム集</h1>
-      <p>
+      <span class="hero-tag" data-i18n="hero_tag">ボードゲーム × カード × アクション × パズル 公開中</span>
+      <h1 data-i18n-html="hero_h1">思考と反射で楽しむ、<br />PC・スマホ対応ブラウザゲーム集</h1>
+      <p data-i18n="hero_desc">
         最善手と戦術理由をリアルタイム解説する「オセロ」「チェス」「花札（こいこい）」から、直感操作のアクション「ゴムdeびょーん」「チャリ走」、スワイプ対応の本格パズル「テトリス」まで、ブラウザからすぐ無料で遊べます。
       </p>
 
       <!-- 各ゲームへのメインリンクボタン -->
       <div class="cta-group">
         <a href="./reversi/index.html" onclick="trackGameSelect('reversi', 'hero')" class="cta-btn reversi">
-          <span>⚫⚪ オセロをプレイ</span>
+          <span data-i18n="cta_reversi">⚫⚪ オセロをプレイ</span>
           <span>▶</span>
         </a>
         <a href="./chess/index.html" onclick="trackGameSelect('chess', 'hero')" class="cta-btn chess">
-          <span>♔ チェスをプレイ</span>
+          <span data-i18n="cta_chess">♔ チェスをプレイ</span>
           <span>▶</span>
         </a>
         <a href="./gdb/index.html" onclick="trackGameSelect('gomu_de_byon', 'hero')" class="cta-btn gdb">
-          <span>🟢 ゴムdeびょーん</span>
+          <span data-i18n="cta_gdb">🟢 ゴムdeびょーん</span>
           <span>▶</span>
         </a>
         <a href="./crs/index.html" onclick="trackGameSelect('chari_so', 'hero')" class="cta-btn crs">
-          <span>🚲 チャリ走</span>
+          <span data-i18n="cta_crs">🚲 チャリ走</span>
           <span>▶</span>
         </a>
         <a href="./ttls/index.html" onclick="trackGameSelect('tetris', 'hero')" class="cta-btn ttls">
-          <span>🧱 テトリス</span>
+          <span data-i18n="cta_ttls">🧱 テトリス</span>
           <span>▶</span>
         </a>
         <a href="./hnfd/index.html" onclick="trackGameSelect('hanafuda', 'hero')" class="cta-btn hnfd">
-          <span>🎴 花札（こいこい）</span>
+          <span data-i18n="cta_hnfd">🎴 花札（こいこい）</span>
           <span>▶</span>
         </a>
       </div>
-      <span class="sub-note">登録不要・無料・PC / スマートフォン完全対応</span>
+      <span class="sub-note" data-i18n="sub_note">登録不要・無料・PC / スマートフォン完全対応</span>
     </section>
 
-    <h2 class="section-title">🕹️ 公開中のゲーム一覧</h2>
+    <h2 class="section-title" data-i18n="section_title">🕹️ 公開中のゲーム一覧</h2>
 
     <section class="features">
       <!-- 1. オセロ -->
@@ -358,13 +365,13 @@
         <div class="card-top">
           <div class="card-header-row">
             <span class="card-icon">⚫⚪</span>
-            <span class="genre-pill">AI戦略ボードゲーム</span>
+            <span class="genre-pill" data-i18n="pill_reversi">AI戦略ボードゲーム</span>
           </div>
-          <h2>オセロ（リバーシ）</h2>
-          <p>10,000局の自己対戦学習済みAIと「相手をパスさせる」「角確保」「低開放度」など4つの戦略サポートモード・戦術理由解説を搭載しています。</p>
+          <h2 data-i18n="card_reversi_title">オセロ（リバーシ）</h2>
+          <p data-i18n="card_reversi_desc">10,000局の自己対戦学習済みAIと「相手をパスさせる」「角確保」「低開放度」など4つの戦略サポートモード・戦術理由解説を搭載しています。</p>
         </div>
         <a href="./reversi/index.html" onclick="trackGameSelect('reversi', 'card')" class="card-link" style="color:#fca5a5;">
-          <span>▶ オセロをプレイする</span>
+          <span data-i18n="link_reversi">▶ オセロをプレイする</span>
         </a>
       </article>
 
@@ -373,13 +380,13 @@
         <div class="card-top">
           <div class="card-header-row">
             <span class="card-icon">♔♕</span>
-            <span class="genre-pill">戦略ボードゲーム</span>
+            <span class="genre-pill" data-i18n="pill_chess">戦略ボードゲーム</span>
           </div>
-          <h2>チェス（Chess）</h2>
-          <p>奥深い盤面戦略と読み合いを楽しめる本格チェス。PCのワイド画面でもスマートフォンの縦画面でも快適にブラウザ対局が可能です。</p>
+          <h2 data-i18n="card_chess_title">チェス（Chess）</h2>
+          <p data-i18n="card_chess_desc">奥深い盤面戦略と読み合いを楽しめる本格チェス。PCのワイド画面でもスマートフォンの縦画面でも快適にブラウザ対局が可能です。</p>
         </div>
         <a href="./chess/index.html" onclick="trackGameSelect('chess', 'card')" class="card-link" style="color:#38bdf8;">
-          <span>▶ チェスをプレイする</span>
+          <span data-i18n="link_chess">▶ チェスをプレイする</span>
         </a>
       </article>
 
@@ -388,13 +395,13 @@
         <div class="card-top">
           <div class="card-header-row">
             <span class="card-icon">🟢✨</span>
-            <span class="genre-pill">アクション</span>
+            <span class="genre-pill" data-i18n="pill_gdb">アクション</span>
           </div>
-          <h2>ゴムdeびょーん</h2>
-          <p>ゴムの弾力と反発を活かしてびょーんと飛び跳ねる爽快アクションゲーム！PCのマウス操作でもスマホのタッチ操作でも直感的に楽しめます。</p>
+          <h2 data-i18n="card_gdb_title">ゴムdeびょーん</h2>
+          <p data-i18n="card_gdb_desc">ゴムの弾力と反発を活かしてびょーんと飛び跳ねる爽快アクションゲーム！PCのマウス操作でもスマホのタッチ操作でも直感的に楽しめます。</p>
         </div>
         <a href="./gdb/index.html" onclick="trackGameSelect('gomu_de_byon', 'card')" class="card-link" style="color:#6ee7b7;">
-          <span>▶ ゴムdeびょーんをプレイする</span>
+          <span data-i18n="link_gdb">▶ ゴムdeびょーんをプレイする</span>
         </a>
       </article>
 
@@ -403,13 +410,13 @@
         <div class="card-top">
           <div class="card-header-row">
             <span class="card-icon">🚲💨</span>
-            <span class="genre-pill">ランアクション</span>
+            <span class="genre-pill" data-i18n="pill_crs">ランアクション</span>
           </div>
-          <h2>チャリ走</h2>
-          <p>自転車で疾走しながらタイミングよくジャンプして障害物や谷を飛び越える爽快ランアクション！どこまで走り抜けられるか記録に挑戦しよう。</p>
+          <h2 data-i18n="card_crs_title">チャリ走</h2>
+          <p data-i18n="card_crs_desc">自転車で疾走しながらタイミングよくジャンプして障害物や谷を飛び越える爽快ランアクション！どこまで走り抜けられるか記録に挑戦しよう。</p>
         </div>
         <a href="./crs/index.html" onclick="trackGameSelect('chari_so', 'card')" class="card-link" style="color:#fcd34d;">
-          <span>▶ チャリ走をプレイする</span>
+          <span data-i18n="link_crs">▶ チャリ走をプレイする</span>
         </a>
       </article>
 
@@ -418,13 +425,13 @@
         <div class="card-top">
           <div class="card-header-row">
             <span class="card-icon">🧱✨</span>
-            <span class="genre-pill">落ちものパズル</span>
+            <span class="genre-pill" data-i18n="pill_ttls">落ちものパズル</span>
           </div>
-          <h2>テトリス（TETRIS NEO）</h2>
-          <p>SRS回転・ゴースト・ホールド・T-Spin＆コンボ対応の本格テトリス！PCキーボードはもちろん、スマホ盤面の直接スワイプ・フリック操作にも対応しています。</p>
+          <h2 data-i18n="card_ttls_title">テトリス（TETRIS NEO）</h2>
+          <p data-i18n="card_ttls_desc">SRS回転・ゴースト・ホールド・T-Spin＆コンボ対応の本格テトリス！PCキーボードはもちろん、スマホ盤面の直接スワイプ・フリック操作にも対応しています。</p>
         </div>
         <a href="./ttls/index.html" onclick="trackGameSelect('tetris', 'card')" class="card-link" style="color:#d8b4fe;">
-          <span>▶ テトリスをプレイする</span>
+          <span data-i18n="link_ttls">▶ テトリスをプレイする</span>
         </a>
       </article>
 
@@ -433,23 +440,129 @@
         <div class="card-top">
           <div class="card-header-row">
             <span class="card-icon">🎴🌸</span>
-            <span class="genre-pill new">NEW! AI戦術カードゲーム</span>
+            <span class="genre-pill new" data-i18n="pill_hnfd">NEW! AI戦術カードゲーム</span>
           </div>
-          <h2>花札（こいこい）</h2>
-          <p>和モダンな48枚札で楽しむ本格「こいこい」！リアルタイムAI最善手ハイライト・4つの戦術方針・こいこい/あがり判断解説・リーチ警戒モニターを搭載しています。</p>
+          <h2 data-i18n="card_hnfd_title">花札（こいこい）</h2>
+          <p data-i18n="card_hnfd_desc">和モダンな48枚札で楽しむ本格「こいこい」！リアルタイムAI最善手ハイライト・4つの戦術方針・こいこい/あがり判断解説・リーチ警戒モニターを搭載しています。</p>
         </div>
         <a href="./hnfd/index.html" onclick="trackGameSelect('hanafuda', 'card')" class="card-link" style="color:#fda4af;">
-          <span>▶ 花札をプレイする</span>
+          <span data-i18n="link_hnfd">▶ 花札をプレイする</span>
         </a>
       </article>
     </section>
 
     <footer>
       <p>© 2026 Browser Game Collection — Powered by GitHub Pages</p>
-      <p style="margin-top:6px; font-size:0.74rem; color:#64748b;">
+      <p style="margin-top:6px; font-size:0.74rem; color:#64748b;" data-i18n="footer_ga">
         当サイトではアクセス状況の把握とサービス改善のため Google Analytics を利用しています（個人を特定する情報は収集しません）。
       </p>
     </footer>
   </div>
+
+  <script>
+    (() => {
+      const DICT = {
+        ja: {
+          _pageTitle: 'ブラウザゲームコレクション（オセロ・チェス・ゴムdeびょーん・チャリ走・テトリス・花札） | 公式サイト',
+          _metaDesc: 'AI最善手サポート付きオセロ・チェス・花札（こいこい）、爽快アクション『ゴムdeびょーん』『チャリ走』、落ちものパズル『テトリス』をPC・スマホで無料プレイできるブラウザゲーム集。',
+          logo_title: '🎮 ブラウザゲームコレクション',
+          logo_badge: '無料・インストール不要',
+          nav_reversi: 'オセロ →',
+          nav_chess: 'チェス →',
+          nav_gdb: 'ゴムdeびょーん →',
+          nav_crs: 'チャリ走 →',
+          nav_ttls: 'テトリス →',
+          nav_hnfd: '花札 →',
+          hero_tag: 'ボードゲーム × カード × アクション × パズル 公開中',
+          hero_h1: '思考と反射で楽しむ、<br />PC・スマホ対応ブラウザゲーム集',
+          hero_desc: '最善手と戦術理由をリアルタイム解説する「オセロ」「チェス」「花札（こいこい）」から、直感操作のアクション「ゴムdeびょーん」「チャリ走」、スワイプ対応の本格パズル「テトリス」まで、ブラウザからすぐ無料で遊べます。',
+          cta_reversi: '⚫⚪ オセロをプレイ',
+          cta_chess: '♔ チェスをプレイ',
+          cta_gdb: '🟢 ゴムdeびょーん',
+          cta_crs: '🚲 チャリ走',
+          cta_ttls: '🧱 テトリス',
+          cta_hnfd: '🎴 花札（こいこい）',
+          sub_note: '登録不要・無料・PC / スマートフォン完全対応',
+          section_title: '🕹️ 公開中のゲーム一覧',
+          pill_reversi: 'AI戦略ボードゲーム',
+          card_reversi_title: 'オセロ（リバーシ）',
+          card_reversi_desc: '10,000局の自己対戦学習済みAIと「相手をパスさせる」「角確保」「低開放度」など4つの戦略サポートモード・戦術理由解説を搭載しています。',
+          link_reversi: '▶ オセロをプレイする',
+          pill_chess: '戦略ボードゲーム',
+          card_chess_title: 'チェス（Chess）',
+          card_chess_desc: '奥深い盤面戦略と読み合いを楽しめる本格チェス。PCのワイド画面でもスマートフォンの縦画面でも快適にブラウザ対局が可能です。',
+          link_chess: '▶ チェスをプレイする',
+          pill_gdb: 'アクション',
+          card_gdb_title: 'ゴムdeびょーん',
+          card_gdb_desc: 'ゴムの弾力と反発を活かしてびょーんと飛び跳ねる爽快アクションゲーム！PCのマウス操作でもスマホのタッチ操作でも直感的に楽しめます。',
+          link_gdb: '▶ ゴムdeびょーんをプレイする',
+          pill_crs: 'ランアクション',
+          card_crs_title: 'チャリ走',
+          card_crs_desc: '自転車で疾走しながらタイミングよくジャンプして障害物や谷を飛び越える爽快ランアクション！どこまで走り抜けられるか記録に挑戦しよう。',
+          link_crs: '▶ チャリ走をプレイする',
+          pill_ttls: '落ちものパズル',
+          card_ttls_title: 'テトリス（TETRIS NEO）',
+          card_ttls_desc: 'SRS回転・ゴースト・ホールド・T-Spin＆コンボ対応の本格テトリス！PCキーボードはもちろん、スマホ盤面の直接スワイプ・フリック操作にも対応しています。',
+          link_ttls: '▶ テトリスをプレイする',
+          pill_hnfd: 'NEW! AI戦術カードゲーム',
+          card_hnfd_title: '花札（こいこい）',
+          card_hnfd_desc: '昔ながらの48枚札で楽しむ本格「こいこい」！リアルタイムAI最善手ハイライト・4つの戦術方針・こいこい/あがり判断解説・リーチ警戒モニターを搭載しています。',
+          link_hnfd: '▶ 花札をプレイする',
+          footer_ga: '当サイトではアクセス状況の把握とサービス改善のため Google Analytics を利用しています（個人を特定する情報は収集しません）。'
+        },
+        en: {
+          _pageTitle: 'Browser Game Collection (Othello, Chess, Gomu de Byon, Chari-So, Tetris, Hanafuda)',
+          _metaDesc: 'Play free browser games on PC & mobile: AI-assisted Othello, Chess, and Japanese Hanafuda (Koi-Koi), Elastic Bounce, Bike Runner, and Tetris NEO.',
+          logo_title: '🎮 Browser Game Collection',
+          logo_badge: 'Free • Instant Play',
+          nav_reversi: 'Othello →',
+          nav_chess: 'Chess →',
+          nav_gdb: 'Elastic Bounce →',
+          nav_crs: 'Chari-So →',
+          nav_ttls: 'Tetris →',
+          nav_hnfd: 'Hanafuda →',
+          hero_tag: 'Board × Card × Action × Puzzle Games',
+          hero_h1: 'Strategy & Reflex Browser Games<br />for PC and Mobile',
+          hero_desc: 'Enjoy AI-guided Othello, Chess, and traditional Japanese Hanafuda (Koi-Koi) with real-time tactical advice, plus intuitive action games and swipe-ready Tetris NEO — free in your browser.',
+          cta_reversi: '⚫⚪ Play Othello',
+          cta_chess: '♔ Play Chess',
+          cta_gdb: '🟢 Elastic Bounce',
+          cta_crs: '🚲 Chari-So DX',
+          cta_ttls: '🧱 Tetris NEO',
+          cta_hnfd: '🎴 Hanafuda (Koi-Koi)',
+          sub_note: 'No sign-up required • Free • Optimized for PC & Mobile',
+          section_title: '🕹️ Featured Games',
+          pill_reversi: 'AI Strategy Board',
+          card_reversi_title: 'Othello (Reversi)',
+          card_reversi_desc: 'Trained through 10,000 self-play games with 4 tactical AI advisor modes (Force Pass, Corner Control, Low Mobility, Balanced) and real-time explanations.',
+          link_reversi: '▶ Play Othello',
+          pill_chess: 'Strategy Board',
+          card_chess_title: 'Chess (AI Master)',
+          card_chess_desc: 'Classic chess with AI tactical hints, move explanations, and full responsive layout for desktop and mobile play.',
+          link_chess: '▶ Play Chess',
+          pill_gdb: 'Physics Action',
+          card_gdb_title: 'Gomu de Byon (Elastic Bounce)',
+          card_gdb_desc: 'Draw elastic rubber bands to bounce and launch your character higher! Intuitive mouse and touch controls.',
+          link_gdb: '▶ Play Elastic Bounce',
+          pill_crs: 'Endless Runner',
+          card_crs_title: 'Chari-So DX (Bike Runner)',
+          card_crs_desc: 'Dash at full speed on your bike, time your double jumps over gaps and obstacles, and aim for a new distance record!',
+          link_crs: '▶ Play Chari-So DX',
+          pill_ttls: 'Falling-Block Puzzle',
+          card_ttls_title: 'Tetris (TETRIS NEO)',
+          card_ttls_desc: 'Authentic SRS rotation, Ghost, Hold, T-Spin & Combo scoring with keyboard controls and direct board swipe/flick gestures.',
+          link_ttls: '▶ Play Tetris NEO',
+          pill_hnfd: 'NEW! AI Card Game',
+          card_hnfd_title: 'Hanafuda (Koi-Koi)',
+          card_hnfd_desc: 'Traditional 48-card Japanese Hanafuda Koi-Koi with realistic card animations, real-time AI move & Koi-Koi decision support, and Yaku radar.',
+          link_hnfd: '▶ Play Hanafuda',
+          footer_ga: 'This site uses Google Analytics to understand traffic and improve the experience (no personally identifiable information is collected).'
+        }
+      };
+
+      I18N.mountToggle('#langToggleHost');
+      I18N.onChange(() => I18N.applyDom(DICT), true);
+    })();
+  </script>
 </body>
 </html>

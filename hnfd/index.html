@@ -8,6 +8,7 @@
 
   <!-- Google Analytics 4 (GA4) 共通ローダー（../config.ini から測定IDを読み込み） -->
   <script src="../ga4.js"></script>
+  <script src="../i18n.js"></script>
   <script>
     GA4.init({
       config: {
@@ -15,7 +16,8 @@
         page_path: '/hnfd/index.html'
       },
       defaultParams: {
-        game_title: 'hanafuda'
+        game_title: 'hanafuda',
+        language: I18N.getLang()
       }
     });
   </script>
@@ -1374,14 +1376,14 @@
         <a href="../index.html" class="back-link" aria-label="トップページに戻る">← TOP</a>
         <h1 class="game-title">
           <span>🎴</span>
-          <span class="title-grad">花札 こいこい</span>
-          <span class="title-badge">AI戦術サポート</span>
+          <span class="title-grad" data-i18n="title">花札 こいこい</span>
+          <span class="title-badge" data-i18n="title_badge">AI戦術サポート</span>
         </h1>
       </div>
-      <div class="top-actions">
-        <button id="guideBtn" class="icon-btn" type="button">📖 役・ルール</button>
+      <div class="top-actions" id="topActions">
+        <button id="guideBtn" class="icon-btn" type="button" data-i18n="btn_guide">📖 役・ルール</button>
         <button id="soundBtn" class="icon-btn active" type="button">🔊 音 ON</button>
-        <button id="newMatchBtn" class="icon-btn" type="button">🔄 新規対局</button>
+        <button id="newMatchBtn" class="icon-btn" type="button" data-i18n="btn_new">🔄 新規対局</button>
       </div>
     </header>
 
@@ -1391,11 +1393,11 @@
         <div class="score-avatar player">🌸</div>
         <div class="score-meta">
           <div class="score-name">
-            <span>あなた</span>
-            <span id="playerOyaBadge" class="oya-badge">親</span>
-            <span id="playerKoikoiBadge" class="koikoi-badge" style="display:none;">こいこい中</span>
+            <span data-i18n="you">あなた</span>
+            <span id="playerOyaBadge" class="oya-badge" data-i18n="oya">親</span>
+            <span id="playerKoikoiBadge" class="koikoi-badge" style="display:none;" data-i18n="koikoi_active">こいこい中</span>
           </div>
-          <div class="score-num"><span id="playerTotalScore">0</span><small>文</small></div>
+          <div class="score-num"><span id="playerTotalScore">0</span><small data-i18n="pts_unit">文</small></div>
         </div>
       </div>
 
@@ -1407,11 +1409,11 @@
       <div class="score-pill cpu">
         <div class="score-meta">
           <div class="score-name">
-            <span id="cpuKoikoiBadge" class="koikoi-badge" style="display:none;">こいこい中</span>
-            <span id="cpuOyaBadge" class="oya-badge" style="display:none;">親</span>
+            <span id="cpuKoikoiBadge" class="koikoi-badge" style="display:none;" data-i18n="koikoi_active">こいこい中</span>
+            <span id="cpuOyaBadge" class="oya-badge" style="display:none;" data-i18n="oya">親</span>
             <span>CPU (<span id="cpuLevelLabel">標準</span>)</span>
           </div>
-          <div class="score-num"><span id="cpuTotalScore">0</span><small>文</small></div>
+          <div class="score-num"><span id="cpuTotalScore">0</span><small data-i18n="pts_unit">文</small></div>
         </div>
         <div class="score-avatar cpu">🤖</div>
       </div>
@@ -1425,7 +1427,7 @@
         <section class="cpu-zone">
           <div class="cpu-hand-row">
             <div class="zone-title">
-              <span>🤖 CPU の手札・獲得札</span>
+              <span data-i18n="cpu_zone_title">🤖 CPU の手札・獲得札</span>
               <span class="zone-sub" id="cpuYakuSummary">成立役: なし</span>
             </div>
             <div class="cpu-backs" id="cpuHandEl" aria-label="相手の手札枚数"></div>
@@ -1436,7 +1438,7 @@
         <!-- 場札の2枚選択プロンプト -->
         <div class="choice-banner" id="choiceBanner">
           <span id="choiceBannerText">🌿 場に同月が2枚あります。取りたい場札をタップしてください</span>
-          <button id="cancelSelectBtn" class="btn-secondary" type="button" style="padding:4px 10px; font-size:0.72rem;">選び直す</button>
+          <button id="cancelSelectBtn" class="btn-secondary" type="button" style="padding:4px 10px; font-size:0.72rem;" data-i18n="cancel_select">選び直す</button>
         </div>
 
         <!-- 場札＋山札 -->
@@ -1444,7 +1446,7 @@
           <div class="deck-column">
             <div class="deck-stack" id="deckStack" title="山札の残り枚数">
               <span class="deck-count" id="deckCountEl">24</span>
-              <span class="deck-label">山札</span>
+              <span class="deck-label" data-i18n="deck_label">山札</span>
             </div>
             <div class="drawn-slot" id="drawnSlot">
               <div class="drawn-card-holder" id="drawnCardHolder" aria-label="めくった山札"></div>
@@ -1458,7 +1460,7 @@
         <section class="player-zone">
           <div class="zone-header">
             <div class="zone-title">
-              <span>🌸 あなたの獲得札</span>
+              <span data-i18n="player_cap_title">🌸 あなたの獲得札</span>
               <span class="zone-sub" id="playerYakuSummary">成立役: なし</span>
             </div>
           </div>
@@ -1466,8 +1468,8 @@
 
           <div class="zone-header" style="margin-top:2px;">
             <div class="zone-title">
-              <span>✋ あなたの手札</span>
-              <span class="zone-sub" id="handHintSub">緑枠＝場で取れる札</span>
+              <span data-i18n="player_hand_title">✋ あなたの手札</span>
+              <span class="zone-sub" id="handHintSub" data-i18n="hand_hint">緑枠＝場で取れる札</span>
             </div>
           </div>
           <div class="hand-grid" id="playerHandEl" aria-label="あなたの手札"></div>
@@ -1479,20 +1481,20 @@
         <!-- AIサポートカード -->
         <section class="panel-card ai-card" aria-label="AI戦術サポート">
           <div class="panel-head">
-            <div class="panel-title">✨ AI戦術サポート</div>
+            <div class="panel-title" data-i18n="ai_panel_title">✨ AI戦術サポート</div>
             <label class="toggle-switch">
               <input type="checkbox" id="aiSupportToggle" checked />
-              <span>推奨表示</span>
+              <span data-i18n="ai_toggle">推奨表示</span>
             </label>
           </div>
 
           <div class="control-row">
-            <label for="supportModeSelect">方針:</label>
+            <label for="supportModeSelect" data-i18n="ai_mode_label">方針:</label>
             <select id="supportModeSelect" class="select-input">
-              <option value="balanced">総合バランス（AI最善手）</option>
-              <option value="yaku">高得点・役づくり重視</option>
-              <option value="defense">相手妨害・防御重視</option>
-              <option value="quick">堅実・早あがり重視</option>
+              <option value="balanced" data-i18n="mode_balanced">総合バランス（AI最善手）</option>
+              <option value="yaku" data-i18n="mode_yaku">高得点・役づくり重視</option>
+              <option value="defense" data-i18n="mode_defense">相手妨害・防御重視</option>
+              <option value="quick" data-i18n="mode_quick">堅実・早あがり重視</option>
             </select>
           </div>
 
@@ -1503,15 +1505,15 @@
           </div>
 
           <div class="ai-action-row">
-            <button id="aiAutoMoveBtn" class="btn-primary" type="button">🤖 AIに1手任せる</button>
-            <button id="aiRefreshBtn" class="btn-secondary" type="button">🔍 理由を再分析</button>
+            <button id="aiAutoMoveBtn" class="btn-primary" type="button" data-i18n="btn_ai_auto">🤖 AIに1手任せる</button>
+            <button id="aiRefreshBtn" class="btn-secondary" type="button" data-i18n="btn_ai_refresh">🔍 理由を再分析</button>
           </div>
         </section>
 
         <!-- 役・リーチ状況 -->
         <section class="panel-card" aria-label="役とリーチ状況">
           <div class="panel-head">
-            <div class="panel-title">🏆 成立役 ＆ リーチ状況</div>
+            <div class="panel-title" data-i18n="yaku_panel_title">🏆 成立役 ＆ リーチ状況</div>
             <span class="zone-sub" id="reachCountBadge">分析中</span>
           </div>
           <div class="yaku-status-list" id="yakuStatusList"></div>
@@ -1520,23 +1522,23 @@
         <!-- 対局設定 -->
         <section class="panel-card" aria-label="対局設定">
           <div class="panel-head">
-            <div class="panel-title">⚙️ 対局設定</div>
+            <div class="panel-title" data-i18n="settings_title">⚙️ 対局設定</div>
           </div>
           <div class="settings-grid">
             <div class="setting-item">
-              <label for="aiLevelSelect">CPUの強さ</label>
+              <label for="aiLevelSelect" data-i18n="cpu_level_lbl">CPUの強さ</label>
               <select id="aiLevelSelect" class="select-input">
-                <option value="easy">初級（入門）</option>
-                <option value="normal" selected>中級（標準）</option>
-                <option value="hard">上級（達人）</option>
+                <option value="easy" data-i18n="lv_easy">初級（入門）</option>
+                <option value="normal" selected data-i18n="lv_normal">中級（標準）</option>
+                <option value="hard" data-i18n="lv_hard">上級（達人）</option>
               </select>
             </div>
             <div class="setting-item">
-              <label for="roundsSelect">対局の長さ</label>
+              <label for="roundsSelect" data-i18n="rounds_lbl">対局の長さ</label>
               <select id="roundsSelect" class="select-input">
-                <option value="3" selected>3ヶ月戦（3局）</option>
-                <option value="6">6ヶ月戦（6局）</option>
-                <option value="12">12ヶ月戦（12局）</option>
+                <option value="3" selected data-i18n="rounds_3">3ヶ月戦（3局）</option>
+                <option value="6" data-i18n="rounds_6">6ヶ月戦（6局）</option>
+                <option value="12" data-i18n="rounds_12">12ヶ月戦（12局）</option>
               </select>
             </div>
           </div>
@@ -1545,7 +1547,7 @@
         <!-- 対局ログ -->
         <section class="panel-card" aria-label="対局ログ">
           <div class="panel-head">
-            <div class="panel-title">📜 進行ログ</div>
+            <div class="panel-title" data-i18n="log_title">📜 進行ログ</div>
           </div>
           <div class="log-list" id="logList"></div>
         </section>
@@ -1565,8 +1567,8 @@
         <div class="modal-ai-desc" id="koikoiAiDesc"></div>
       </div>
       <div class="modal-btn-row">
-        <button id="btnAgari" class="btn-danger" type="button">🏆 あがり（確定）</button>
-        <button id="btnKoikoi" class="btn-primary" type="button">🔥 こいこい（続行）</button>
+        <button id="btnAgari" class="btn-danger" type="button" data-i18n="btn_agari">🏆 あがり（確定）</button>
+        <button id="btnKoikoi" class="btn-primary" type="button" data-i18n="btn_koikoi">🔥 こいこい（続行）</button>
       </div>
     </div>
   </div>
@@ -1588,14 +1590,14 @@
   <div class="modal-backdrop hidden" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
     <div class="modal-box" style="max-width: 520px;">
       <span class="modal-badge">HANAFUDA KOIKOI GUIDE</span>
-      <h2 id="guideModalTitle">花札「こいこい」役一覧と遊び方</h2>
-      <p style="text-align:left; font-size:0.78rem;">
+      <h2 id="guideModalTitle" data-i18n="guide_title">花札「こいこい」役一覧と遊び方</h2>
+      <p style="text-align:left; font-size:0.78rem;" data-i18n-html="guide_intro">
         ① 手札から1枚選び、場の同じ月（数字）の札と合わせて獲得します（合う札がなければ場に出します）。<br />
         ② 続けて山札から1枚めくり、同じく場の同月札と合わせます。<br />
         ③ 役が揃ったら<strong>「あがり」</strong>で点数獲得、または<strong>「こいこい」</strong>で続行して高得点を狙います（7文以上で2倍、相手がこいこい中ならさらに2倍）。<br />
         ④ <strong>AI戦術サポート</strong>をONにすると、青い光枠と解説で最善手・こいこい判断をリアルタイム案内します。
       </p>
-      <div class="guide-grid">
+      <div class="guide-grid" id="guideGrid" data-i18n-html="guide_rows">
         <div class="guide-row"><div><strong>五光</strong><small>光札5枚すべて（松・桜・芒・柳・桐）</small></div><span class="pts">10文</span></div>
         <div class="guide-row"><div><strong>四光 / 雨四光</strong><small>光札4枚（柳に小野道風を含まない / 含む）</small></div><span class="pts">8文 / 7文</span></div>
         <div class="guide-row"><div><strong>三光</strong><small>柳以外の光札3枚</small></div><span class="pts">5文</span></div>
@@ -1607,7 +1609,7 @@
         <div class="guide-row"><div><strong>手四 / くっつき（手役）</strong><small>配札時に同月4枚 / 2枚×4組が揃うと即勝利</small></div><span class="pts">6文</span></div>
       </div>
       <div class="modal-btn-row single">
-        <button id="closeGuideBtn" class="btn-primary" type="button">閉じる</button>
+        <button id="closeGuideBtn" class="btn-primary" type="button" data-i18n="close_btn">閉じる</button>
       </div>
     </div>
   </div>
@@ -1618,6 +1620,164 @@
   <script>
     (() => {
       'use strict';
+
+      // =========================================================================
+      // 0. 多言語ヘルパー ＆ 静的UI辞書
+      // =========================================================================
+      const L = (ja, en) => I18N.tr(ja, en);
+
+      const HNFD_DICT = {
+        ja: {
+          _pageTitle: 'AIサポート付き花札（こいこい） | ブラウザゲームコレクション',
+          _metaDesc: 'リアルタイムAI最善手＆こいこい判断サポート付き！昔ながらの48枚絵柄で楽しむ花札『こいこい』をPC・スマホで無料プレイ。',
+          title: '花札 こいこい',
+          title_badge: 'AI戦術サポート',
+          btn_guide: '📖 役・ルール',
+          btn_new: '🔄 新規対局',
+          you: 'あなた',
+          oya: '親',
+          koikoi_active: 'こいこい中',
+          pts_unit: '文',
+          cpu_zone_title: '🤖 CPU の手札・獲得札',
+          cancel_select: '選び直す',
+          deck_label: '山札',
+          player_cap_title: '🌸 あなたの獲得札',
+          player_hand_title: '✋ あなたの手札',
+          hand_hint: '緑枠＝場で取れる札',
+          ai_panel_title: '✨ AI戦術サポート',
+          ai_toggle: '推奨表示',
+          ai_mode_label: '方針:',
+          mode_balanced: '総合バランス（AI最善手）',
+          mode_yaku: '高得点・役づくり重視',
+          mode_defense: '相手妨害・防御重視',
+          mode_quick: '堅実・早あがり重視',
+          btn_ai_auto: '🤖 AIに1手任せる',
+          btn_ai_refresh: '🔍 理由を再分析',
+          yaku_panel_title: '🏆 成立役 ＆ リーチ状況',
+          settings_title: '⚙️ 対局設定',
+          cpu_level_lbl: 'CPUの強さ',
+          lv_easy: '初級（入門）',
+          lv_normal: '中級（標準）',
+          lv_hard: '上級（達人）',
+          rounds_lbl: '対局の長さ',
+          rounds_3: '3ヶ月戦（3局）',
+          rounds_6: '6ヶ月戦（6局）',
+          rounds_12: '12ヶ月戦（12局）',
+          log_title: '📜 進行ログ',
+          btn_agari: '🏆 あがり（確定）',
+          btn_koikoi: '🔥 こいこい（続行）',
+          guide_title: '花札「こいこい」役一覧と遊び方',
+          guide_intro: '① 手札から1枚選び、場の同じ月（数字）の札と合わせて獲得します（合う札がなければ場に出します）。<br />② 続けて山札から1枚めくり、同じく場の同月札と合わせます。<br />③ 役が揃ったら<strong>「あがり」</strong>で点数獲得、または<strong>「こいこい」</strong>で続行して高得点を狙います（7文以上で2倍、相手がこいこい中ならさらに2倍）。<br />④ <strong>AI戦術サポート</strong>をONにすると、青い光枠と解説で最善手・こいこい判断をリアルタイム案内します。',
+          guide_rows: `
+            <div class="guide-row"><div><strong>五光</strong><small>光札5枚すべて（松・桜・芒・柳・桐）</small></div><span class="pts">10文</span></div>
+            <div class="guide-row"><div><strong>四光 / 雨四光</strong><small>光札4枚（柳に小野道風を含まない / 含む）</small></div><span class="pts">8文 / 7文</span></div>
+            <div class="guide-row"><div><strong>三光</strong><small>柳以外の光札3枚</small></div><span class="pts">5文</span></div>
+            <div class="guide-row"><div><strong>猪鹿蝶</strong><small>萩に猪・紅葉に鹿・牡丹に蝶（＋追加タネ1枚ごと+1文）</small></div><span class="pts">5文〜</span></div>
+            <div class="guide-row"><div><strong>赤短 / 青短</strong><small>松・梅・桜の赤短3枚 / 牡丹・菊・紅葉の青短3枚（両方揃うと10文〜）</small></div><span class="pts">5文〜</span></div>
+            <div class="guide-row"><div><strong>花見で一杯 / 月見で一杯</strong><small>桜に幕＋菊に盃 / 芒に月＋菊に盃</small></div><span class="pts">各5文</span></div>
+            <div class="guide-row"><div><strong>タネ / タン</strong><small>タネ札5枚以上 / 短冊札5枚以上（1枚追加ごと+1文）</small></div><span class="pts">1文〜</span></div>
+            <div class="guide-row"><div><strong>カス</strong><small>カス札10枚以上（1枚追加ごと+1文・菊に盃はカス兼用）</small></div><span class="pts">1文〜</span></div>
+            <div class="guide-row"><div><strong>手四 / くっつき（手役）</strong><small>配札時に同月4枚 / 2枚×4組が揃うと即勝利</small></div><span class="pts">6文</span></div>
+          `,
+          close_btn: '閉じる'
+        },
+        en: {
+          _pageTitle: 'Hanafuda Koi-Koi with AI Support | Browser Game Collection',
+          _metaDesc: 'Play traditional 48-card Japanese Hanafuda Koi-Koi free in your browser with real-time AI move hints, Koi-Koi decision advice, and authentic card animations.',
+          title: 'Hanafuda Koi-Koi',
+          title_badge: 'AI Advisor',
+          btn_guide: '📖 Yaku & Rules',
+          btn_new: '🔄 New Match',
+          you: 'You',
+          oya: 'Dealer',
+          koikoi_active: 'Koi-Koi!',
+          pts_unit: 'pts',
+          cpu_zone_title: '🤖 CPU Hand & Captures',
+          cancel_select: 'Reselect',
+          deck_label: 'Deck',
+          player_cap_title: '🌸 Your Captures',
+          player_hand_title: '✋ Your Hand',
+          hand_hint: 'Green glow = Matches field',
+          ai_panel_title: '✨ AI Tactical Support',
+          ai_toggle: 'Hints',
+          ai_mode_label: 'Style:',
+          mode_balanced: 'Balanced (Best Move)',
+          mode_yaku: 'High-Scoring Yaku',
+          mode_defense: 'Defense & Block CPU',
+          mode_quick: 'Quick & Safe Win',
+          btn_ai_auto: '🤖 Let AI Play 1 Turn',
+          btn_ai_refresh: '🔍 Re-analyze',
+          yaku_panel_title: '🏆 Yaku & One-Away Radar',
+          settings_title: '⚙️ Match Settings',
+          cpu_level_lbl: 'CPU Strength',
+          lv_easy: 'Easy (Novice)',
+          lv_normal: 'Normal (Standard)',
+          lv_hard: 'Hard (Master)',
+          rounds_lbl: 'Match Length',
+          rounds_3: '3 Months (3 Rounds)',
+          rounds_6: '6 Months (6 Rounds)',
+          rounds_12: '12 Months (12 Rounds)',
+          log_title: '📜 Play Log',
+          btn_agari: '🏆 Stop & Win (Agari)',
+          btn_koikoi: '🔥 Koi-Koi (Continue)',
+          guide_title: 'Hanafuda Koi-Koi — Rules & Yaku Guide',
+          guide_intro: '1. Pick a card from your hand to match a field card of the same month (1–12). If none match, discard it to the field.<br />2. Automatically flip the top card from the deck and match it with the field the same way.<br />3. Once you form a scoring combination (<strong>Yaku</strong>), choose <strong>Stop &amp; Win</strong> to score, or declare <strong>Koi-Koi</strong> to continue for more points (7+ pts = ×2, beating opponent\'s Koi-Koi = ×2).<br />4. Turn on <strong>AI Tactical Support</strong> for real-time move highlights and Koi-Koi decision analysis.',
+          guide_rows: `
+            <div class="guide-row"><div><strong>Five Brights (Goko)</strong><small>All 5 Bright cards (Pine, Cherry, Pampas, Willow, Paulownia)</small></div><span class="pts">10 pts</span></div>
+            <div class="guide-row"><div><strong>Four Brights / Rainy Four Brights</strong><small>4 Brights without / with Willow (Ono no Michikaze)</small></div><span class="pts">8 / 7 pts</span></div>
+            <div class="guide-row"><div><strong>Three Brights (Sanko)</strong><small>3 non-Willow Bright cards</small></div><span class="pts">5 pts</span></div>
+            <div class="guide-row"><div><strong>Boar-Deer-Butterfly</strong><small>Clover Boar + Maple Deer + Peony Butterflies (+1 per extra Animal)</small></div><span class="pts">5+ pts</span></div>
+            <div class="guide-row"><div><strong>Red / Blue Ribbons</strong><small>3 Poetry Red Ribbons / 3 Blue Ribbons (Both together = 10+ pts)</small></div><span class="pts">5+ pts</span></div>
+            <div class="guide-row"><div><strong>Flower / Moon Viewing</strong><small>Cherry Curtain + Sake Cup / Pampas Moon + Sake Cup</small></div><span class="pts">5 pts each</span></div>
+            <div class="guide-row"><div><strong>Animals / Ribbons</strong><small>5+ Animal cards / 5+ Ribbon cards (+1 per extra card)</small></div><span class="pts">1+ pts</span></div>
+            <div class="guide-row"><div><strong>Chaff (Kasu)</strong><small>10+ Chaff cards (+1 per extra • Sake Cup also counts as Chaff)</small></div><span class="pts">1+ pts</span></div>
+            <div class="guide-row"><div><strong>Lucky Hand (Teshi / Kuttsuki)</strong><small>4 of the same month or 4 pairs in opening hand = instant win</small></div><span class="pts">6 pts</span></div>
+          `,
+          close_btn: 'Close'
+        }
+      };
+
+      const CARD_NAMES_EN = {
+        '01_h': 'Pine & Crane', '01_t': 'Pine Red Ribbon', '01_k1': 'Pine Chaff 1', '01_k2': 'Pine Chaff 2',
+        '02_a': 'Plum & Warbler', '02_t': 'Plum Red Ribbon', '02_k1': 'Plum Chaff 1', '02_k2': 'Plum Chaff 2',
+        '03_h': 'Cherry & Curtain', '03_t': 'Cherry Red Ribbon', '03_k1': 'Cherry Chaff 1', '03_k2': 'Cherry Chaff 2',
+        '04_a': 'Wisteria & Cuckoo', '04_t': 'Wisteria Ribbon', '04_k1': 'Wisteria Chaff 1', '04_k2': 'Wisteria Chaff 2',
+        '05_a': 'Iris & Bridge', '05_t': 'Iris Ribbon', '05_k1': 'Iris Chaff 1', '05_k2': 'Iris Chaff 2',
+        '06_a': 'Peony & Butterflies', '06_t': 'Peony Blue Ribbon', '06_k1': 'Peony Chaff 1', '06_k2': 'Peony Chaff 2',
+        '07_a': 'Clover & Boar', '07_t': 'Clover Ribbon', '07_k1': 'Clover Chaff 1', '07_k2': 'Clover Chaff 2',
+        '08_h': 'Pampas & Moon', '08_a': 'Pampas & Geese', '08_k1': 'Pampas Chaff 1', '08_k2': 'Pampas Chaff 2',
+        '09_a': 'Chrysanthemum & Sake', '09_t': 'Chrysanthemum Blue Ribbon', '09_k1': 'Chrysanthemum Chaff 1', '09_k2': 'Chrysanthemum Chaff 2',
+        '10_a': 'Maple & Deer', '10_t': 'Maple Blue Ribbon', '10_k1': 'Maple Chaff 1', '10_k2': 'Maple Chaff 2',
+        '11_h': 'Willow & Rain Man', '11_a': 'Willow & Swallow', '11_t': 'Willow Ribbon', '11_k1': 'Willow Lightning',
+        '12_h': 'Paulownia & Phoenix', '12_k1': 'Paulownia Chaff 1', '12_k2': 'Paulownia Chaff 2', '12_k3': 'Paulownia Chaff 3'
+      };
+
+      const MONTH_NAMES_EN = [
+        '', 'Pine', 'Plum', 'Cherry', 'Wisteria', 'Iris', 'Peony',
+        'Clover', 'Pampas', 'Chrysanthemum', 'Maple', 'Willow', 'Paulownia'
+      ];
+
+      function cardName(c) {
+        return I18N.isEn() ? (CARD_NAMES_EN[c.id] || c.name) : c.name;
+      }
+
+      function monthLabel(m) {
+        return I18N.isEn() ? `Month ${m} (${MONTH_NAMES_EN[m]})` : `${m}月(${MONTH_NAMES[m]})`;
+      }
+
+      function typeLabel(t) {
+        if (!I18N.isEn()) return TYPE_LABELS[t];
+        return { hikari: 'Bright', tane: 'Animal', tan: 'Ribbon', kasu: 'Chaff' }[t] || t;
+      }
+
+      function typeShortBadge(t) {
+        if (!I18N.isEn()) return TYPE_LABELS[t];
+        return { hikari: 'BR', tane: 'AN', tan: 'RB', kasu: 'CH' }[t] || t;
+      }
+
+      function ptsText(n) {
+        return I18N.isEn() ? `${n} pts` : `${n}文`;
+      }
 
       // =========================================================================
       // 1. 花札 48枚マスターデータ ＆ SVGイラスト生成
@@ -2457,20 +2617,21 @@
 
         // 光系（上位のみ採用）
         if (hikari.length === 5) {
-          yakus.push({ key: 'goko', name: '五光', points: 10 });
+          yakus.push({ key: 'goko', name: L('五光', 'Five Brights'), points: 10 });
         } else if (dryHikari.length === 4) {
-          yakus.push({ key: 'shiko', name: '四光', points: 8 });
+          yakus.push({ key: 'shiko', name: L('四光', 'Four Brights'), points: 8 });
         } else if (hikari.length === 4 && hasRain) {
-          yakus.push({ key: 'ameshiko', name: '雨四光', points: 7 });
+          yakus.push({ key: 'ameshiko', name: L('雨四光', 'Rainy Four Brights'), points: 7 });
         } else if (dryHikari.length === 3) {
-          yakus.push({ key: 'sanko', name: '三光', points: 5 });
+          yakus.push({ key: 'sanko', name: L('三光', 'Three Brights'), points: 5 });
         }
 
         // 猪鹿蝶
         const hasInoShikaCho = ids.has('06_a') && ids.has('07_a') && ids.has('10_a');
         if (hasInoShikaCho) {
           const bonus = Math.max(0, tane.length - 3);
-          yakus.push({ key: 'inoshikacho', name: bonus > 0 ? `猪鹿蝶 (+${bonus})` : '猪鹿蝶', points: 5 + bonus });
+          const baseName = L('猪鹿蝶', 'Boar-Deer-Butterfly');
+          yakus.push({ key: 'inoshikacho', name: bonus > 0 ? `${baseName} (+${bonus})` : baseName, points: 5 + bonus });
         }
 
         // 赤短・青短
@@ -2478,42 +2639,45 @@
         const hasAotan  = ids.has('06_t') && ids.has('09_t') && ids.has('10_t');
         if (hasAkatan && hasAotan) {
           const bonus = Math.max(0, tan.length - 6);
-          yakus.push({ key: 'akao', name: bonus > 0 ? `赤短・青短 (+${bonus})` : '赤短・青短', points: 10 + bonus });
+          const baseName = L('赤短・青短', 'Red & Blue Ribbons');
+          yakus.push({ key: 'akao', name: bonus > 0 ? `${baseName} (+${bonus})` : baseName, points: 10 + bonus });
         } else {
           if (hasAkatan) {
             const bonus = Math.max(0, tan.length - 3);
-            yakus.push({ key: 'akatan', name: bonus > 0 ? `赤短 (+${bonus})` : '赤短', points: 5 + bonus });
+            const baseName = L('赤短', 'Red Ribbons');
+            yakus.push({ key: 'akatan', name: bonus > 0 ? `${baseName} (+${bonus})` : baseName, points: 5 + bonus });
           }
           if (hasAotan) {
             const bonus = Math.max(0, tan.length - 3);
-            yakus.push({ key: 'aotan', name: bonus > 0 ? `青短 (+${bonus})` : '青短', points: 5 + bonus });
+            const baseName = L('青短', 'Blue Ribbons');
+            yakus.push({ key: 'aotan', name: bonus > 0 ? `${baseName} (+${bonus})` : baseName, points: 5 + bonus });
           }
         }
 
         // 花見で一杯・月見で一杯
         if (ids.has('03_h') && ids.has('09_a')) {
-          yakus.push({ key: 'hanami', name: '花見で一杯', points: 5 });
+          yakus.push({ key: 'hanami', name: L('花見で一杯', 'Flower Viewing'), points: 5 });
         }
         if (ids.has('08_h') && ids.has('09_a')) {
-          yakus.push({ key: 'tsukimi', name: '月見で一杯', points: 5 });
+          yakus.push({ key: 'tsukimi', name: L('月見で一杯', 'Moon Viewing'), points: 5 });
         }
 
         // タネ（5枚〜）
         if (tane.length >= 5) {
           const pts = tane.length - 4;
-          yakus.push({ key: 'tane', name: `タネ (${tane.length}枚)`, points: pts });
+          yakus.push({ key: 'tane', name: L(`タネ (${tane.length}枚)`, `Animals (${tane.length})`), points: pts });
         }
 
         // タン（5枚〜）
         if (tan.length >= 5) {
           const pts = tan.length - 4;
-          yakus.push({ key: 'tan', name: `タン (${tan.length}枚)`, points: pts });
+          yakus.push({ key: 'tan', name: L(`タン (${tan.length}枚)`, `Ribbons (${tan.length})`), points: pts });
         }
 
         // カス（10枚〜）
         if (kasu.length >= 10) {
           const pts = kasu.length - 9;
-          yakus.push({ key: 'kasu', name: `カス (${kasu.length}枚)`, points: pts });
+          yakus.push({ key: 'kasu', name: L(`カス (${kasu.length}枚)`, `Chaff (${kasu.length})`), points: pts });
         }
 
         const totalPoints = yakus.reduce((sum, y) => sum + y.points, 0);
@@ -2536,55 +2700,58 @@
         const dryAll = ['01_h', '03_h', '08_h', '12_h'];
         const missingDry = dryAll.filter(id => !ownIds.has(id) && !oppIds.has(id));
         if (dryHikari.length === 2 && missingDry.length >= 1) {
-          reaches.push({ name: '三光', points: 5, neededIds: missingDry, desc: '残り光札1枚' });
+          reaches.push({ name: L('三光', 'Three Brights'), points: 5, neededIds: missingDry, desc: L('残り光札1枚', 'Needs 1 more Bright') });
         } else if (dryHikari.length === 3 && missingDry.length >= 1) {
-          reaches.push({ name: '四光', points: 8, neededIds: missingDry, desc: '残り光札1枚' });
+          reaches.push({ name: L('四光', 'Four Brights'), points: 8, neededIds: missingDry, desc: L('残り光札1枚', 'Needs 1 more Bright') });
         }
 
         // 猪鹿蝶
         const isc = ['06_a', '07_a', '10_a'];
         const iscMiss = isc.filter(id => !ownIds.has(id));
         if (iscMiss.length === 1 && !oppIds.has(iscMiss[0])) {
-          reaches.push({ name: '猪鹿蝶', points: 5, neededIds: iscMiss, desc: `あと「${CARD_BY_ID[iscMiss[0]].name}」` });
+          const nm = cardName(CARD_BY_ID[iscMiss[0]]);
+          reaches.push({ name: L('猪鹿蝶', 'Boar-Deer-Butterfly'), points: 5, neededIds: iscMiss, desc: L(`あと「${nm}」`, `Needs ${nm}`) });
         }
 
         // 赤短
         const aka = ['01_t', '02_t', '03_t'];
         const akaMiss = aka.filter(id => !ownIds.has(id));
         if (akaMiss.length === 1 && !oppIds.has(akaMiss[0])) {
-          reaches.push({ name: '赤短', points: 5, neededIds: akaMiss, desc: `あと「${CARD_BY_ID[akaMiss[0]].name}」` });
+          const nm = cardName(CARD_BY_ID[akaMiss[0]]);
+          reaches.push({ name: L('赤短', 'Red Ribbons'), points: 5, neededIds: akaMiss, desc: L(`あと「${nm}」`, `Needs ${nm}`) });
         }
 
         // 青短
         const ao = ['06_t', '09_t', '10_t'];
         const aoMiss = ao.filter(id => !ownIds.has(id));
         if (aoMiss.length === 1 && !oppIds.has(aoMiss[0])) {
-          reaches.push({ name: '青短', points: 5, neededIds: aoMiss, desc: `あと「${CARD_BY_ID[aoMiss[0]].name}」` });
+          const nm = cardName(CARD_BY_ID[aoMiss[0]]);
+          reaches.push({ name: L('青短', 'Blue Ribbons'), points: 5, neededIds: aoMiss, desc: L(`あと「${nm}」`, `Needs ${nm}`) });
         }
 
         // 花見酒
         if (ownIds.has('03_h') && !ownIds.has('09_a') && !oppIds.has('09_a')) {
-          reaches.push({ name: '花見で一杯', points: 5, neededIds: ['09_a'], desc: 'あと「菊に盃」' });
+          reaches.push({ name: L('花見で一杯', 'Flower Viewing'), points: 5, neededIds: ['09_a'], desc: L('あと「菊に盃」', 'Needs Sake Cup') });
         } else if (ownIds.has('09_a') && !ownIds.has('03_h') && !oppIds.has('03_h')) {
-          reaches.push({ name: '花見で一杯', points: 5, neededIds: ['03_h'], desc: 'あと「桜に幕」' });
+          reaches.push({ name: L('花見で一杯', 'Flower Viewing'), points: 5, neededIds: ['03_h'], desc: L('あと「桜に幕」', 'Needs Cherry & Curtain') });
         }
 
         // 月見酒
         if (ownIds.has('08_h') && !ownIds.has('09_a') && !oppIds.has('09_a')) {
-          reaches.push({ name: '月見で一杯', points: 5, neededIds: ['09_a'], desc: 'あと「菊に盃」' });
+          reaches.push({ name: L('月見で一杯', 'Moon Viewing'), points: 5, neededIds: ['09_a'], desc: L('あと「菊に盃」', 'Needs Sake Cup') });
         } else if (ownIds.has('09_a') && !ownIds.has('08_h') && !oppIds.has('08_h')) {
-          reaches.push({ name: '月見で一杯', points: 5, neededIds: ['08_h'], desc: 'あと「芒に月」' });
+          reaches.push({ name: L('月見で一杯', 'Moon Viewing'), points: 5, neededIds: ['08_h'], desc: L('あと「芒に月」', 'Needs Pampas & Moon') });
         }
 
         // タネ・タン・カスリーチ
         if (taneCount === 4) {
-          reaches.push({ name: 'タネ', points: 1, neededIds: [], neededType: 'tane', desc: 'タネ札あと1枚' });
+          reaches.push({ name: L('タネ', 'Animals'), points: 1, neededIds: [], neededType: 'tane', desc: L('タネ札あと1枚', 'Needs 1 more Animal') });
         }
         if (tanCount === 4) {
-          reaches.push({ name: 'タン', points: 1, neededIds: [], neededType: 'tan', desc: '短冊あと1枚' });
+          reaches.push({ name: L('タン', 'Ribbons'), points: 1, neededIds: [], neededType: 'tan', desc: L('短冊あと1枚', 'Needs 1 more Ribbon') });
         }
         if (kasuCount === 9) {
-          reaches.push({ name: 'カス', points: 1, neededIds: [], neededType: 'kasu', desc: 'カス札あと1枚' });
+          reaches.push({ name: L('カス', 'Chaff'), points: 1, neededIds: [], neededType: 'kasu', desc: L('カス札あと1枚', 'Needs 1 more Chaff') });
         }
 
         return reaches;
@@ -2598,10 +2765,10 @@
         }
         const vals = Object.values(counts);
         if (vals.includes(4)) {
-          return { name: '手四（同月4枚）', points: 6 };
+          return { name: L('手四（同月4枚）', 'Teshi (Four of a Kind)'), points: 6 };
         }
         if (vals.length === 4 && vals.every(v => v === 2)) {
-          return { name: 'くっつき（2枚×4組）', points: 6 };
+          return { name: L('くっつき（2枚×4組）', 'Kuttsuki (Four Pairs)'), points: 6 };
         }
         return null;
       }
@@ -2724,8 +2891,11 @@
           const newNames = after.yakus
             .filter(y => !before.yakus.some(b => b.key === y.key && b.points === y.points))
             .map(y => y.name);
-          reasons.push(`「${newNames.join('・')}」が成立し、+${ptsGain}文アップします`);
-          tags.push({ text: `役成立 +${ptsGain}文`, cls: 'good' });
+          reasons.push(L(
+            `「${newNames.join('・')}」が成立し、+${ptsGain}文アップします`,
+            `Completes ${newNames.join(', ')} for +${ptsGain} pts`
+          ));
+          tags.push({ text: L(`役成立 +${ptsGain}文`, `Yaku +${ptsGain} pts`), cls: 'good' });
         }
 
         // 2) 相手リーチ妨害（カット）
@@ -2737,8 +2907,8 @@
           if (cuts) {
             const cutBonus = (r.points >= 5 ? 20 : 9) * w.defense;
             score += cutBonus;
-            reasons.push(`相手の「${r.name}」リーチを阻止できます`);
-            tags.push({ text: `相手${r.name}カット`, cls: 'warn' });
+            reasons.push(L(`相手の「${r.name}」リーチを阻止できます`, `Blocks opponent's ${r.name} threat`));
+            tags.push({ text: L(`相手${r.name}カット`, `Block ${r.name}`), cls: 'warn' });
           }
         }
 
@@ -2749,8 +2919,8 @@
         if (newReaches.length > 0) {
           const topR = newReaches[0];
           score += (topR.points >= 5 ? 14 : 7) * w.reach;
-          reasons.push(`「${topR.name}」のリーチ（${topR.desc}）がかかります`);
-          tags.push({ text: `${topR.name}リーチ`, cls: 'good' });
+          reasons.push(L(`「${topR.name}」のリーチ（${topR.desc}）がかかります`, `Sets up one-away for ${topR.name} (${topR.desc})`));
+          tags.push({ text: L(`${topR.name}リーチ`, `${topR.name} 1-away`), cls: 'good' });
         }
 
         // 4) 札単体の基礎価値
@@ -2761,24 +2931,25 @@
         // 高価値キー札のコメント補足
         if (reasons.length === 0) {
           const keyCard = gainedCards.slice().sort((a, b) => cardBaseValue(b, w) - cardBaseValue(a, w))[0];
+          const kn = cardName(keyCard);
           if (keyCard.id === '09_a') {
-            reasons.push('「菊に盃」は花見酒・月見酒・タネ・カス全てに絡む最重要札です');
-            tags.push({ text: '最重要キー札', cls: 'good' });
+            reasons.push(L('「菊に盃」は花見酒・月見酒・タネ・カス全てに絡む最重要札です', 'Sake Cup is the most versatile card — counts for Flower/Moon Viewing, Animals, and Chaff'));
+            tags.push({ text: L('最重要キー札', 'Top Key Card'), cls: 'good' });
           } else if (keyCard.type === 'hikari') {
-            reasons.push(`光札「${keyCard.name}」を確保して三光・四光・花見月見へ近づけます`);
-            tags.push({ text: '光札確保', cls: 'good' });
+            reasons.push(L(`光札「${kn}」を確保して三光・四光・花見月見へ近づけます`, `Secures Bright card "${kn}" toward Three/Four Brights or Viewing Yaku`));
+            tags.push({ text: L('光札確保', 'Bright Card'), cls: 'good' });
           } else if (keyCard.tags.includes('inoshikacho')) {
-            reasons.push(`「${keyCard.name}」を確保して猪鹿蝶（5文）の芽を育てます`);
-            tags.push({ text: '猪鹿蝶パーツ', cls: 'good' });
+            reasons.push(L(`「${kn}」を確保して猪鹿蝶（5文）の芽を育てます`, `Captures "${kn}" toward Boar-Deer-Butterfly (5 pts)`));
+            tags.push({ text: L('猪鹿蝶パーツ', 'Inoshikacho Piece'), cls: 'good' });
           } else if (keyCard.tags.includes('akatan') || keyCard.tags.includes('aotan')) {
-            const kind = keyCard.tags.includes('akatan') ? '赤短' : '青短';
-            reasons.push(`「${keyCard.name}」を取って${kind}（5文）を狙います`);
-            tags.push({ text: `${kind}パーツ`, cls: 'good' });
+            const kind = keyCard.tags.includes('akatan') ? L('赤短', 'Red Ribbons') : L('青短', 'Blue Ribbons');
+            reasons.push(L(`「${kn}」を取って${kind}（5文）を狙います`, `Captures "${kn}" toward ${kind} (5 pts)`));
+            tags.push({ text: L(`${kind}パーツ`, `${kind} Piece`), cls: 'good' });
           } else if (gainedCards.length === 4) {
-            reasons.push('同月4枚すべてまとめて獲得できるビッグチャンスです');
-            tags.push({ text: '4枚総取り', cls: 'good' });
+            reasons.push(L('同月4枚すべてまとめて獲得できるビッグチャンスです', 'Huge sweep — captures all 4 cards of this month at once'));
+            tags.push({ text: L('4枚総取り', '4-Card Sweep'), cls: 'good' });
           } else {
-            reasons.push(`「${keyCard.name}」などを確実に獲得して手数を進めます`);
+            reasons.push(L(`「${kn}」などを確実に獲得して手数を進めます`, `Solidly captures "${kn}" to build your card count`));
           }
         }
 
@@ -2811,8 +2982,11 @@
 
         if (seenSameMonth >= 2) {
           score += 9.5 * w.defense;
-          reasons.push(`${card.month}月(${MONTH_NAMES[card.month]})は他に見えている札が多く、相手に取られにくい安全な捨て札です`);
-          tags.push({ text: '安全牌', cls: 'good' });
+          reasons.push(L(
+            `${card.month}月(${MONTH_NAMES[card.month]})は他に見えている札が多く、相手に取られにくい安全な捨て札です`,
+            `Most ${monthLabel(card.month)} cards are already accounted for — very safe discard`
+          ));
+          tags.push({ text: L('安全牌', 'Safe Discard'), cls: 'good' });
         } else if (seenSameMonth === 1) {
           score += 3.5 * w.defense;
         } else {
@@ -2826,11 +3000,12 @@
         }
 
         if (reasons.length === 0) {
+          const cn = cardName(card);
           if (card.type === 'kasu') {
-            reasons.push(`場に合う札がないため、役への影響が少ないカス札「${card.name}」を温存優先で切ります`);
-            tags.push({ text: 'カス切り', cls: '' });
+            reasons.push(L(`場に合う札がないため、役への影響が少ないカス札「${cn}」を温存優先で切ります`, `No field match — discard low-impact Chaff "${cn}" to keep valuable cards`));
+            tags.push({ text: L('カス切り', 'Chaff Discard'), cls: '' });
           } else {
-            reasons.push(`場に合う札がないため、手札の中で最もリスクの低い「${card.name}」を出します`);
+            reasons.push(L(`場に合う札がないため、手札の中で最もリスクの低い「${cn}」を出します`, `No field match — "${cn}" is the lowest-risk discard`));
           }
         }
 
@@ -2927,8 +3102,11 @@
         if (oppKoikoi) {
           return {
             decision: 'agari',
-            headline: 'おすすめ：🏆 あがり（相手こいこい返し2倍！）',
-            reason: `相手がこいこい中のため、今あがると得点が2倍（${effectivePts}文）になります。ここで確実に勝ち切るのが最善です。`
+            headline: L('おすすめ：🏆 あがり（相手こいこい返し2倍！）', 'Recommended: 🏆 Stop & Win (×2 Counter Bonus!)'),
+            reason: L(
+              `相手がこいこい中のため、今あがると得点が2倍（${effectivePts}文）になります。ここで確実に勝ち切るのが最善です。`,
+              `Opponent declared Koi-Koi, so stopping now doubles your payout to ${effectivePts} pts. Lock in the win!`
+            )
           };
         }
 
@@ -2936,8 +3114,11 @@
         if (currentPoints >= 7) {
           return {
             decision: 'agari',
-            headline: `おすすめ：🏆 あがり（高得点 ${effectivePts}文確定）`,
-            reason: `7文以上の2倍ボーナスがすでに発生しています（${effectivePts}文）。無理に続行して逆転されるリスクを避けるのが賢明です。`
+            headline: L(`おすすめ：🏆 あがり（高得点 ${effectivePts}文確定）`, `Recommended: 🏆 Stop & Win (${effectivePts} pts!)`),
+            reason: L(
+              `7文以上の2倍ボーナスがすでに発生しています（${effectivePts}文）。無理に続行して逆転されるリスクを避けるのが賢明です。`,
+              `You already triggered the 7+ pts ×2 bonus (${effectivePts} pts). Securing this big lead is the smartest play.`
+            )
           };
         }
 
@@ -2945,8 +3126,11 @@
         if (remainingTurns <= 1) {
           return {
             decision: 'agari',
-            headline: `おすすめ：🏆 あがり（残り手札わずか）`,
-            reason: `残り手札が1枚しかなく、こいこいしても次の役追加が間に合わない可能性が高いため、${effectivePts}文を確実に確保しましょう。`
+            headline: L('おすすめ：🏆 あがり（残り手札わずか）', 'Recommended: 🏆 Stop & Win (Last Card)'),
+            reason: L(
+              `残り手札が1枚しかなく、こいこいしても次の役追加が間に合わない可能性が高いため、${effectivePts}文を確実に確保しましょう。`,
+              `Only 1 card left in hand — unlikely to score again. Take the guaranteed ${effectivePts} pts.`
+            )
           };
         }
 
@@ -2954,8 +3138,11 @@
         if (highOppReaches.length > 0 && mode !== 'yaku') {
           return {
             decision: 'agari',
-            headline: `おすすめ：🏆 あがり（相手に危険リーチあり）`,
-            reason: `相手が「${highOppReaches.map(r => r.name).join('・')}」のリーチ状態です。こいこいすると逆に2倍返しを受ける危険が高いため、あがりを推奨します。`
+            headline: L('おすすめ：🏆 あがり（相手に危険リーチあり）', 'Recommended: 🏆 Stop & Win (Opponent Threat)'),
+            reason: L(
+              `相手が「${highOppReaches.map(r => r.name).join('・')}」のリーチ状態です。こいこいすると逆に2倍返しを受ける危険が高いため、あがりを推奨します。`,
+              `CPU is 1 card away from ${highOppReaches.map(r => r.name).join(', ')}. Calling Koi-Koi risks a ×2 counter-loss.`
+            )
           };
         }
 
@@ -2963,8 +3150,11 @@
         if (mode === 'quick' && currentPoints >= 3) {
           return {
             decision: 'agari',
-            headline: `おすすめ：🏆 あがり（堅実方針）`,
-            reason: `堅実・早あがり重視の方針では、${effectivePts}文を確保して親権を維持するのが安定します。`
+            headline: L('おすすめ：🏆 あがり（堅実方針）', 'Recommended: 🏆 Stop & Win (Safe Style)'),
+            reason: L(
+              `堅実・早あがり重視の方針では、${effectivePts}文を確保して親権を維持するのが安定します。`,
+              `With Quick & Safe style, securing ${effectivePts} pts and keeping dealer priority is ideal.`
+            )
           };
         }
 
@@ -2972,29 +3162,38 @@
         const highOwnReaches = ownReaches.filter(r => r.points >= 5);
         if (currentPoints <= 3 && remainingTurns >= 3 && (ownReaches.length > 0 || mode === 'yaku')) {
           const nextTarget = highOwnReaches.length > 0
-            ? highOwnReaches.map(r => r.name).join('・')
+            ? highOwnReaches.map(r => r.name).join(L('・', ', '))
             : ownReaches.length > 0
-              ? ownReaches.map(r => r.name).join('・')
-              : 'さらなる役';
+              ? ownReaches.map(r => r.name).join(L('・', ', '))
+              : L('さらなる役', 'another Yaku');
           return {
             decision: 'koikoi',
-            headline: `おすすめ：🔥 こいこい（上乗せチャンス！）`,
-            reason: `現在は${currentPoints}文と低めですが、手札がまだ${remainingTurns}枚残っており「${nextTarget}」の追加が狙えます。相手の脅威も小さいため続行が有利です。`
+            headline: L('おすすめ：🔥 こいこい（上乗せチャンス！）', 'Recommended: 🔥 Koi-Koi (Push for More!)'),
+            reason: L(
+              `現在は${currentPoints}文と低めですが、手札がまだ${remainingTurns}枚残っており「${nextTarget}」の追加が狙えます。相手の脅威も小さいため続行が有利です。`,
+              `Current score is low (${currentPoints} pts) with ${remainingTurns} cards left, and you have a strong shot at ${nextTarget}. Continuing favors you.`
+            )
           };
         }
 
         if (mode === 'yaku' && remainingTurns >= 2 && highOwnReaches.length > 0) {
           return {
             decision: 'koikoi',
-            headline: `おすすめ：🔥 こいこい（高得点狙い）`,
-            reason: `あと1枚で「${highOwnReaches[0].name}」が完成します。高得点重視の方針では強気にこいこいで7文2倍を狙う価値があります。`
+            headline: L('おすすめ：🔥 こいこい（高得点狙い）', 'Recommended: 🔥 Koi-Koi (High-Score Push)'),
+            reason: L(
+              `あと1枚で「${highOwnReaches[0].name}」が完成します。高得点重視の方針では強気にこいこいで7文2倍を狙う価値があります。`,
+              `Only 1 card away from ${highOwnReaches[0].name}! Worth pushing for the 7+ pts ×2 bonus.`
+            )
           };
         }
 
         return {
           decision: 'agari',
-          headline: `おすすめ：🏆 あがり（${effectivePts}文を確保）`,
-          reason: `現在${effectivePts}文を獲得でき、次の局の親権も取れます。バランスの観点からもここで手堅く収めるのが無難です。`
+          headline: L(`おすすめ：🏆 あがり（${effectivePts}文を確保）`, `Recommended: 🏆 Stop & Win (${effectivePts} pts)`),
+          reason: L(
+            `現在${effectivePts}文を獲得でき、次の局の親権も取れます。バランスの観点からもここで手堅く収めるのが無難です。`,
+            `Takes ${effectivePts} pts cleanly and secures dealer priority for the next month.`
+          )
         };
       }
 
@@ -3067,7 +3266,14 @@
       // =========================================================================
       // 6. ゲーム状態管理
       // =========================================================================
-      const LEVEL_NAMES = { easy: '入門', normal: '標準', hard: '達人' };
+      const LEVEL_NAMES = {
+        easy: () => L('入門', 'Easy'),
+        normal: () => L('標準', 'Normal'),
+        hard: () => L('達人', 'Hard')
+      };
+      function getLevelName(lv) {
+        return LEVEL_NAMES[lv] ? LEVEL_NAMES[lv]() : L('標準', 'Normal');
+      }
 
       const game = {
         roundsTotal: 3,
@@ -3472,7 +3678,7 @@
         game.matchStartTime = performance.now();
         game.logs = [];
 
-        cpuLevelLabel.textContent = LEVEL_NAMES[game.aiLevel] || '標準';
+        cpuLevelLabel.textContent = getLevelName(game.aiLevel);
         koikoiModal.classList.add('hidden');
         resultModal.classList.add('hidden');
 
@@ -3527,7 +3733,10 @@
         game.turnNum = 0;
         game.turn = game.dealer;
 
-        addLog(`━━ 第${game.roundNum}月 開始（親: ${game.dealer === 'player' ? 'あなた' : 'CPU'}） ━━`, 'yaku');
+        addLog(L(
+          `━━ 第${game.roundNum}月 開始（親: ${game.dealer === 'player' ? 'あなた' : 'CPU'}） ━━`,
+          `━━ Month ${game.roundNum} Start (Dealer: ${game.dealer === 'player' ? 'You' : 'CPU'}) ━━`
+        ), 'yaku');
 
         GA4.trackEvent('round_start', {
           round_num: game.roundNum,
@@ -3543,12 +3752,12 @@
 
         if (firstHandYaku) {
           renderAll();
-          finishRound(firstActor, firstHandYaku.points, [{ name: firstHandYaku.name, points: firstHandYaku.points }], false, '手役が成立しました！');
+          finishRound(firstActor, firstHandYaku.points, [{ name: firstHandYaku.name, points: firstHandYaku.points }], false, L('手役が成立しました！', 'Lucky hand formed!'));
           return;
         }
         if (secondHandYaku) {
           renderAll();
-          finishRound(secondActor, secondHandYaku.points, [{ name: secondHandYaku.name, points: secondHandYaku.points }], false, '手役が成立しました！');
+          finishRound(secondActor, secondHandYaku.points, [{ name: secondHandYaku.name, points: secondHandYaku.points }], false, L('手役が成立しました！', 'Lucky hand formed!'));
           return;
         }
 
@@ -3567,7 +3776,7 @@
         game.pendingFieldMatches = [];
         game.drawnPreviewCard = null;
         game.turnNum++;
-        setToast('あなたの手番：手札から1枚選んでください');
+        setToast(L('あなたの手番：手札から1枚選んでください', 'Your turn: choose a card from your hand'));
         updatePlayerAdvice();
         renderAll();
       }
@@ -3580,7 +3789,7 @@
         game.pendingFieldMatches = [];
         game.drawnPreviewCard = null;
         game.currentAdvice = null;
-        setToast('CPUが思考中…');
+        setToast(L('CPUが思考中…', 'CPU is thinking…'));
         renderAll();
 
         const token = game.animToken;
@@ -3604,7 +3813,7 @@
           game.pendingHandCard = card;
           game.pendingFieldMatches = matches;
           game.phase = 'PLAYER_CHOOSE_FIELD';
-          setToast(`「${card.name}」で取る場札を選んでください`);
+          setToast(L(`「${cardName(card)}」で取る場札を選んでください`, `Choose a field card to capture with "${cardName(card)}"`));
           updateFieldChoiceAdvice(card, matches);
           renderAll();
           return;
@@ -3643,14 +3852,15 @@
         game.playerHand = game.playerHand.filter(c => c.id !== handCard.id);
 
         let ok = false;
+        const hName = cardName(handCard);
         if (targetMatches.length === 0) {
-          addLog(`あなた：「${handCard.name}」を場に出した`, 'player');
-          setToast(`「${handCard.name}」を場に出しました → 山札をめくります`);
+          addLog(L(`あなた：「${hName}」を場に出した`, `You discarded "${hName}"`), 'player');
+          setToast(L(`「${hName}」を場に出しました → 山札をめくります`, `Discarded "${hName}" → Drawing from deck`));
           ok = await playCardToFieldAnimation(handCard, fromRect, false, token);
         } else {
-          const gainedNames = targetMatches.map(c => c.name).join('・');
-          addLog(`あなた：「${handCard.name}」で「${gainedNames}」を獲得`, 'player');
-          setToast(`「${gainedNames}」を獲得！ → 山札をめくります`);
+          const gainedNames = targetMatches.map(c => cardName(c)).join(L('・', ', '));
+          addLog(L(`あなた：「${hName}」で「${gainedNames}」を獲得`, `You played "${hName}" & captured "${gainedNames}"`), 'player');
+          setToast(L(`「${gainedNames}」を獲得！ → 山札をめくります`, `Captured "${gainedNames}"! → Drawing from deck`));
           ok = await playCardMatchAndCaptureAnimation('player', handCard, targetMatches, fromRect, false, token);
         }
 
@@ -3673,8 +3883,9 @@
         const matches = game.field.filter(f => f.month === drawn.month);
 
         if (actor === 'player' && matches.length === 2) {
-          setToast(`山札から「${drawn.name}」！取る場札を選んでください`);
-          addLog(`山札：「${drawn.name}」が出た（場札を選択中）`, 'player');
+          const dName = cardName(drawn);
+          setToast(L(`山札から「${dName}」！取る場札を選んでください`, `Deck drew "${dName}"! Choose a field card`));
+          addLog(L(`山札：「${dName}」が出た（場札を選択中）`, `Deck drew "${dName}" (choosing field card)`), 'player');
           const ok = await animateDrawnToPreview(drawn, token);
           if (!ok || !isTokenValid(token)) return;
 
@@ -3698,17 +3909,18 @@
       async function finalizeDrawCapture(actor, drawn, targetMatches, fromRect, startFaceDown, token) {
         if (!isTokenValid(token)) return;
         game.phase = 'ANIMATING';
-        const label = actor === 'player' ? 'あなた' : 'CPU';
+        const label = actor === 'player' ? L('あなた', 'Your ') : L('CPU', 'CPU ');
+        const dName = cardName(drawn);
 
         let ok = false;
         if (targetMatches.length === 0) {
-          addLog(`${label}山札：「${drawn.name}」は場へ`, actor);
-          setToast(`山札「${drawn.name}」→ 場に出ました`);
+          addLog(L(`${label}山札：「${dName}」は場へ`, `${label}deck drew "${dName}" → field`), actor);
+          setToast(L(`山札「${dName}」→ 場に出ました`, `Deck drew "${dName}" → to field`));
           ok = await playCardToFieldAnimation(drawn, fromRect, startFaceDown, token);
         } else {
-          const names = targetMatches.map(c => c.name).join('・');
-          addLog(`${label}山札：「${drawn.name}」で「${names}」を獲得`, actor);
-          setToast(`山札「${drawn.name}」→「${names}」を獲得！`);
+          const names = targetMatches.map(c => cardName(c)).join(L('・', ', '));
+          addLog(L(`${label}山札：「${dName}」で「${names}」を獲得`, `${label}deck drew "${dName}" & captured "${names}"`), actor);
+          setToast(L(`山札「${dName}」→「${names}」を獲得！`, `Deck drew "${dName}" → captured "${names}"!`));
           ok = await playCardMatchAndCaptureAnimation(actor, drawn, targetMatches, fromRect, startFaceDown, token);
         }
 
@@ -3736,8 +3948,11 @@
           }
 
           sfx.yakuChime();
-          const yakuNames = evalRes.yakus.map(y => y.name).join('・');
-          addLog(`★ ${actor === 'player' ? 'あなた' : 'CPU'}に役成立：${yakuNames}（${evalRes.totalPoints}文）`, 'yaku');
+          const yakuNames = evalRes.yakus.map(y => y.name).join(L('・', ', '));
+          addLog(L(
+            `★ ${actor === 'player' ? 'あなた' : 'CPU'}に役成立：${yakuNames}（${evalRes.totalPoints}文）`,
+            `★ ${actor === 'player' ? 'You' : 'CPU'} formed Yaku: ${yakuNames} (${evalRes.totalPoints} pts)`
+          ), 'yaku');
 
           GA4.trackEvent('hanafuda_yaku_formed', {
             actor: actor,
@@ -3761,8 +3976,8 @@
             if (cpuDecision === 'koikoi') {
               game.cpuKoikoiCount++;
               sfx.koikoiCall();
-              addLog(`🔥 CPUが「こいこい！」を宣言しました`, 'yaku');
-              setToast('CPU「こいこい！」続行します');
+              addLog(L('🔥 CPUが「こいこい！」を宣言しました', '🔥 CPU declared Koi-Koi!'), 'yaku');
+              setToast(L('CPU「こいこい！」続行します', 'CPU declared Koi-Koi! Continuing'));
               renderAll();
               setTimeout(() => proceedNextTurn(actor), 700);
             } else {
@@ -3840,14 +4055,15 @@
         }
 
         let ok = false;
+        const cName = cardName(hCard);
         if (targetMatches.length === 0) {
-          addLog(`CPU：「${hCard.name}」を場に出した`, 'cpu');
-          setToast(`CPUは「${hCard.name}」を場に出しました`);
+          addLog(L(`CPU：「${cName}」を場に出した`, `CPU discarded "${cName}"`), 'cpu');
+          setToast(L(`CPUは「${cName}」を場に出しました`, `CPU discarded "${cName}"`));
           ok = await playCardToFieldAnimation(hCard, fromRect, true, token);
         } else {
-          const names = targetMatches.map(c => c.name).join('・');
-          addLog(`CPU：「${hCard.name}」で「${names}」を獲得`, 'cpu');
-          setToast(`CPUが「${names}」を獲得！`);
+          const names = targetMatches.map(c => cardName(c)).join(L('・', ', '));
+          addLog(L(`CPU：「${cName}」で「${names}」を獲得`, `CPU played "${cName}" & captured "${names}"`), 'cpu');
+          setToast(L(`CPUが「${names}」を獲得！`, `CPU captured "${names}"!`));
           ok = await playCardMatchAndCaptureAnimation('cpu', hCard, targetMatches, fromRect, true, token);
         }
 
@@ -3891,18 +4107,18 @@
 
         let finalPts = evalRes.totalPoints;
         const multNotes = [];
-        if (evalRes.totalPoints >= 7) { finalPts *= 2; multNotes.push('7文以上 2倍'); }
-        if (oppKoikoi) { finalPts *= 2; multNotes.push('こいこい返し 2倍'); }
+        if (evalRes.totalPoints >= 7) { finalPts *= 2; multNotes.push(L('7文以上 2倍', '7+ pts ×2')); }
+        if (oppKoikoi) { finalPts *= 2; multNotes.push(L('こいこい返し 2倍', 'Koi-Koi Counter ×2')); }
 
-        koikoiModalTitle.textContent = `役成立！（計 ${finalPts}文）`;
+        koikoiModalTitle.textContent = L(`役成立！（計 ${finalPts}文）`, `Yaku Formed! (${finalPts} pts)`);
         koikoiModalSub.textContent = multNotes.length > 0
-          ? `ボーナス適用（${multNotes.join(' × ')}）！ここで確定するか、さらに上を狙いますか？`
-          : '「あがり」で点数を確定するか、「こいこい」でさらに高得点を狙うか選べます。';
+          ? L(`ボーナス適用（${multNotes.join(' × ')}）！ここで確定するか、さらに上を狙いますか？`, `Bonus active (${multNotes.join(' × ')})! Stop now or call Koi-Koi for more?`)
+          : L('「あがり」で点数を確定するか、「こいこい」でさらに高得点を狙うか選べます。', 'Choose Stop & Win to bank points, or Koi-Koi to continue for higher score.');
 
         koikoiYakuList.innerHTML = evalRes.yakus.map(y => `
           <div class="yaku-row achieved">
             <span>🌸 ${y.name}</span>
-            <span class="yaku-pts">${y.points}文</span>
+            <span class="yaku-pts">${ptsText(y.points)}</span>
           </div>
         `).join('');
 
@@ -3935,8 +4151,8 @@
         if (decision === 'koikoi') {
           game.playerKoikoiCount++;
           sfx.koikoiCall();
-          addLog(`🔥 あなたが「こいこい！」を宣言しました`, 'yaku');
-          setToast('こいこい宣言！さらに高得点を狙います');
+          addLog(L('🔥 あなたが「こいこい！」を宣言しました', '🔥 You declared Koi-Koi!'), 'yaku');
+          setToast(L('こいこい宣言！さらに高得点を狙います', 'Koi-Koi declared! Pushing for more points'));
           renderAll();
           proceedNextTurn('player');
         } else {
@@ -3950,13 +4166,15 @@
         const notes = [];
         if (evalRes.totalPoints >= 7) {
           pts *= 2;
-          notes.push('7文以上2倍');
+          notes.push(L('7文以上2倍', '7+ pts ×2'));
         }
         if (oppKoikoi) {
           pts *= 2;
-          notes.push('相手こいこい返し2倍');
+          notes.push(L('相手こいこい返し2倍', 'Koi-Koi counter ×2'));
         }
-        const extraDesc = notes.length > 0 ? `ボーナス（${notes.join(' × ')}）込みで ${pts}文 を獲得！` : `合計 ${pts}文 を獲得！`;
+        const extraDesc = notes.length > 0
+          ? L(`ボーナス（${notes.join(' × ')}）込みで ${pts}文 を獲得！`, `Scored ${pts} pts with bonus (${notes.join(' × ')})!`)
+          : L(`合計 ${pts}文 を獲得！`, `Scored ${pts} pts!`);
         finishRound(winner, pts, evalRes.yakus, false, extraDesc);
       }
 
@@ -3966,14 +4184,14 @@
           game.playerTotalScore += points;
           game.dealer = 'player';
           sfx.winFanfare();
-          addLog(`🏆 第${game.roundNum}月：あなたの勝利（+${points}文）`, 'yaku');
+          addLog(L(`🏆 第${game.roundNum}月：あなたの勝利（+${points}文）`, `🏆 Month ${game.roundNum}: You win (+${points} pts)`), 'yaku');
         } else if (winner === 'cpu') {
           game.cpuTotalScore += points;
           game.dealer = 'cpu';
           sfx.loseTone();
-          addLog(`💥 第${game.roundNum}月：CPUの勝利（+${points}文）`, 'cpu');
+          addLog(L(`💥 第${game.roundNum}月：CPUの勝利（+${points}文）`, `💥 Month ${game.roundNum}: CPU wins (+${points} pts)`), 'cpu');
         } else {
-          addLog(`🤝 第${game.roundNum}月：流局（引き分け）`, '');
+          addLog(L(`🤝 第${game.roundNum}月：流局（引き分け）`, `🤝 Month ${game.roundNum}: Draw`), '');
         }
 
         GA4.trackEvent('round_end', {
@@ -3998,12 +4216,15 @@
 
           resultModalBadge.textContent = 'FINAL RESULT';
           resultModalTitle.textContent = matchWinner === 'player'
-            ? '🎉 対局勝利！おめでとうございます！'
+            ? L('🎉 対局勝利！おめでとうございます！', '🎉 Match Victory! Congratulations!')
             : matchWinner === 'cpu'
-              ? '🤖 対局終了（CPUの勝利）'
-              : '🤝 対局終了（引き分け）';
-          resultModalDesc.textContent = `最終スコア：あなた ${game.playerTotalScore}文 vs CPU ${game.cpuTotalScore}文（第${game.roundNum}月：${descText}）`;
-          resultNextBtn.textContent = '🔄 もう一度対局する';
+              ? L('🤖 対局終了（CPUの勝利）', '🤖 Match Complete (CPU Wins)')
+              : L('🤝 対局終了（引き分け）', '🤝 Match Complete (Draw)');
+          resultModalDesc.textContent = L(
+            `最終スコア：あなた ${game.playerTotalScore}文 vs CPU ${game.cpuTotalScore}文（第${game.roundNum}月：${descText}）`,
+            `Final Score: You ${game.playerTotalScore} pts vs CPU ${game.cpuTotalScore} pts (Month ${game.roundNum}: ${descText})`
+          );
+          resultNextBtn.textContent = L('🔄 もう一度対局する', '🔄 Play Again');
 
           const playTimeSec = Math.round((performance.now() - game.matchStartTime) / 1000);
           GA4.trackEvent('game_end', {
@@ -4019,22 +4240,25 @@
         } else {
           resultModalBadge.textContent = `MONTH ${game.roundNum} / ${game.roundsTotal}`;
           resultModalTitle.textContent = winner === 'player'
-            ? `🌸 第${game.roundNum}月 あなたの勝ち！（+${points}文）`
+            ? L(`🌸 第${game.roundNum}月 あなたの勝ち！（+${points}文）`, `🌸 Month ${game.roundNum}: You Win! (+${points} pts)`)
             : winner === 'cpu'
-              ? `🤖 第${game.roundNum}月 CPUの勝ち（+${points}文）`
-              : `🤝 第${game.roundNum}月 流局（引き分け）`;
-          resultModalDesc.textContent = `${descText}（現在スコア：あなた ${game.playerTotalScore}文 / CPU ${game.cpuTotalScore}文）`;
-          resultNextBtn.textContent = `第${game.roundNum + 1}月へ進む ▶`;
+              ? L(`🤖 第${game.roundNum}月 CPUの勝ち（+${points}文）`, `🤖 Month ${game.roundNum}: CPU Wins (+${points} pts)`)
+              : L(`🤝 第${game.roundNum}月 流局（引き分け）`, `🤝 Month ${game.roundNum}: Draw`);
+          resultModalDesc.textContent = L(
+            `${descText}（現在スコア：あなた ${game.playerTotalScore}文 / CPU ${game.cpuTotalScore}文）`,
+            `${descText} (Score: You ${game.playerTotalScore} pts / CPU ${game.cpuTotalScore} pts)`
+          );
+          resultNextBtn.textContent = L(`第${game.roundNum + 1}月へ進む ▶`, `Continue to Month ${game.roundNum + 1} ▶`);
         }
 
         resultYakuList.innerHTML = yakus.length > 0
           ? yakus.map(y => `
               <div class="yaku-row achieved">
                 <span>🎴 ${y.name}</span>
-                <span class="yaku-pts">${y.points}文</span>
+                <span class="yaku-pts">${ptsText(y.points)}</span>
               </div>
             `).join('')
-          : `<div class="yaku-row"><span>成立役なし</span><span class="yaku-pts">0文</span></div>`;
+          : `<div class="yaku-row"><span>${L('成立役なし', 'No Yaku')}</span><span class="yaku-pts">${ptsText(0)}</span></div>`;
 
         resultModal.classList.remove('hidden');
         renderAll();
@@ -4077,40 +4301,49 @@
         aiAutoMoveBtn.disabled = !canAuto;
 
         if (!game.aiSupportEnabled) {
-          aiHeadline.textContent = 'AI推奨表示はOFFです';
-          aiReason.textContent = '右上の「推奨表示」をONにすると、最善札のハイライトと戦術理由が表示されます。';
+          aiHeadline.textContent = L('AI推奨表示はOFFです', 'AI Hints are OFF');
+          aiReason.textContent = L(
+            '右上の「推奨表示」をONにすると、最善札のハイライトと戦術理由が表示されます。',
+            'Turn on "Hints" above to highlight the best move and show tactical reasoning.'
+          );
           aiSubTags.innerHTML = '';
           return;
         }
 
         if (game.phase === 'CPU_TURN' || game.phase === 'ANIMATING') {
-          aiHeadline.textContent = '🤖 相手の進行を見守っています…';
-          aiReason.textContent = 'あなたの手番になり次第、場札と手札から最善手を分析します。';
+          aiHeadline.textContent = L('🤖 相手の進行を見守っています…', '🤖 Watching opponent\'s turn…');
+          aiReason.textContent = L(
+            'あなたの手番になり次第、場札と手札から最善手を分析します。',
+            'AI will analyze the best move as soon as it is your turn.'
+          );
           aiSubTags.innerHTML = '';
           return;
         }
 
         if (!game.currentAdvice) {
-          aiHeadline.textContent = '✨ 局面の進行を待機中';
-          aiReason.textContent = '次の手番でおすすめの一手を提案します。';
+          aiHeadline.textContent = L('✨ 局面の進行を待機中', '✨ Waiting for next decision');
+          aiReason.textContent = L('次の手番でおすすめの一手を提案します。', 'Best move advice will appear on your next turn.');
           aiSubTags.innerHTML = '';
           return;
         }
 
         const adv = game.currentAdvice;
         if (adv.type === 'hand') {
+          const hn = cardName(adv.handCard);
           if (adv.targetFieldCard) {
+            const fn = cardName(adv.targetFieldCard);
             aiHeadline.textContent = adv.matchCount === 3
-              ? `推奨：「${adv.handCard.name}」で同月4枚を総取り！`
-              : `推奨：「${adv.handCard.name}」→ 場の「${adv.targetFieldCard.name}」を取る`;
+              ? L(`推奨：「${hn}」で同月4枚を総取り！`, `Best: Play "${hn}" to sweep all 4 cards!`)
+              : L(`推奨：「${hn}」→ 場の「${fn}」を取る`, `Best: Play "${hn}" → Capture "${fn}"`);
           } else {
-            aiHeadline.textContent = `推奨：「${adv.handCard.name}」を場に出す`;
+            aiHeadline.textContent = L(`推奨：「${hn}」を場に出す`, `Best: Discard "${hn}" to field`);
           }
-          aiReason.textContent = adv.reasons.join('。') + '。';
+          aiReason.textContent = adv.reasons.join(L('。', '. ')) + L('。', '.');
           aiSubTags.innerHTML = (adv.tags || []).map(t => `<span class="ai-tag ${t.cls}">${t.text}</span>`).join('');
         } else if (adv.type === 'field') {
-          aiHeadline.textContent = `推奨：場の「${adv.fieldCard.name}」を選択`;
-          aiReason.textContent = adv.reasons.join('。') + '。';
+          const fn = cardName(adv.fieldCard);
+          aiHeadline.textContent = L(`推奨：場の「${fn}」を選択`, `Best: Pick "${fn}" from the field`);
+          aiReason.textContent = adv.reasons.join(L('。', '. ')) + L('。', '.');
           aiSubTags.innerHTML = (adv.tags || []).map(t => `<span class="ai-tag ${t.cls}">${t.text}</span>`).join('');
         }
       }
@@ -4165,8 +4398,10 @@
         if (opts.newlyCaptured) el.classList.add('newly-captured');
         if (opts.dataKey && opts.dataVal) el.setAttribute(opts.dataKey, opts.dataVal);
 
-        el.title = `${card.month}月 ${card.name}（${TYPE_LABELS[card.type]}）`;
-        el.setAttribute('aria-label', `${card.month}月 ${card.name} ${TYPE_LABELS[card.type]}`);
+        const cn = cardName(card);
+        const tl = typeLabel(card.type);
+        el.title = L(`${card.month}月 ${cn}（${tl}）`, `Month ${card.month} — ${cn} (${tl})`);
+        el.setAttribute('aria-label', el.title);
 
         const inner = document.createElement('div');
         inner.className = 'hf-card-inner';
@@ -4180,7 +4415,7 @@
         if (!opts.mini) {
           const tBadge = document.createElement('span');
           tBadge.className = `hf-type-badge ${card.type}`;
-          tBadge.textContent = TYPE_LABELS[card.type];
+          tBadge.textContent = typeShortBadge(card.type);
           inner.appendChild(tBadge);
         }
 
@@ -4189,7 +4424,7 @@
         if (opts.aiRecommended && !opts.mini) {
           const rec = document.createElement('span');
           rec.className = 'ai-rec-tag';
-          rec.textContent = '★ AI推奨';
+          rec.textContent = L('★ AI推奨', '★ AI Pick');
           el.appendChild(rec);
         } else if (opts.matchCount > 0 && !opts.mini) {
           const dot = document.createElement('span');
@@ -4207,14 +4442,14 @@
       function renderCapturedTray(container, cards) {
         container.innerHTML = '';
         if (cards.length === 0) {
-          container.innerHTML = '<span class="cap-empty">獲得札はまだありません</span>';
+          container.innerHTML = `<span class="cap-empty">${L('獲得札はまだありません', 'No captured cards yet')}</span>`;
           return;
         }
         const groups = [
-          { key: 'hikari', label: '光', list: cards.filter(c => c.type === 'hikari') },
-          { key: 'tane',   label: 'タネ', list: cards.filter(c => c.type === 'tane') },
-          { key: 'tan',    label: '短', list: cards.filter(c => c.type === 'tan') },
-          { key: 'kasu',   label: 'カス', list: cards.filter(c => c.type === 'kasu') }
+          { key: 'hikari', label: L('光', 'Bright '), list: cards.filter(c => c.type === 'hikari') },
+          { key: 'tane',   label: L('タネ', 'Animal '), list: cards.filter(c => c.type === 'tane') },
+          { key: 'tan',    label: L('短', 'Ribbon '), list: cards.filter(c => c.type === 'tan') },
+          { key: 'kasu',   label: L('カス', 'Chaff '), list: cards.filter(c => c.type === 'kasu') }
         ];
         for (const g of groups) {
           if (g.list.length === 0) continue;
@@ -4248,20 +4483,20 @@
         const cReaches = detectReaches(game.cpuCaptured, game.playerCaptured);
 
         playerYakuSummary.textContent = pEval.yakus.length > 0
-          ? `成立役: ${pEval.yakus.map(y => y.name).join('・')} (${pEval.totalPoints}文)`
-          : '成立役: なし';
+          ? L(`成立役: ${pEval.yakus.map(y => y.name).join('・')} (${pEval.totalPoints}文)`, `Yaku: ${pEval.yakus.map(y => y.name).join(', ')} (${pEval.totalPoints} pts)`)
+          : L('成立役: なし', 'Yaku: None');
 
         cpuYakuSummary.textContent = cEval.yakus.length > 0
-          ? `成立役: ${cEval.yakus.map(y => y.name).join('・')} (${cEval.totalPoints}文)`
-          : '成立役: なし';
+          ? L(`成立役: ${cEval.yakus.map(y => y.name).join('・')} (${cEval.totalPoints}文)`, `Yaku: ${cEval.yakus.map(y => y.name).join(', ')} (${cEval.totalPoints} pts)`)
+          : L('成立役: なし', 'Yaku: None');
 
         const rows = [];
 
         for (const y of pEval.yakus) {
           rows.push(`
             <div class="yaku-row achieved">
-              <span>🌸 あなた成立：<strong>${y.name}</strong></span>
-              <span class="yaku-pts">${y.points}文</span>
+              <span>🌸 ${L('あなた成立：', 'Your Yaku: ')}<strong>${y.name}</strong></span>
+              <span class="yaku-pts">${ptsText(y.points)}</span>
             </div>
           `);
         }
@@ -4269,8 +4504,8 @@
         for (const r of pReaches.slice(0, 4)) {
           rows.push(`
             <div class="yaku-row reach">
-              <span>✨ リーチ：<strong>${r.name}</strong>（${r.desc}）</span>
-              <span class="yaku-pts">${r.points}文〜</span>
+              <span>✨ ${L('リーチ：', '1-Away: ')}<strong>${r.name}</strong>（${r.desc}）</span>
+              <span class="yaku-pts">${ptsText(r.points)}+</span>
             </div>
           `);
         }
@@ -4278,17 +4513,20 @@
         for (const r of cReaches.filter(x => x.points >= 5).slice(0, 3)) {
           rows.push(`
             <div class="yaku-row danger">
-              <span>⚠️ CPU警戒：<strong>${r.name}</strong>（${r.desc}）</span>
-              <span class="yaku-pts" style="color:#fda4af;">${r.points}文</span>
+              <span>⚠️ ${L('CPU警戒：', 'CPU Threat: ')}<strong>${r.name}</strong>（${r.desc}）</span>
+              <span class="yaku-pts" style="color:#fda4af;">${ptsText(r.points)}</span>
             </div>
           `);
         }
 
         if (rows.length === 0) {
-          rows.push('<div class="yaku-row"><span>まだ成立役・リーチはありません。光札・菊に盃・猪鹿蝶・赤青短から狙いましょう。</span></div>');
+          rows.push(`<div class="yaku-row"><span>${L('まだ成立役・リーチはありません。光札・菊に盃・猪鹿蝶・赤青短から狙いましょう。', 'No Yaku or 1-away threats yet. Aim for Brights, Sake Cup, Boar-Deer-Butterfly, or Ribbons!')}</span></div>`);
         }
 
-        reachCountBadge.textContent = `あなたリーチ ${pReaches.length} / 警戒 ${cReaches.filter(x => x.points >= 5).length}`;
+        reachCountBadge.textContent = L(
+          `あなたリーチ ${pReaches.length} / 警戒 ${cReaches.filter(x => x.points >= 5).length}`,
+          `1-Away: ${pReaches.length} / Alerts: ${cReaches.filter(x => x.points >= 5).length}`
+        );
         yakuStatusList.innerHTML = rows.join('');
       }
 
@@ -4307,13 +4545,13 @@
         playerKoikoiBadge.style.display = game.playerKoikoiCount > 0 ? 'inline-block' : 'none';
         cpuKoikoiBadge.style.display = game.cpuKoikoiCount > 0 ? 'inline-block' : 'none';
 
-        roundLabel.textContent = `第${game.roundNum}月 / 全${game.roundsTotal}月`;
+        roundLabel.textContent = L(`第${game.roundNum}月 / 全${game.roundsTotal}月`, `Month ${game.roundNum} / ${game.roundsTotal}`);
         turnBanner.textContent =
-          game.phase === 'CPU_TURN' ? '🤖 CPU思考中' :
-          game.phase === 'PLAYER_KOIKOI' ? '🔥 こいこい判断' :
-          game.phase === 'PLAYER_CHOOSE_FIELD' || game.phase === 'PLAYER_CHOOSE_DRAW_FIELD' ? '🌿 場札を選択' :
-          game.phase === 'ROUND_OVER' || game.phase === 'MATCH_OVER' ? '🏆 決着' :
-          '🌸 あなたの番';
+          game.phase === 'CPU_TURN' ? L('🤖 CPU思考中', '🤖 CPU Thinking') :
+          game.phase === 'PLAYER_KOIKOI' ? L('🔥 こいこい判断', '🔥 Koi-Koi Decision') :
+          game.phase === 'PLAYER_CHOOSE_FIELD' || game.phase === 'PLAYER_CHOOSE_DRAW_FIELD' ? L('🌿 場札を選択', '🌿 Choose Field Card') :
+          game.phase === 'ROUND_OVER' || game.phase === 'MATCH_OVER' ? L('🏆 決着', '🏆 Finished') :
+          L('🌸 あなたの番', '🌸 Your Turn');
 
         deckCountEl.textContent = String(game.deck.length);
 
@@ -4334,10 +4572,12 @@
         const isChoosingField = game.phase === 'PLAYER_CHOOSE_FIELD' || game.phase === 'PLAYER_CHOOSE_DRAW_FIELD';
         choiceBanner.classList.toggle('visible', isChoosingField);
         if (game.phase === 'PLAYER_CHOOSE_FIELD' && game.pendingHandCard) {
-          choiceBannerText.textContent = `🌿 「${game.pendingHandCard.name}」で取る場札をタップしてください`;
+          const hn = cardName(game.pendingHandCard);
+          choiceBannerText.textContent = L(`🌿 「${hn}」で取る場札をタップしてください`, `🌿 Tap which field card to capture with "${hn}"`);
           cancelSelectBtn.style.display = 'inline-flex';
         } else if (game.phase === 'PLAYER_CHOOSE_DRAW_FIELD' && game.pendingDrawCard) {
-          choiceBannerText.textContent = `🎴 山札「${game.pendingDrawCard.name}」で取る場札をタップしてください`;
+          const dn = cardName(game.pendingDrawCard);
+          choiceBannerText.textContent = L(`🎴 山札「${dn}」で取る場札をタップしてください`, `🎴 Deck drew "${dn}" — tap which field card to capture`);
           cancelSelectBtn.style.display = 'none';
         }
 
@@ -4419,7 +4659,7 @@
         game.pendingHandCard = null;
         game.pendingFieldMatches = [];
         game.phase = 'PLAYER_HAND';
-        setToast('手札を選び直してください');
+        setToast(L('手札を選び直してください', 'Choose another card from your hand'));
         updatePlayerAdvice();
         renderAll();
       });
@@ -4457,9 +4697,14 @@
         renderAll();
       });
 
+      function syncSoundBtnText() {
+        soundBtn.classList.toggle('active', sfx.enabled);
+        soundBtn.textContent = sfx.enabled ? L('🔊 音 ON', '🔊 SFX ON') : L('🔇 音 OFF', '🔇 SFX OFF');
+      }
+
       aiLevelSelect.addEventListener('change', () => {
         game.aiLevel = aiLevelSelect.value;
-        cpuLevelLabel.textContent = LEVEL_NAMES[game.aiLevel] || '標準';
+        cpuLevelLabel.textContent = getLevelName(game.aiLevel);
         GA4.trackEvent('ai_level_change', {
           ai_level: game.aiLevel
         });
@@ -4476,8 +4721,7 @@
 
       soundBtn.addEventListener('click', () => {
         sfx.enabled = !sfx.enabled;
-        soundBtn.classList.toggle('active', sfx.enabled);
-        soundBtn.textContent = sfx.enabled ? '🔊 音 ON' : '🔇 音 OFF';
+        syncSoundBtnText();
       });
 
       guideBtn.addEventListener('click', () => {
@@ -4508,6 +4752,26 @@
           startRound();
         }
       });
+
+      // 言語切替トグル配置 ＆ 言語変更時の即時再描画
+      I18N.mountToggle('#topActions', { compact: true });
+      I18N.onChange(() => {
+        I18N.applyDom(HNFD_DICT);
+        syncSoundBtnText();
+        cpuLevelLabel.textContent = getLevelName(game.aiLevel);
+        if (game.phase === 'PLAYER_HAND') {
+          updatePlayerAdvice();
+          setToast(L('あなたの手番：手札から1枚選んでください', 'Your turn: choose a card from your hand'));
+        } else if (game.phase === 'PLAYER_CHOOSE_FIELD' && game.pendingHandCard) {
+          updateFieldChoiceAdvice(game.pendingHandCard, game.pendingFieldMatches);
+        } else if (game.phase === 'PLAYER_CHOOSE_DRAW_FIELD' && game.pendingDrawCard) {
+          updateFieldChoiceAdvice(game.pendingDrawCard, game.pendingFieldMatches);
+        } else if (game.phase === 'PLAYER_KOIKOI') {
+          openKoikoiModal(evaluateYaku(game.playerCaptured));
+          return;
+        }
+        renderAll();
+      }, true);
 
       // 初期起動
       startNewMatch('page_load');
