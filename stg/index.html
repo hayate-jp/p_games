@@ -1516,9 +1516,430 @@
 
     // =========================================================================
     // 4. データ駆動の共通ちびキャラ描画エンジン
-    //    ゲーム内スプライト / キャラ選択 / サイドパネル / ボムカットイン共用
+    //    ・view: 'back' → 東方ライクな背面・見下ろし飛行スプライト（自機用）
+    //    ・view: 'front' / bustUp: true → 正面バストアップ（キャラ選択・カットイン用）
     // =========================================================================
+    function drawChibiBackView(ctx, charData, opts) {
+      const {
+        x = 0,
+        y = 0,
+        scale = 0.64,
+        time = 0,
+        tilt = 0,
+        focusBlend = 0,
+        alpha = 1
+      } = opts;
+
+      const p = charData.palette;
+      const sway = Math.sin(time * 7.5);
+      const swaySlow = Math.sin(time * 4.2);
+      const flutter = Math.sin(time * 13.0);
+      const bob = Math.sin(time * 6.5) * 1.1;
+      // 移動方向と逆向きに髪・スカート・リボンがなびく（東方風バンキング）
+      const windX = -tilt * 22;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(x, y + bob);
+      ctx.rotate(tilt * 0.65);
+      ctx.scale(scale, scale);
+
+      // --- 上昇気流・集中オーラ（妖精大戦争風の縦方向オーラ） ---
+      if (focusBlend > 0.05) {
+        const auraH = 44 + focusBlend * 16;
+        const vGrad = ctx.createLinearGradient(0, -auraH * 0.85, 0, auraH * 0.65);
+        vGrad.addColorStop(0, p.aura + '00');
+        vGrad.addColorStop(0.45, p.aura + '55');
+        vGrad.addColorStop(1, p.aura + '00');
+        ctx.fillStyle = vGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, -4, 24, auraH * 0.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 柔らかい足元〜背面のグロー
+      const backGlow = ctx.createRadialGradient(0, 0, 4, 0, 0, 36);
+      backGlow.addColorStop(0, p.aura + '44');
+      backGlow.addColorStop(1, p.aura + '00');
+      ctx.fillStyle = backGlow;
+      ctx.beginPath();
+      ctx.arc(0, 0, 36, 0, Math.PI * 2);
+      ctx.fill();
+
+      // --- 背面パーツ1：羽・羽衣・尻尾・スカーフ（背面最奥〜外側） ---
+      if (charData.swayPart === 'hagoromo') {
+        // あおい：妖精・氷精風の6枚結晶翼＋ふわっとした羽衣
+        ctx.save();
+        [-1, 1].forEach(dir => {
+          [
+            { ang: -0.58, len: 31, w: 6.2 },
+            { ang: -0.14, len: 36, w: 7.2 },
+            { ang: 0.34, len: 28, w: 5.8 }
+          ].forEach((wing, wi) => {
+            ctx.save();
+            ctx.translate(dir * 8, -3 + wi * 3);
+            ctx.rotate(dir * (wing.ang + Math.sin(time * 8 + wi) * 0.08));
+            const wg = ctx.createLinearGradient(0, 0, dir * wing.len, 0);
+            wg.addColorStop(0, 'rgba(224, 242, 254, 0.92)');
+            wg.addColorStop(0.55, 'rgba(56, 189, 248, 0.78)');
+            wg.addColorStop(1, 'rgba(186, 230, 253, 0.25)');
+            ctx.fillStyle = wg;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(dir * wing.len * 0.55, -wing.w);
+            ctx.lineTo(dir * wing.len, 0);
+            ctx.lineTo(dir * wing.len * 0.55, wing.w);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          });
+        });
+        // ふわっと漂う羽衣
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.78)';
+        ctx.lineWidth = 4.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-28 + windX * 0.4, 16 + sway * 3);
+        ctx.bezierCurveTo(-18, -14 + swaySlow * 3, 18, -14 - swaySlow * 3, 28 + windX * 0.4, 16 - sway * 3);
+        ctx.stroke();
+        ctx.restore();
+      } else if (charData.swayPart === 'foxTail') {
+        // ほたる：フワフワ大きな狐尻尾（後ろへ揺れる）
+        ctx.save();
+        ctx.translate(windX * 0.3, 14);
+        ctx.rotate(swaySlow * 0.28 + windX * 0.02);
+        ctx.fillStyle = p.hair;
+        ctx.strokeStyle = '#3b2408';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-5, -2);
+        ctx.bezierCurveTo(-18, 12, -12, 34, 2, 36);
+        ctx.bezierCurveTo(16, 32, 18, 10, 5, -2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fffbeb';
+        ctx.beginPath();
+        ctx.ellipse(1, 29, 7.5, 6.5, 0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (charData.swayPart === 'redScarf') {
+        // かえで：風になびく長い赤スカーフ
+        ctx.save();
+        ctx.fillStyle = p.outfitSub;
+        ctx.strokeStyle = '#450a0a';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-4, -8);
+        ctx.quadraticCurveTo(10 + windX * 0.8, 10 + sway * 4, 16 + windX * 1.4, 30 + flutter * 3);
+        ctx.lineTo(8 + windX * 1.3, 33 + flutter * 2);
+        ctx.quadraticCurveTo(3 + windX * 0.6, 14, -8, -4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // --- ちょこんと見える足（飛行中の白足袋／ブーツ） ---
+      const kickL = Math.sin(time * 9.5) * 2.4;
+      const kickR = Math.sin(time * 9.5 + Math.PI) * 2.4;
+      ctx.fillStyle = '#fff7ed';
+      ctx.strokeStyle = '#1e162b';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(-6 + windX * 0.35, 22 + kickL, 3.3, 5.2, 0.15, 0, Math.PI * 2);
+      ctx.ellipse(6 + windX * 0.35, 22 + kickR, 3.3, 5.2, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // --- 広がるスカート／袴（東方ドット風の裾フリル付き） ---
+      ctx.save();
+      // 白いペチコート／フリル下地
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#181024';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-12, 4);
+      ctx.quadraticCurveTo(-22 + windX * 0.5, 16, -20 + windX * 0.7, 23 + flutter * 0.8);
+      ctx.quadraticCurveTo(-10 + windX * 0.5, 26, 0 + windX * 0.55, 23.5 - flutter * 0.7);
+      ctx.quadraticCurveTo(10 + windX * 0.5, 26, 20 + windX * 0.7, 23 + flutter * 0.8);
+      ctx.quadraticCurveTo(22 + windX * 0.5, 16, 12, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // メインの袴・スカート（サブ配色）
+      ctx.fillStyle = p.outfitSub;
+      ctx.beginPath();
+      ctx.moveTo(-11, 2);
+      ctx.quadraticCurveTo(-20 + windX * 0.45, 13, -18 + windX * 0.65, 20.5 + flutter * 0.7);
+      ctx.quadraticCurveTo(0 + windX * 0.5, 24.5, 18 + windX * 0.65, 20.5 - flutter * 0.7);
+      ctx.quadraticCurveTo(20 + windX * 0.45, 13, 11, 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // スカートのプリーツ陰影線
+      ctx.strokeStyle = 'rgba(15, 10, 28, 0.32)';
+      ctx.lineWidth = 1.4;
+      [-7, 0, 7].forEach(px => {
+        ctx.beginPath();
+        ctx.moveTo(px * 0.7, 4);
+        ctx.lineTo(px * 1.4 + windX * 0.5, 20.5);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // --- 広がる和装の袖（霊夢・巫女服のような大きく揺れる袖） ---
+      ctx.save();
+      ctx.strokeStyle = '#181024';
+      ctx.lineWidth = 1.9;
+      [-1, 1].forEach(dir => {
+        ctx.fillStyle = p.outfitMain;
+        ctx.beginPath();
+        ctx.moveTo(dir * 7, -10);
+        ctx.quadraticCurveTo(dir * 23, -6, dir * 24 + windX * 0.35, 9 + sway * 1.8 * dir);
+        ctx.quadraticCurveTo(dir * 16 + windX * 0.25, 12, dir * 10, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 袖のアクセント紐（紅白の袖結び）
+        ctx.strokeStyle = p.outfitSub;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(dir * 12, -4);
+        ctx.lineTo(dir * 19 + windX * 0.2, 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#181024';
+        ctx.lineWidth = 1.9;
+      });
+
+      // 上衣の背中
+      ctx.fillStyle = p.outfitMain;
+      ctx.beginPath();
+      ctx.moveTo(-10, -11);
+      ctx.lineTo(10, -11);
+      ctx.lineTo(12, 4);
+      ctx.lineTo(-12, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 背中の帯リボン結び
+      ctx.fillStyle = p.accent;
+      ctx.beginPath();
+      ctx.moveTo(0, 1);
+      ctx.lineTo(-9, -3);
+      ctx.lineTo(-8, 6);
+      ctx.closePath();
+      ctx.moveTo(0, 1);
+      ctx.lineTo(9, -3);
+      ctx.lineTo(8, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = p.gold;
+      ctx.beginPath();
+      ctx.arc(0, 1.5, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // --- 頭部（後ろ姿：後頭部の丸み＋風になびく後ろ髪） ---
+      ctx.save();
+      ctx.fillStyle = p.hair;
+      ctx.strokeStyle = '#140f1e';
+      ctx.lineWidth = 2.1;
+
+      if (charData.hairStyle === 'long') {
+        // さくら：背中を覆う艶やかな黒髪ロング
+        ctx.beginPath();
+        ctx.arc(0, -17, 15.5, Math.PI * 0.95, Math.PI * 2.05);
+        ctx.quadraticCurveTo(18 + windX * 0.3, -2, 13 + windX * 0.65, 11 + flutter * 0.9);
+        ctx.lineTo(6 + windX * 0.55, 7);
+        ctx.lineTo(0 + windX * 0.6, 13 - flutter * 0.8);
+        ctx.lineTo(-6 + windX * 0.55, 7);
+        ctx.lineTo(-13 + windX * 0.65, 11 + flutter * 0.9);
+        ctx.quadraticCurveTo(-18 + windX * 0.3, -2, -15.5, -17);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (charData.hairStyle === 'twintails') {
+        // ほたる：風になびく金髪ツインテール＋後頭部
+        [-1, 1].forEach(dir => {
+          ctx.beginPath();
+          ctx.moveTo(dir * 12, -17);
+          ctx.bezierCurveTo(dir * 25 + windX * 0.4, -10, dir * 24 + windX * 0.8, 8, dir * 13 + windX * 1.1, 18 + sway * 2 * dir);
+          ctx.bezierCurveTo(dir * 9 + windX * 0.6, 10, dir * 8, -4, dir * 8, -14);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        });
+        ctx.beginPath();
+        ctx.arc(0, -17, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (charData.hairStyle === 'bob') {
+        // あおい：銀髪ボブの丸い後ろ姿
+        ctx.beginPath();
+        ctx.arc(0, -17, 15.5, Math.PI * 0.85, Math.PI * 2.15);
+        ctx.quadraticCurveTo(16 + windX * 0.25, -4, 11 + windX * 0.35, -1);
+        ctx.quadraticCurveTo(0, 2, -11 + windX * 0.35, -1);
+        ctx.quadraticCurveTo(-16 + windX * 0.25, -4, -15.5, -17);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (charData.hairStyle === 'ponytail') {
+        // かえで：後頭部＋元気になびく高いポニーテール
+        ctx.beginPath();
+        ctx.arc(0, -17, 14.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-4, -17);
+        ctx.bezierCurveTo(-11 + windX * 0.7, -2, -6 + windX * 1.2, 12, 2 + windX * 1.4, 18 + flutter * 1.8);
+        ctx.bezierCurveTo(11 + windX * 0.9, 10, 10 + windX * 0.4, -3, 4, -17);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        // むらさき：ツインお団子＋後頭部
+        [-1, 1].forEach(dir => {
+          ctx.beginPath();
+          ctx.arc(dir * 14, -22, 7.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.strokeStyle = p.gold;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(dir * 14, -22, 7.2, 0.3, 2.5);
+          ctx.stroke();
+          ctx.strokeStyle = '#140f1e';
+          ctx.lineWidth = 2.1;
+        });
+        ctx.beginPath();
+        ctx.arc(0, -16.5, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 後頭部のツヤ（天使の輪ハイライト）
+      ctx.strokeStyle = p.hairHi;
+      ctx.lineWidth = 2.2;
+      ctx.globalAlpha = alpha * 0.65;
+      ctx.beginPath();
+      ctx.arc(0, -18, 10.5, Math.PI * 1.2, Math.PI * 1.8);
+      ctx.stroke();
+      ctx.globalAlpha = alpha;
+      ctx.restore();
+
+      // --- 後ろから大きく映える頭飾り（霊夢の巨大赤リボン等） ---
+      if (charData.headwear === 'mikoRibbon') {
+        ctx.save();
+        ctx.fillStyle = p.outfitSub;
+        ctx.strokeStyle = '#450a0a';
+        ctx.lineWidth = 1.9;
+        // 後ろへなびく長いリボンの垂れ
+        [-1, 1].forEach(dir => {
+          ctx.beginPath();
+          ctx.moveTo(dir * 3, -21);
+          ctx.quadraticCurveTo(dir * 14 + windX * 0.5, -8, dir * 13 + windX * 0.9, 5 + sway * 2 * dir);
+          ctx.lineTo(dir * 6 + windX * 0.8, 1 + sway * 1.5 * dir);
+          ctx.quadraticCurveTo(dir * 6 + windX * 0.3, -9, 0, -19);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        });
+        // 大きな蝶リボン本体
+        [-1, 1].forEach(dir => {
+          ctx.beginPath();
+          ctx.moveTo(0, -23);
+          ctx.quadraticCurveTo(dir * 18, -34, dir * 21, -20);
+          ctx.quadraticCurveTo(dir * 14, -14, 0, -20);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        });
+        ctx.fillStyle = '#fff7ed';
+        ctx.beginPath();
+        ctx.arc(0, -21.5, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      } else if (charData.headwear === 'foxEars') {
+        [-1, 1].forEach(dir => {
+          ctx.save();
+          ctx.translate(dir * 10, -27);
+          ctx.rotate(dir * (0.26 + swaySlow * 0.06));
+          ctx.fillStyle = p.hair;
+          ctx.strokeStyle = '#451a03';
+          ctx.lineWidth = 1.9;
+          ctx.beginPath();
+          ctx.moveTo(-5, 4);
+          ctx.lineTo(0, -11);
+          ctx.lineTo(6, 3);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        });
+      } else if (charData.headwear === 'iceCrystal') {
+        // あおい：後ろ頭の青いリボン＋氷結晶飾り（チルノ風の後ろリボン感）
+        ctx.save();
+        ctx.fillStyle = '#38bdf8';
+        ctx.strokeStyle = '#0c4a6e';
+        ctx.lineWidth = 1.6;
+        [-1, 1].forEach(dir => {
+          ctx.beginPath();
+          ctx.moveTo(0, -24);
+          ctx.quadraticCurveTo(dir * 13, -32, dir * 15, -21);
+          ctx.quadraticCurveTo(dir * 9, -16, 0, -21);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        });
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, -22.5, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (charData.headwear === 'ninjaBand') {
+        ctx.save();
+        ctx.fillStyle = p.outfitSub;
+        ctx.strokeStyle = '#450a0a';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, -18, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      } else if (charData.headwear === 'crescentMoon') {
+        ctx.save();
+        ctx.translate(0, -28);
+        ctx.fillStyle = p.gold;
+        ctx.strokeStyle = '#713f12';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 7, 0.25 * Math.PI, 1.75 * Math.PI);
+        ctx.arc(2.8, -0.8, 5.4, 1.65 * Math.PI, 0.35 * Math.PI, true);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
     function drawChibiCharacter(ctx, charData, opts = {}) {
+      if (opts.view === 'back') {
+        drawChibiBackView(ctx, charData, opts);
+        return;
+      }
+
       const {
         x = 0,
         y = 0,
@@ -2273,6 +2694,7 @@
         y: H - 115,
         tilt: 0,
         focus: false,
+        focusBlend: 0,
         invulnTimer: 0,
         deathbombTimer: 0,
         shotCooldown: 0,
@@ -3128,6 +3550,8 @@
       const keys = state.input.keys;
       const shiftFocus = Boolean(keys['ShiftLeft'] || keys['ShiftRight'] || state.input.touchFocusToggle);
       p.focus = shiftFocus;
+      const targetFocusBlend = p.focus ? 1 : 0;
+      p.focusBlend += (targetFocusBlend - p.focusBlend) * Math.min(1, dt * 14);
 
       let mx = 0;
       let my = 0;
@@ -3679,24 +4103,130 @@
       }
     }
 
-    function drawPlayerAndOptions() {
-      const p = state.player;
-      const ch = currentChar();
+    function drawYinYangOrb(x, y, radius, rot) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      // 外枠グロー
+      ctx.shadowColor = '#f43f5e';
+      ctx.shadowBlur = 7;
+      // 白ベース
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.fill();
+      // 赤の半円
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, -Math.PI / 2, Math.PI / 2);
+      ctx.arc(0, radius * 0.5, radius * 0.5, Math.PI / 2, -Math.PI / 2, true);
+      ctx.arc(0, -radius * 0.5, radius * 0.5, Math.PI / 2, -Math.PI / 2, false);
+      ctx.closePath();
+      ctx.fill();
+      // 勾玉の目
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(0, -radius * 0.5, radius * 0.19, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, radius * 0.5, radius * 0.19, 0, Math.PI * 2);
+      ctx.fill();
+      // 外輪郭
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#7f1d1d';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
-      // むらさき：鬼火オプション
+    function drawPlayerOptions(p, ch) {
+      const fb = p.focusBlend || 0;
       if (ch.id === 'murasaki') {
         p.onibi.forEach((o, idx) => {
-          const pulse = 8 + Math.sin(state.time * 8 + idx * 2) * 1.6;
-          const g = ctx.createRadialGradient(o.x, o.y, 1, o.x, o.y, pulse * 1.9);
+          const pulse = 7.5 + Math.sin(state.time * 8 + idx * 2) * 1.4;
+          const g = ctx.createRadialGradient(o.x, o.y, 1, o.x, o.y, pulse * 1.8);
           g.addColorStop(0, '#ffffff');
-          g.addColorStop(0.4, '#c084fc');
+          g.addColorStop(0.42, '#c084fc');
           g.addColorStop(1, 'rgba(168,85,247,0)');
           ctx.fillStyle = g;
           ctx.beginPath();
-          ctx.arc(o.x, o.y, pulse * 1.9, 0, Math.PI * 2);
+          ctx.arc(o.x, o.y, pulse * 1.8, 0, Math.PI * 2);
           ctx.fill();
         });
+        return;
       }
+
+      // 通常は自機左右に展開、低速（集中）で自機正面へスッと収束（東方紅魔郷・陰陽玉スタイル）
+      const spreadX = 27 * (1 - fb) + 11 * fb;
+      const offsetY = -4 * (1 - fb) - 24 * fb;
+      [-1, 1].forEach((dir) => {
+        const ox = p.x + dir * spreadX;
+        const oy = p.y + offsetY + Math.sin(state.time * 6 + dir) * 1.4;
+
+        if (ch.id === 'sakura') {
+          drawYinYangOrb(ox, oy, 6.8, state.time * 4.5 * dir);
+        } else if (ch.id === 'hotaru') {
+          ctx.save();
+          ctx.translate(ox, oy);
+          ctx.rotate(state.time * 3.5 * dir);
+          ctx.fillStyle = '#fde047';
+          ctx.strokeStyle = '#92400e';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.rect(-5, -5, 10, 10);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else if (ch.id === 'aoi') {
+          ctx.save();
+          ctx.translate(ox, oy);
+          ctx.rotate(state.time * 3.2 * dir);
+          ctx.strokeStyle = '#e0f2fe';
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
+          ctx.lineWidth = 1.5;
+          for (let k = 0; k < 6; k++) {
+            const a = (k * Math.PI) / 3;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(a) * 6.5, Math.sin(a) * 6.5);
+            ctx.stroke();
+          }
+          ctx.beginPath();
+          ctx.arc(0, 0, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else if (ch.id === 'kaede') {
+          ctx.save();
+          ctx.translate(ox, oy);
+          ctx.rotate(state.time * 9 * dir);
+          ctx.fillStyle = '#fb923c';
+          ctx.strokeStyle = '#7c2d12';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          for (let k = 0; k < 8; k++) {
+            const rad = k % 2 === 0 ? 7 : 2.6;
+            const a = (k * Math.PI) / 4;
+            if (k === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+            else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      });
+    }
+
+    function drawPlayerAndOptions() {
+      const p = state.player;
+      const ch = currentChar();
 
       // ほたる等の自機貫通レーザー描画
       for (const bm of state.playerBeams) {
@@ -3710,18 +4240,21 @@
         ctx.restore();
       }
 
+      // 東方風オプション（陰陽玉・鬼火・結晶など）
+      drawPlayerOptions(p, ch);
+
       // 無敵点滅
       const blinkAlpha = p.invulnTimer > 0 && Math.floor(state.time * 20) % 2 === 0 ? 0.4 : 1;
 
-      // 共通ちびキャラ描画関数で自機を描画！
+      // 共通ちびキャラ描画エンジン（背面・東方見下ろし飛行スプライト）
       drawChibiCharacter(ctx, ch, {
         x: p.x,
         y: p.y,
-        scale: 0.58,
+        scale: 0.66,
         time: state.time,
         tilt: p.tilt,
-        bustUp: false,
-        expression: p.focus ? 'focus' : 'normal',
+        view: 'back',
+        focusBlend: p.focusBlend || 0,
         alpha: blinkAlpha
       });
 
@@ -3755,40 +4288,74 @@
         ctx.restore();
       }
 
-      // 低速（集中）モード時：極小当たり判定(2.5px白芯)＋回転する和紋リングをクッキリ発光！
-      if (p.focus || p.deathbombTimer > 0) {
+      // --- 低速（集中）モード時の東方風・二重回転魔法陣リング ---
+      const ringAlpha = Math.max(p.focusBlend || 0, p.deathbombTimer > 0 ? 1 : 0);
+      if (ringAlpha > 0.03) {
         ctx.save();
         ctx.translate(p.x, p.y);
-        // 回転する和紋リング（グレイズ圏の目安）
-        ctx.rotate(state.time * 2.4);
-        ctx.strokeStyle = p.deathbombTimer > 0 ? '#fb7185' : '#7dd3fc';
-        ctx.lineWidth = 1.6;
-        ctx.globalAlpha = 0.85;
+        ctx.globalAlpha = ringAlpha * 0.88;
+
+        // 外周の回転魔法陣（グレイズ圏 20px〜25px）
+        ctx.save();
+        ctx.rotate(state.time * 1.8);
+        ctx.strokeStyle = p.deathbombTimer > 0 ? '#ff2a4b' : 'rgba(255, 228, 230, 0.88)';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.arc(0, 0, 19, 0, Math.PI * 2);
+        ctx.arc(0, 0, 23, 0, Math.PI * 2);
         ctx.stroke();
         for (let i = 0; i < 8; i++) {
           const a = (i * Math.PI) / 4;
           ctx.beginPath();
-          ctx.arc(Math.cos(a) * 19, Math.sin(a) * 19, 2.2, 0, Math.PI * 2);
+          ctx.moveTo(Math.cos(a) * 19.5, Math.sin(a) * 19.5);
+          ctx.lineTo(Math.cos(a) * 25.5, Math.sin(a) * 25.5);
           ctx.stroke();
         }
         ctx.restore();
 
-        // 胴体中央の極小当たり判定点（白芯＋赤枠）
+        // 内周の逆回転リング
         ctx.save();
-        ctx.shadowColor = '#f43f5e';
-        ctx.shadowBlur = 10;
-        ctx.fillStyle = '#f43f5e';
+        ctx.rotate(-state.time * 2.6);
+        ctx.strokeStyle = p.deathbombTimer > 0 ? '#fde047' : 'rgba(251, 113, 133, 0.85)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 4]);
         ctx.beginPath();
-        ctx.arc(p.x, p.y, PLAYER_HIT_R + 2.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, PLAYER_HIT_R, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
         ctx.restore();
       }
+
+      // --- 東方忠実再現：自機中央の当たり判定用ドット（白芯＋鮮やか赤縁・常時視認） ---
+      ctx.save();
+      const pulse = p.focus || p.deathbombTimer > 0 ? 1 + Math.sin(state.time * 16) * 0.07 : 1;
+      const coreR = (PLAYER_HIT_R + 0.5) * pulse;   // 白芯 (約3.0px)
+      const borderR = (PLAYER_HIT_R + 2.6) * pulse; // 鮮やか赤縁 (約5.1px)
+
+      // どんな背景・衣装の上でもクッキリ浮かび上がる外側ソフトグロー＋極細暗輪郭
+      ctx.globalAlpha = p.focus || p.deathbombTimer > 0 ? 1 : 0.9;
+      ctx.shadowColor = '#ff1738';
+      ctx.shadowBlur = p.focus ? 11 : 6;
+
+      // 極細の暗縁（コントラスト確保）
+      ctx.fillStyle = 'rgba(35, 0, 10, 0.9)';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, borderR + 0.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 鮮やかな真紅リング（妖精大戦争の中央判定マーク忠実再現）
+      ctx.fillStyle = '#ff1738';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, borderR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 中央の純白コア（実当たり判定中心）
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, coreR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     function drawPlayerBullets() {
@@ -4522,6 +5089,7 @@
       p.y = H - 115;
       p.tilt = 0;
       p.focus = false;
+      p.focusBlend = 0;
       p.invulnTimer = 1.4;
       p.deathbombTimer = 0;
       p.shotCooldown = 0;
