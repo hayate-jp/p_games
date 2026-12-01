@@ -178,6 +178,11 @@
       box-shadow: 0 10px 24px rgba(244, 63, 94, 0.38);
     }
 
+    .cta-btn.stg {
+      background: linear-gradient(135deg, #ec4899, #7c3aed);
+      box-shadow: 0 10px 24px rgba(236, 72, 153, 0.4);
+    }
+
     .cta-btn:hover {
       transform: translateY(-2px);
       filter: brightness(1.07);
@@ -316,6 +321,9 @@
         <a href="./hnfd/index.html" onclick="trackGameSelect('hanafuda', 'header')" style="color:#fda4af;" data-i18n="nav_hnfd">
           花札 →
         </a>
+        <a href="./stg/index.html" onclick="trackGameSelect('stg_danmaku', 'header')" style="color:#f9a8d4;" data-i18n="nav_stg">
+          花月夜STG →
+        </a>
         <span id="langToggleHost"></span>
       </nav>
     </header>
@@ -351,6 +359,10 @@
         </a>
         <a href="./hnfd/index.html" onclick="trackGameSelect('hanafuda', 'hero')" class="cta-btn hnfd">
           <span data-i18n="cta_hnfd">🎴 花札（こいこい）</span>
+          <span>▶</span>
+        </a>
+        <a href="./stg/index.html" onclick="trackGameSelect('stg_danmaku', 'hero')" class="cta-btn stg">
+          <span data-i18n="cta_stg">🌸 幻想弾幕・花月夜</span>
           <span>▶</span>
         </a>
       </div>
@@ -440,13 +452,28 @@
         <div class="card-top">
           <div class="card-header-row">
             <span class="card-icon">🎴🌸</span>
-            <span class="genre-pill new" data-i18n="pill_hnfd">NEW! AI戦術カードゲーム</span>
+            <span class="genre-pill" data-i18n="pill_hnfd">AI戦術カードゲーム</span>
           </div>
           <h2 data-i18n="card_hnfd_title">花札（こいこい）</h2>
           <p data-i18n="card_hnfd_desc">和モダンな48枚札で楽しむ本格「こいこい」！リアルタイムAI最善手ハイライト・4つの戦術方針・こいこい/あがり判断解説・リーチ警戒モニターを搭載しています。</p>
         </div>
         <a href="./hnfd/index.html" onclick="trackGameSelect('hanafuda', 'card')" class="card-link" style="color:#fda4af;">
           <span data-i18n="link_hnfd">▶ 花札をプレイする</span>
+        </a>
+      </article>
+
+      <!-- 7. 幻想弾幕・花月夜（和風縦型弾幕STG） -->
+      <article class="card">
+        <div class="card-top">
+          <div class="card-header-row">
+            <span class="card-icon">🌸🌕</span>
+            <span class="genre-pill new" data-i18n="pill_stg">NEW! 和風弾幕STG</span>
+          </div>
+          <h2 data-i18n="card_stg_title">幻想弾幕・花月夜</h2>
+          <p data-i18n="card_stg_desc">5人の和風ちびキャラから選んで挑むエンドレス・ボスラッシュ型縦型弾幕STG！低速集中・グレイズ・喰らいボム・Wave間の3択霊力強化に対応。</p>
+        </div>
+        <a href="./stg/index.html" onclick="trackGameSelect('stg_danmaku', 'card')" class="card-link" style="color:#f9a8d4;">
+          <span data-i18n="link_stg">▶ 幻想弾幕・花月夜をプレイする</span>
         </a>
       </article>
     </section>
@@ -463,8 +490,8 @@
     (() => {
       const DICT = {
         ja: {
-          _pageTitle: 'ブラウザゲームコレクション（オセロ・チェス・ゴムdeびょーん・チャリ走・テトリス・花札） | 公式サイト',
-          _metaDesc: 'AI最善手サポート付きオセロ・チェス・花札（こいこい）、爽快アクション『ゴムdeびょーん』『チャリ走』、落ちものパズル『テトリス』をPC・スマホで無料プレイできるブラウザゲーム集。',
+          _pageTitle: 'ブラウザゲームコレクション（オセロ・チェス・ゴムdeびょーん・チャリ走・テトリス・花札・弾幕STG） | 公式サイト',
+          _metaDesc: 'AI最善手サポート付きオセロ・チェス・花札（こいこい）、和風弾幕STG『幻想弾幕・花月夜』、アクション『ゴムdeびょーん』『チャリ走』、パズル『テトリス』をPC・スマホで無料プレイ。',
           logo_title: '🎮 ブラウザゲームコレクション',
           logo_badge: '無料・インストール不要',
           nav_reversi: 'オセロ →',
@@ -473,15 +500,17 @@
           nav_crs: 'チャリ走 →',
           nav_ttls: 'テトリス →',
           nav_hnfd: '花札 →',
-          hero_tag: 'ボードゲーム × カード × アクション × パズル 公開中',
+          nav_stg: '花月夜STG →',
+          hero_tag: 'ボードゲーム × カード × アクション × パズル × 弾幕STG 公開中',
           hero_h1: '思考と反射で楽しむ、<br />PC・スマホ対応ブラウザゲーム集',
-          hero_desc: '最善手と戦術理由をリアルタイム解説する「オセロ」「チェス」「花札（こいこい）」から、直感操作のアクション「ゴムdeびょーん」「チャリ走」、スワイプ対応の本格パズル「テトリス」まで、ブラウザからすぐ無料で遊べます。',
+          hero_desc: '最善手と戦術理由をリアルタイム解説する「オセロ」「チェス」「花札（こいこい）」から、和風縦型弾幕「幻想弾幕・花月夜」、アクション「ゴムdeびょーん」「チャリ走」、本格パズル「テトリス」まで、ブラウザからすぐ無料で遊べます。',
           cta_reversi: '⚫⚪ オセロをプレイ',
           cta_chess: '♔ チェスをプレイ',
           cta_gdb: '🟢 ゴムdeびょーん',
           cta_crs: '🚲 チャリ走',
           cta_ttls: '🧱 テトリス',
           cta_hnfd: '🎴 花札（こいこい）',
+          cta_stg: '🌸 幻想弾幕・花月夜',
           sub_note: '登録不要・無料・PC / スマートフォン完全対応',
           section_title: '🕹️ 公開中のゲーム一覧',
           pill_reversi: 'AI戦略ボードゲーム',
@@ -504,15 +533,19 @@
           card_ttls_title: 'テトリス（TETRIS NEO）',
           card_ttls_desc: 'SRS回転・ゴースト・ホールド・T-Spin＆コンボ対応の本格テトリス！PCキーボードはもちろん、スマホ盤面の直接スワイプ・フリック操作にも対応しています。',
           link_ttls: '▶ テトリスをプレイする',
-          pill_hnfd: 'NEW! AI戦術カードゲーム',
+          pill_hnfd: 'AI戦術カードゲーム',
           card_hnfd_title: '花札（こいこい）',
           card_hnfd_desc: '昔ながらの48枚札で楽しむ本格「こいこい」！リアルタイムAI最善手ハイライト・4つの戦術方針・こいこい/あがり判断解説・リーチ警戒モニターを搭載しています。',
           link_hnfd: '▶ 花札をプレイする',
+          pill_stg: 'NEW! 和風弾幕STG',
+          card_stg_title: '幻想弾幕・花月夜',
+          card_stg_desc: '5人の和風ちびキャラから選んで挑むエンドレス・ボスラッシュ型縦型弾幕STG！低速集中・グレイズ・喰らいボム・Wave間の3択霊力強化に対応。',
+          link_stg: '▶ 幻想弾幕・花月夜をプレイする',
           footer_ga: '当サイトではアクセス状況の把握とサービス改善のため Google Analytics を利用しています（個人を特定する情報は収集しません）。'
         },
         en: {
-          _pageTitle: 'Browser Game Collection (Othello, Chess, Gomu de Byon, Chari-So, Tetris, Hanafuda)',
-          _metaDesc: 'Play free browser games on PC & mobile: AI-assisted Othello, Chess, and Japanese Hanafuda (Koi-Koi), Elastic Bounce, Bike Runner, and Tetris NEO.',
+          _pageTitle: 'Browser Game Collection (Othello, Chess, Danmaku STG, Hanafuda, Tetris & More)',
+          _metaDesc: 'Play free browser games on PC & mobile: Japanese Bullet Hell STG Kagetsuya Danmaku, AI-assisted Othello, Chess, Hanafuda (Koi-Koi), Elastic Bounce, Bike Runner, and Tetris NEO.',
           logo_title: '🎮 Browser Game Collection',
           logo_badge: 'Free • Instant Play',
           nav_reversi: 'Othello →',
@@ -521,15 +554,17 @@
           nav_crs: 'Chari-So →',
           nav_ttls: 'Tetris →',
           nav_hnfd: 'Hanafuda →',
-          hero_tag: 'Board × Card × Action × Puzzle Games',
+          nav_stg: 'Danmaku STG →',
+          hero_tag: 'Board × Card × Action × Puzzle × Bullet Hell STG',
           hero_h1: 'Strategy & Reflex Browser Games<br />for PC and Mobile',
-          hero_desc: 'Enjoy AI-guided Othello, Chess, and traditional Japanese Hanafuda (Koi-Koi) with real-time tactical advice, plus intuitive action games and swipe-ready Tetris NEO — free in your browser.',
+          hero_desc: 'Enjoy AI-guided Othello, Chess, and Japanese Hanafuda (Koi-Koi), Touhou-style vertical bullet hell Kagetsuya Danmaku, intuitive action games, and swipe-ready Tetris NEO — free in your browser.',
           cta_reversi: '⚫⚪ Play Othello',
           cta_chess: '♔ Play Chess',
           cta_gdb: '🟢 Elastic Bounce',
           cta_crs: '🚲 Chari-So DX',
           cta_ttls: '🧱 Tetris NEO',
           cta_hnfd: '🎴 Hanafuda (Koi-Koi)',
+          cta_stg: '🌸 Kagetsuya Danmaku',
           sub_note: 'No sign-up required • Free • Optimized for PC & Mobile',
           section_title: '🕹️ Featured Games',
           pill_reversi: 'AI Strategy Board',
@@ -552,10 +587,14 @@
           card_ttls_title: 'Tetris (TETRIS NEO)',
           card_ttls_desc: 'Authentic SRS rotation, Ghost, Hold, T-Spin & Combo scoring with keyboard controls and direct board swipe/flick gestures.',
           link_ttls: '▶ Play Tetris NEO',
-          pill_hnfd: 'NEW! AI Card Game',
+          pill_hnfd: 'AI Card Game',
           card_hnfd_title: 'Hanafuda (Koi-Koi)',
           card_hnfd_desc: 'Traditional 48-card Japanese Hanafuda Koi-Koi with realistic card animations, real-time AI move & Koi-Koi decision support, and Yaku radar.',
           link_hnfd: '▶ Play Hanafuda',
+          pill_stg: 'NEW! Bullet Hell STG',
+          card_stg_title: 'Kagetsuya Danmaku',
+          card_stg_desc: 'Endless Touhou-style Japanese boss rush with 5 chibi heroines! Features Focus shots, Graze-to-Bomb loop, Deathbomb saves, and 3-choice roguelite upgrades.',
+          link_stg: '▶ Play Kagetsuya Danmaku',
           footer_ga: 'This site uses Google Analytics to understand traffic and improve the experience (no personally identifiable information is collected).'
         }
       };
