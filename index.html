@@ -183,6 +183,11 @@
       box-shadow: 0 10px 24px rgba(236, 72, 153, 0.4);
     }
 
+    .cta-btn.nbk {
+      background: linear-gradient(135deg, #06b6d4, #6366f1);
+      box-shadow: 0 10px 24px rgba(6, 182, 212, 0.42);
+    }
+
     .cta-btn:hover {
       transform: translateY(-2px);
       filter: brightness(1.07);
@@ -324,6 +329,9 @@
         <a href="./stg/index.html" onclick="trackGameSelect('stg_danmaku', 'header')" style="color:#f9a8d4;" data-i18n="nav_stg">
           花月夜STG →
         </a>
+        <a href="./nbk/index.html" onclick="trackGameSelect('neon_chaos_breaker', 'header')" style="color:#67e8f9;" data-i18n="nav_nbk">
+          ネオン崩し →
+        </a>
         <span id="langToggleHost"></span>
       </nav>
     </header>
@@ -363,6 +371,10 @@
         </a>
         <a href="./stg/index.html" onclick="trackGameSelect('stg_danmaku', 'hero')" class="cta-btn stg">
           <span data-i18n="cta_stg">🌸 幻想弾幕・花月夜</span>
+          <span>▶</span>
+        </a>
+        <a href="./nbk/index.html" onclick="trackGameSelect('neon_chaos_breaker', 'hero')" class="cta-btn nbk">
+          <span data-i18n="cta_nbk">⚡ ネオン・カオス崩し</span>
           <span>▶</span>
         </a>
       </div>
@@ -467,13 +479,28 @@
         <div class="card-top">
           <div class="card-header-row">
             <span class="card-icon">🌸🌕</span>
-            <span class="genre-pill new" data-i18n="pill_stg">NEW! 和風弾幕STG</span>
+            <span class="genre-pill" data-i18n="pill_stg">和風弾幕STG</span>
           </div>
           <h2 data-i18n="card_stg_title">幻想弾幕・花月夜</h2>
           <p data-i18n="card_stg_desc">5人の和風ちびキャラから選んで挑むエンドレス・ボスラッシュ型縦型弾幕STG！低速集中・グレイズ・喰らいボム・Wave間の3択霊力強化に対応。</p>
         </div>
         <a href="./stg/index.html" onclick="trackGameSelect('stg_danmaku', 'card')" class="card-link" style="color:#f9a8d4;">
           <span data-i18n="link_stg">▶ 幻想弾幕・花月夜をプレイする</span>
+        </a>
+      </article>
+
+      <!-- 8. NEON CHAOS BREAKER（王道パドル型インフレ・ブロック崩し） -->
+      <article class="card">
+        <div class="card-top">
+          <div class="card-header-row">
+            <span class="card-icon">⚡💥</span>
+            <span class="genre-pill new" data-i18n="pill_nbk">NEW! インフレ崩し</span>
+          </div>
+          <h2 data-i18n="card_nbk_title">NEON CHAOS BREAKER</h2>
+          <p data-i18n="card_nbk_desc">王道パドル操作×クリア毎の自動OVERDRIVE強化×賢いAUTO追尾AI！120球マルチボール・貫通ブレイズ・ツインレーザー・残り3個ホーミング搭載。</p>
+        </div>
+        <a href="./nbk/index.html" onclick="trackGameSelect('neon_chaos_breaker', 'card')" class="card-link" style="color:#67e8f9;">
+          <span data-i18n="link_nbk">▶ ネオン・カオス崩しをプレイする</span>
         </a>
       </article>
     </section>
@@ -501,9 +528,10 @@
           nav_ttls: 'テトリス →',
           nav_hnfd: '花札 →',
           nav_stg: '花月夜STG →',
-          hero_tag: 'ボードゲーム × カード × アクション × パズル × 弾幕STG 公開中',
+          nav_nbk: 'ネオン崩し →',
+          hero_tag: 'ボードゲーム × カード × アクション × パズル × STG × ブロック崩し',
           hero_h1: '思考と反射で楽しむ、<br />PC・スマホ対応ブラウザゲーム集',
-          hero_desc: '最善手と戦術理由をリアルタイム解説する「オセロ」「チェス」「花札（こいこい）」から、和風縦型弾幕「幻想弾幕・花月夜」、アクション「ゴムdeびょーん」「チャリ走」、本格パズル「テトリス」まで、ブラウザからすぐ無料で遊べます。',
+          hero_desc: '最善手と戦術理由をリアルタイム解説する「オセロ」「チェス」「花札（こいこい）」から、和風弾幕「幻想弾幕・花月夜」、自動強化＆AUTO追尾搭載「NEON CHAOS BREAKER」、アクション＆パズルまで無料で遊べます。',
           cta_reversi: '⚫⚪ オセロをプレイ',
           cta_chess: '♔ チェスをプレイ',
           cta_gdb: '🟢 ゴムdeびょーん',
@@ -511,6 +539,7 @@
           cta_ttls: '🧱 テトリス',
           cta_hnfd: '🎴 花札（こいこい）',
           cta_stg: '🌸 幻想弾幕・花月夜',
+          cta_nbk: '⚡ ネオン・カオス崩し',
           sub_note: '登録不要・無料・PC / スマートフォン完全対応',
           section_title: '🕹️ 公開中のゲーム一覧',
           pill_reversi: 'AI戦略ボードゲーム',
@@ -537,15 +566,19 @@
           card_hnfd_title: '花札（こいこい）',
           card_hnfd_desc: '昔ながらの48枚札で楽しむ本格「こいこい」！リアルタイムAI最善手ハイライト・4つの戦術方針・こいこい/あがり判断解説・リーチ警戒モニターを搭載しています。',
           link_hnfd: '▶ 花札をプレイする',
-          pill_stg: 'NEW! 和風弾幕STG',
+          pill_stg: '和風弾幕STG',
           card_stg_title: '幻想弾幕・花月夜',
           card_stg_desc: '5人の和風ちびキャラから選んで挑むエンドレス・ボスラッシュ型縦型弾幕STG！低速集中・グレイズ・喰らいボム・Wave間の3択霊力強化に対応。',
           link_stg: '▶ 幻想弾幕・花月夜をプレイする',
+          pill_nbk: 'NEW! インフレ崩し',
+          card_nbk_title: 'NEON CHAOS BREAKER',
+          card_nbk_desc: '王道パドル操作×クリア毎の自動OVERDRIVE強化×賢いAUTO追尾AI！120球マルチボール・貫通ブレイズ・ツインレーザー・残り3個ホーミング搭載。',
+          link_nbk: '▶ ネオン・カオス崩しをプレイする',
           footer_ga: '当サイトではアクセス状況の把握とサービス改善のため Google Analytics を利用しています（個人を特定する情報は収集しません）。'
         },
         en: {
-          _pageTitle: 'Browser Game Collection (Othello, Chess, Danmaku STG, Hanafuda, Tetris & More)',
-          _metaDesc: 'Play free browser games on PC & mobile: Japanese Bullet Hell STG Kagetsuya Danmaku, AI-assisted Othello, Chess, Hanafuda (Koi-Koi), Elastic Bounce, Bike Runner, and Tetris NEO.',
+          _pageTitle: 'Browser Game Collection (Othello, Chess, Danmaku STG, Neon Breaker & More)',
+          _metaDesc: 'Play free browser games on PC & mobile: Neon Chaos Breaker, Kagetsuya Danmaku STG, AI-assisted Othello, Chess, Hanafuda (Koi-Koi), Elastic Bounce, Bike Runner, and Tetris NEO.',
           logo_title: '🎮 Browser Game Collection',
           logo_badge: 'Free • Instant Play',
           nav_reversi: 'Othello →',
@@ -555,9 +588,10 @@
           nav_ttls: 'Tetris →',
           nav_hnfd: 'Hanafuda →',
           nav_stg: 'Danmaku STG →',
-          hero_tag: 'Board × Card × Action × Puzzle × Bullet Hell STG',
+          nav_nbk: 'Neon Breaker →',
+          hero_tag: 'Board × Card × Action × Puzzle × STG × Brick Breaker',
           hero_h1: 'Strategy & Reflex Browser Games<br />for PC and Mobile',
-          hero_desc: 'Enjoy AI-guided Othello, Chess, and Japanese Hanafuda (Koi-Koi), Touhou-style vertical bullet hell Kagetsuya Danmaku, intuitive action games, and swipe-ready Tetris NEO — free in your browser.',
+          hero_desc: 'Enjoy AI-guided Othello, Chess, and Hanafuda (Koi-Koi), Touhou-style bullet hell Kagetsuya Danmaku, Overdrive paddle brick breaker Neon Chaos Breaker with AUTO AI, action games, and Tetris NEO — free in your browser.',
           cta_reversi: '⚫⚪ Play Othello',
           cta_chess: '♔ Play Chess',
           cta_gdb: '🟢 Elastic Bounce',
@@ -565,6 +599,7 @@
           cta_ttls: '🧱 Tetris NEO',
           cta_hnfd: '🎴 Hanafuda (Koi-Koi)',
           cta_stg: '🌸 Kagetsuya Danmaku',
+          cta_nbk: '⚡ Neon Chaos Breaker',
           sub_note: 'No sign-up required • Free • Optimized for PC & Mobile',
           section_title: '🕹️ Featured Games',
           pill_reversi: 'AI Strategy Board',
@@ -591,10 +626,14 @@
           card_hnfd_title: 'Hanafuda (Koi-Koi)',
           card_hnfd_desc: 'Traditional 48-card Japanese Hanafuda Koi-Koi with realistic card animations, real-time AI move & Koi-Koi decision support, and Yaku radar.',
           link_hnfd: '▶ Play Hanafuda',
-          pill_stg: 'NEW! Bullet Hell STG',
+          pill_stg: 'Bullet Hell STG',
           card_stg_title: 'Kagetsuya Danmaku',
           card_stg_desc: 'Endless Touhou-style Japanese boss rush with 5 chibi heroines! Features Focus shots, Graze-to-Bomb loop, Deathbomb saves, and 3-choice roguelite upgrades.',
           link_stg: '▶ Play Kagetsuya Danmaku',
+          pill_nbk: 'NEW! Overdrive Breaker',
+          card_nbk_title: 'NEON CHAOS BREAKER',
+          card_nbk_desc: 'Classic paddle arcade × Auto OVERDRIVE upgrades × Smart AUTO-track AI! Unleash 120 balls, blaze pierce fireballs, twin paddle lasers & finish homing.',
+          link_nbk: '▶ Play Neon Chaos Breaker',
           footer_ga: 'This site uses Google Analytics to understand traffic and improve the experience (no personally identifiable information is collected).'
         }
       };
