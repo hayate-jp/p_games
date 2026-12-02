@@ -1034,6 +1034,11 @@
       autoUsedThisRun: false,
       autoBounceParity: 1,
       autoLaunchDelay: 0,
+      lastAutoTarget: null,    // 前回AUTOで打ち返した着弾座標 { x, y }
+      lastAutoAngle: null,     // 前回AUTOの打ち返し角度
+      lastAutoRel: null,       // 前回AUTOのパドル相対位置
+      recentAutoTargets: [],   // 直近数回の打ち返し座標履歴（多重ループも防止）
+      autoPlan: null,          // 現在の最優先落下球に対する狙いプラン
       laserCooldown: 0,
       overdriveBanner: null,
       paddle: {
@@ -1124,6 +1129,11 @@
           obj.y = WALL_T + (obj.y - WALL_T) * sy;
           obj.w *= sx;
           obj.h *= sy;
+          if (obj.shape === 'circle') {
+            obj.cx = obj.x + obj.w * 0.5;
+            obj.cy = obj.y + obj.h * 0.5;
+            obj.r = Math.min(obj.w, obj.h) * 0.44;
+          }
         };
         state.bricks.forEach(scaleRectObj);
         state.obstacles.forEach(scaleRectObj);
@@ -1237,8 +1247,10 @@
     }
 
     // =========================================================================
-    // 6. 5段階難易度の「消せない障害物」生成（Lv.1=0% ～ Lv.5=画面の半分50%）
-    //    すべての破壊可能ブロックへ確実にボールが到達できる通路幅(>=46px)を保証
+    // 6. 5段階難易度のランダム形状「消せない障害物」プロシージャル生成
+    //    ・L字 / T字 / Z字 / 十字 / U字アーチ / 階段 / 円形ピンボールバンパー / 八角柱
+    //    ・BFS連結チェックにより「密閉空間ゼロ・全ブロック到達可能」を数学的に保証
+    //    ・Lv.1=0% ～ Lv.5=画面の半分(50%)を毎ステージ異なるランダム形状で構築
     // =========================================================================
     function rectsOverlap(a, b, pad = 0) {
       return !(
@@ -1249,57 +1261,261 @@
       );
     }
 
+    const POLY_SHAPES = [
+      [[0, 0], [0, 1], [0, 2], [1, 2]],         // L字
+      [[0, 0], [1, 0], [2, 0], [1, 1]],         // T字
+      [[0, 0], [1, 0], [1, 1], [2, 1]],         // Z字
+      [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]], // 十字(+)
+      [[0, 0], [0, 1], [1, 1], [2, 1], [2, 0]], // U字アーチ
+      [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2]], // 斜め階段
+      [[0, 0], [1, 0], [0, 1], [1, 1]],         // 2×2要塞塊
+      [[0, 0], [1, 0], [2, 0]],                 // 3連バー
+      [[0, 0], [1, 0]],                         // 2連ドミノ
+      [[0, 0]]                                  // 単独島（円形バンパー／八角柱）
+    ];
+
+    function transformPoly(coords, rotCount, flipX) {
+      let pts = coords.map(([x, y]) => [flipX ? -x : x, y]);
+      for (let r = 0; r < rotCount; r++) {
+        pts = pts.map(([x, y]) => [-y, x]);
+      }
+      let minX = Infinity;
+      let minY = Infinity;
+      for (const [x, y] of pts) {
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+      }
+      return pts.map(([x, y]) => [x - minX, y - minY]);
+    }
+
     function buildObstaclesForDifficulty(diffIdx, stageNum) {
       const obs = [];
       const arenaT = WALL_T;
-      const arenaB = PADDLE_Y - 34; // パドル直上の安全発射レーンを確保
+      const arenaB = PADDLE_Y - 36;
       const arenaH = Math.max(200, arenaB - arenaT);
       const arenaArea = PLAY_W * arenaH;
 
-      const addObs = (rx, ry, rw, rh) => {
-        obs.push({
-          id: nextId++,
-          x: WALL_L + rx * PLAY_W,
-          y: arenaT + ry * arenaH,
-          w: rw * PLAY_W,
-          h: rh * arenaH,
-          hitFlash: 0
-        });
-      };
-
-      const vShift = ((stageNum - 1) % 3 - 1) * 0.025; // ステージ毎にわずかに構造を変化
-
       if (diffIdx === 0) {
-        // Lv.1 EASY: 障害物 0%（障害物なし）
-      } else if (diffIdx === 1) {
-        // Lv.2 NORMAL: 約 12%（左右のスタイリッシュな鋼鉄バンパー2基）
-        addObs(0.11, 0.44 + vShift, 0.16, 0.38); // 6.08%
-        addObs(0.73, 0.44 - vShift, 0.16, 0.38); // 6.08% -> 計 12.16%
-      } else if (diffIdx === 2) {
-        // Lv.3 HARD: 約 25%（左右要塞柱＋中央横バッフル＋上隅デフレクター）
-        addObs(0.00, 0.32, 0.16, 0.50);          // 8.00%
-        addObs(0.84, 0.32, 0.16, 0.50);          // 8.00%
-        addObs(0.32, 0.56 + vShift, 0.36, 0.15); // 5.40%
-        addObs(0.00, 0.00, 0.15, 0.12);          // 1.80%
-        addObs(0.85, 0.00, 0.15, 0.12);          // 1.80% -> 計 25.00%
-      } else if (diffIdx === 3) {
-        // Lv.4 EXPERT: 約 38%（左右の厚いサイバー翼＋互い違いの内部モノリス2基）
-        addObs(0.00, 0.14, 0.19, 0.72);          // 13.68%
-        addObs(0.81, 0.14, 0.19, 0.72);          // 13.68%
-        addObs(0.35, 0.28 + vShift, 0.30, 0.18); // 5.40%
-        addObs(0.36, 0.64 - vShift, 0.28, 0.18); // 5.04% -> 計 37.80%
-      } else {
-        // Lv.5 CHAOS (最大難易度): 画面の半分（約 50%）が消せない障害物！
-        // 左右に広大な鋼鉄要塞翼（各22%×84%=18.48%×2=36.96%）＋
-        // 中央の56%キャニオン内に2基の重厚バッフル（各左右に14%〜15%＝48px以上の広々反射回廊を確保！）
-        addObs(0.00, 0.08, 0.22, 0.84);          // 18.48%
-        addObs(0.78, 0.08, 0.22, 0.84);          // 18.48%
-        addObs(0.36, 0.25 + vShift, 0.28, 0.24); // 6.72%
-        addObs(0.37, 0.63 - vShift, 0.26, 0.24); // 6.24% -> 計 49.92% ≒ 50%！
+        state.obstaclePct = 0;
+        return obs;
       }
 
+      const targetPct = DIFFICULTIES[diffIdx].targetPct;
+      // 各セルが >=44px 以上になる解像度（1マス幅の通路でもボールが確実に通過可能）
+      const gCols = Math.max(8, Math.min(16, Math.floor(PLAY_W / 54)));
+      const gRows = Math.max(8, Math.min(10, Math.floor(arenaH / 54)));
+      const cellW = PLAY_W / gCols;
+      const cellH = arenaH / gRows;
+      const totalCells = gCols * gRows;
+      const targetCells = Math.max(1, Math.round(totalCells * (targetPct / 100)));
+
+      const grid = Array.from({ length: gRows }, () => Array(gCols).fill(0));
+      let filledCount = 0;
+
+      // 最下段（パドル側入口）から全空きマスが4方向連結かを高速BFS検証
+      const isValidConnected = () => {
+        const minBottomOpen = Math.max(3, Math.ceil(gCols * 0.45));
+        const queue = [];
+        const visited = Array.from({ length: gRows }, () => Array(gCols).fill(false));
+        let bottomOpen = 0;
+        for (let c = 0; c < gCols; c++) {
+          if (grid[gRows - 1][c] === 0) {
+            bottomOpen++;
+            visited[gRows - 1][c] = true;
+            queue.push([gRows - 1, c]);
+          }
+        }
+        if (bottomOpen < minBottomOpen) return false;
+
+        let totalEmpty = 0;
+        for (let r = 0; r < gRows; r++) {
+          for (let c = 0; c < gCols; c++) {
+            if (grid[r][c] === 0) totalEmpty++;
+          }
+        }
+
+        let head = 0;
+        let seen = queue.length;
+        const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        while (head < queue.length) {
+          const [cr, cc] = queue[head++];
+          for (let d = 0; d < 4; d++) {
+            const nr = cr + dirs[d][0];
+            const nc = cc + dirs[d][1];
+            if (nr >= 0 && nr < gRows && nc >= 0 && nc < gCols && !visited[nr][nc] && grid[nr][nc] === 0) {
+              visited[nr][nc] = true;
+              seen++;
+              queue.push([nr, nc]);
+            }
+          }
+        }
+        return seen === totalEmpty;
+      };
+
+      const tryStampCells = (cellList, markVal = 1) => {
+        const toAdd = [];
+        const seenKey = {};
+        for (const [r, c] of cellList) {
+          if (r < 0 || r >= gRows || c < 0 || c >= gCols) return false;
+          if (grid[r][c] !== 0) return false;
+          const key = r * 100 + c;
+          if (seenKey[key]) continue;
+          seenKey[key] = true;
+          toAdd.push([r, c]);
+        }
+        if (toAdd.length === 0) return false;
+        if (filledCount + toAdd.length > targetCells) return false;
+
+        for (const [r, c] of toAdd) grid[r][c] = markVal;
+        if (isValidConnected()) {
+          filledCount += toAdd.length;
+          return true;
+        }
+        for (const [r, c] of toAdd) grid[r][c] = 0;
+        return false;
+      };
+
+      // ステージごとにランダムな設計スタイルを抽選（非対称カオス / 左右対称要塞 / ピンボール混在）
+      const mirrorMode = Math.random() < 0.35;
+      const bumperGoal = diffIdx <= 3
+        ? Math.min(Math.floor(targetCells * 0.3), 2 + Math.floor(Math.random() * 4))
+        : Math.min(4, 1 + Math.floor(Math.random() * 3));
+
+      // フェーズ0：独立した円形ピンボールバンパー（mark=2）をランダムに点在配置
+      let bumpersPlaced = 0;
+      for (let t = 0; t < 60 && bumpersPlaced < bumperGoal && filledCount < targetCells; t++) {
+        const br = 1 + Math.floor(Math.random() * Math.max(1, gRows - 2));
+        const bc = Math.floor(Math.random() * gCols);
+        // 他のバンパーと隣接しすぎない位置に配置
+        const nearBumper =
+          (br > 0 && grid[br - 1][bc] === 2) ||
+          (br < gRows - 1 && grid[br + 1][bc] === 2) ||
+          (bc > 0 && grid[br][bc - 1] === 2) ||
+          (bc < gCols - 1 && grid[br][bc + 1] === 2);
+        if (nearBumper) continue;
+        if (tryStampCells([[br, bc]], 2)) {
+          bumpersPlaced++;
+        }
+      }
+
+      // フェーズ1：ランダムなポリオミノ形状（L / T / Z / 十字 / U字 / 階段 / 塊）をスタンプ！
+      let attempts = 0;
+      const maxAttempts = 420;
+      while (filledCount < targetCells && attempts < maxAttempts) {
+        attempts++;
+        const rem = targetCells - filledCount;
+        const fitIndices = [];
+        for (let si = 0; si < POLY_SHAPES.length; si++) {
+          const needed = POLY_SHAPES[si].length * (mirrorMode ? 2 : 1);
+          if (needed <= rem || (!mirrorMode && POLY_SHAPES[si].length <= rem)) {
+            fitIndices.push(si);
+          }
+        }
+        const shapeIdx = fitIndices.length > 0
+          ? fitIndices[Math.floor(Math.random() * fitIndices.length)]
+          : POLY_SHAPES.length - 1;
+
+        const poly = transformPoly(
+          POLY_SHAPES[shapeIdx],
+          Math.floor(Math.random() * 4),
+          Math.random() < 0.5
+        );
+        const baseR = Math.floor(Math.random() * gRows);
+        const baseC = Math.floor(Math.random() * gCols);
+
+        const cells = poly.map(([dx, dy]) => [baseR + dy, baseC + dx]);
+        if (mirrorMode) {
+          const mirrored = cells.concat(cells.map(([r, c]) => [r, gCols - 1 - c]));
+          if (!tryStampCells(mirrored, 1)) {
+            tryStampCells(cells, 1);
+          }
+        } else {
+          tryStampCells(cells, 1);
+        }
+      }
+
+      // フェーズ2：目標割合にわずかに届かない場合、既存障害物の隣接セル優先で自然に肉付けし厳密達成
+      if (filledCount < targetCells) {
+        const allCoords = [];
+        for (let r = 0; r < gRows; r++) {
+          for (let c = 0; c < gCols; c++) {
+            if (grid[r][c] === 0) allCoords.push([r, c]);
+          }
+        }
+        for (let i = allCoords.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = allCoords[i]; allCoords[i] = allCoords[j]; allCoords[j] = tmp;
+        }
+        if (diffIdx >= 4) {
+          allCoords.sort((a, b) => {
+            const adj = ([r, c]) =>
+              (r > 0 && grid[r - 1][c] === 1 ? 1 : 0) +
+              (r < gRows - 1 && grid[r + 1][c] === 1 ? 1 : 0) +
+              (c > 0 && grid[r][c - 1] === 1 ? 1 : 0) +
+              (c < gCols - 1 && grid[r][c + 1] === 1 ? 1 : 0);
+            return adj(b) - adj(a);
+          });
+        }
+        for (const [r, c] of allCoords) {
+          if (filledCount >= targetCells) break;
+          tryStampCells([[r, c]], 1);
+        }
+      }
+
+      // フェーズ3：グリッドから障害物オブジェクトを構築（mark=2は円形バンパー、mark=1は溶接ポリオミノ/八角柱）
       let obsArea = 0;
-      for (const o of obs) obsArea += o.w * o.h;
+      for (let r = 0; r < gRows; r++) {
+        for (let c = 0; c < gCols; c++) {
+          const val = grid[r][c];
+          if (val === 0) continue;
+
+          const x = WALL_L + c * cellW;
+          const y = arenaT + r * cellH;
+          const w = cellW;
+          const h = cellH;
+
+          if (val === 2) {
+            const rad = Math.min(w, h) * 0.45;
+            obs.push({
+              id: nextId++,
+              shape: 'circle',
+              x, y, w, h,
+              cx: x + w * 0.5,
+              cy: y + h * 0.5,
+              r: rad,
+              hitFlash: 0
+            });
+            obsArea += Math.PI * rad * rad;
+            continue;
+          }
+
+          const nTop = r > 0 && grid[r - 1][c] === 1;
+          const nBot = r < gRows - 1 && grid[r + 1][c] === 1;
+          const nLeft = c > 0 && grid[r][c - 1] === 1;
+          const nRight = c < gCols - 1 && grid[r][c + 1] === 1;
+          const isolated = !nTop && !nBot && !nLeft && !nRight;
+
+          if (isolated) {
+            obs.push({
+              id: nextId++,
+              shape: 'octagon',
+              x: x + 1, y: y + 1, w: w - 2, h: h - 2,
+              hitFlash: 0
+            });
+            obsArea += (w - 2) * (h - 2) * 0.92;
+          } else {
+            obs.push({
+              id: nextId++,
+              shape: 'welded',
+              x, y, w, h,
+              neighbors: { top: nTop, right: nRight, bottom: nBot, left: nLeft },
+              hitFlash: 0
+            });
+            obsArea += w * h;
+          }
+        }
+      }
+
       state.obstaclePct = arenaArea > 0 ? Math.round((obsArea / arenaArea) * 100) : 0;
       return obs;
     }
@@ -1334,6 +1550,11 @@
       state.lasers = [];
       state.gates = [];
       state.combo = 0;
+      state.lastAutoTarget = null;
+      state.lastAutoAngle = null;
+      state.lastAutoRel = null;
+      state.recentAutoTargets = [];
+      state.autoPlan = null;
 
       // 画面幅に応じたフレキシブル列数＆行数
       const cols = Math.max(7, Math.min(22, Math.floor(PLAY_W / 54)));
@@ -1341,9 +1562,9 @@
       const cellW = PLAY_W / cols;
       const cellH = Math.max(20, Math.min(28, Math.floor((arenaH * 0.56) / 8)));
       const pad = 2.5;
-      // 難易度が高い時は障害物回廊の間まで広めに配置して爽快な破壊対象をしっかり確保
-      const maxRowCoverage = state.difficultyIdx >= 3 ? 0.78 : 0.52;
-      const rows = Math.max(6, Math.min(12, Math.floor((arenaH * maxRowCoverage) / cellH)));
+      // 難易度が高い時は障害物回廊の奥〜中段まで広めに配置して爽快な破壊対象をしっかり確保
+      const maxRowCoverage = state.difficultyIdx >= 3 ? 0.88 : 0.58;
+      const rows = Math.max(6, Math.min(14, Math.floor((arenaH * maxRowCoverage) / cellH)));
       const startY = WALL_T + (state.difficultyIdx >= 4 ? 10 : 34);
       const pattern = (stageNum - 1) % 5;
 
@@ -1684,7 +1905,7 @@
     }
 
     // =========================================================================
-    // 10. 賢い AUTO追尾 AI ロジック（画面幅＆障害物対応）
+    // 10. 賢い AUTO追尾 AI ロジック（前回と同一座標への打ち返し禁止・無限ループ完全防止）
     // =========================================================================
     function predictLandingX(ball) {
       if (ball.vy <= 1) return ball.x;
@@ -1703,6 +1924,177 @@
       return minX + rel;
     }
 
+    // 打ち返し角度から最初に衝突する座標（ブロック・障害物・壁）を高速レイキャスト
+    function traceAutoReturnTarget(ox, oy, angle) {
+      const dx = Math.cos(angle);
+      const dy = Math.sin(angle);
+      let bestT = Infinity;
+      let hitType = 'wall';
+      const r = BALL_R;
+
+      if (dx < -1e-6) {
+        const t = (WALL_L + r - ox) / dx;
+        if (t > 1 && t < bestT) { bestT = t; hitType = 'wall'; }
+      } else if (dx > 1e-6) {
+        const t = (WALL_R - r - ox) / dx;
+        if (t > 1 && t < bestT) { bestT = t; hitType = 'wall'; }
+      }
+      if (dy < -1e-6) {
+        const t = (WALL_T + r - oy) / dy;
+        if (t > 1 && t < bestT) { bestT = t; hitType = 'wall'; }
+      }
+
+      const testRects = (list, type) => {
+        for (let i = 0; i < list.length; i++) {
+          const rect = list[i];
+          if (rect.shape === 'circle') {
+            const cr = rect.r + r;
+            const fx = ox - rect.cx;
+            const fy = oy - rect.cy;
+            const b = 2 * (fx * dx + fy * dy);
+            const c = fx * fx + fy * fy - cr * cr;
+            const disc = b * b - 4 * c;
+            if (disc >= 0) {
+              const t = (-b - Math.sqrt(disc)) * 0.5;
+              if (t > 1 && t < bestT) {
+                bestT = t;
+                hitType = type;
+              }
+            }
+            continue;
+          }
+          const minX = rect.x - r;
+          const maxX = rect.x + rect.w + r;
+          const minY = rect.y - r;
+          const maxY = rect.y + rect.h + r;
+          let tmin = -Infinity;
+          let tmax = Infinity;
+
+          if (Math.abs(dx) < 1e-8) {
+            if (ox < minX || ox > maxX) continue;
+          } else {
+            let tx1 = (minX - ox) / dx;
+            let tx2 = (maxX - ox) / dx;
+            if (tx1 > tx2) { const tmp = tx1; tx1 = tx2; tx2 = tmp; }
+            if (tx1 > tmin) tmin = tx1;
+            if (tx2 < tmax) tmax = tx2;
+            if (tmin > tmax) continue;
+          }
+
+          if (Math.abs(dy) < 1e-8) {
+            if (oy < minY || oy > maxY) continue;
+          } else {
+            let ty1 = (minY - oy) / dy;
+            let ty2 = (maxY - oy) / dy;
+            if (ty1 > ty2) { const tmp = ty1; ty1 = ty2; ty2 = tmp; }
+            if (ty1 > tmin) tmin = ty1;
+            if (ty2 < tmax) tmax = ty2;
+            if (tmin > tmax) continue;
+          }
+
+          if (tmin > 1 && tmin < bestT) {
+            bestT = tmin;
+            hitType = type;
+          }
+        }
+      };
+
+      testRects(state.obstacles, 'obstacle');
+      testRects(state.bricks, 'brick');
+
+      if (!isFinite(bestT)) bestT = 400;
+      return {
+        x: ox + dx * bestT,
+        y: oy + dy * bestT,
+        dist: bestT,
+        hitType
+      };
+    }
+
+    // 前回打ち返した箇所と同じ座標への打ち返しを禁止する判定
+    function isForbiddenRepeatTarget(hit, angle) {
+      const forbidR = Math.max(38, PLAY_W * 0.065);
+      if (state.lastAutoTarget) {
+        const dPrev = Math.hypot(hit.x - state.lastAutoTarget.x, hit.y - state.lastAutoTarget.y);
+        if (dPrev < forbidR) return true;
+      }
+      if (state.lastAutoAngle !== null && Math.abs(angle - state.lastAutoAngle) < 0.14) {
+        return true;
+      }
+      return false;
+    }
+
+    // 候補角度の中から「前回と同一座標を禁止」しつつ最適な打ち返し位置(rel)を選出
+    function chooseNonRepeatingAutoShot(landX, requireReachablePaddle = true) {
+      const pad = state.paddle;
+      const halfW = pad.w * 0.5;
+      const padTop = PADDLE_Y - PADDLE_H * 0.5 - BALL_R;
+      const forbidR = Math.max(38, PLAY_W * 0.065);
+      const candidates = [-0.92, -0.80, -0.66, -0.52, -0.38, -0.24, -0.10, 0.10, 0.24, 0.38, 0.52, 0.66, 0.80, 0.92];
+
+      let bestAllowed = null;
+      let farthestFromLast = null;
+      let maxDistFromLast = -1;
+
+      for (let i = 0; i < candidates.length; i++) {
+        const rel = candidates[i];
+        if (requireReachablePaddle) {
+          const desiredPadX = landX - rel * halfW;
+          if (desiredPadX < WALL_L + halfW - 2 || desiredPadX > WALL_R - halfW + 2) continue;
+        }
+        const angle = -Math.PI / 2 + rel * 1.14;
+        const hit = traceAutoReturnTarget(landX, padTop, angle);
+        const forbidden = isForbiddenRepeatTarget(hit, angle);
+
+        let score = 0;
+        if (hit.hitType === 'brick') score += 1000;
+        else if (hit.hitType === 'wall') score += 320;
+        else score += 90;
+
+        score += Math.min(280, hit.dist * 0.45);
+
+        let dLast = 9999;
+        if (state.lastAutoTarget) {
+          dLast = Math.hypot(hit.x - state.lastAutoTarget.x, hit.y - state.lastAutoTarget.y);
+          score += Math.min(240, dLast * 0.6);
+        }
+
+        for (let h = 0; h < state.recentAutoTargets.length; h++) {
+          const rt = state.recentAutoTargets[h];
+          const dHist = Math.hypot(hit.x - rt.x, hit.y - rt.y);
+          if (dHist < forbidR) {
+            score -= (520 - h * 65);
+          }
+        }
+
+        score += (Math.sin((state.time * 13 + i * 3.7)) * 12);
+
+        const entry = { rel, angle, hit, score };
+        if (!forbidden && (!bestAllowed || entry.score > bestAllowed.score)) {
+          bestAllowed = entry;
+        }
+        if (dLast > maxDistFromLast) {
+          maxDistFromLast = dLast;
+          farthestFromLast = entry;
+        }
+      }
+
+      return bestAllowed || farthestFromLast || {
+        rel: state.autoBounceParity * 0.65,
+        angle: -Math.PI / 2 + state.autoBounceParity * 0.65 * 1.14,
+        hit: traceAutoReturnTarget(landX, padTop, -Math.PI / 2 + state.autoBounceParity * 0.74)
+      };
+    }
+
+    function recordAutoReturn(hit, angle, rel) {
+      state.lastAutoTarget = { x: hit.x, y: hit.y };
+      state.lastAutoAngle = angle;
+      state.lastAutoRel = rel;
+      state.recentAutoTargets.unshift({ x: hit.x, y: hit.y });
+      if (state.recentAutoTargets.length > 5) state.recentAutoTargets.length = 5;
+      state.autoPlan = null;
+    }
+
     function updateAutoPilot(dt) {
       const pad = state.paddle;
 
@@ -1711,10 +2103,10 @@
         state.autoLaunchDelay -= dt;
         if (state.autoLaunchDelay <= 0) {
           docked.docked = false;
-          // 高難度時は左右の開いた通路方向へ向けて賢く発射
-          const ang = -Math.PI / 2 + (state.difficultyIdx >= 3 ? (Math.random() < 0.5 ? -0.35 : 0.35) : (Math.random() - 0.5) * 0.65);
-          docked.vx = Math.cos(ang) * docked.speed;
-          docked.vy = Math.sin(ang) * docked.speed;
+          const plan = chooseNonRepeatingAutoShot(docked.x, false);
+          docked.vx = Math.cos(plan.angle) * docked.speed;
+          docked.vy = Math.sin(plan.angle) * docked.speed;
+          recordAutoReturn(plan.hit, plan.angle, plan.rel);
           sfx.paddleBounce();
         }
         return;
@@ -1749,17 +2141,22 @@
         targetX = targetCapsule.x;
       } else if (urgentBall) {
         const landX = predictLandingX(urgentBall);
-        let desiredDir = state.autoBounceParity;
-        if (state.bricks.length > 0) {
-          let sumX = 0;
-          for (let i = 0; i < state.bricks.length; i++) sumX += state.bricks[i].x + state.bricks[i].w * 0.5;
-          const avgBrickX = sumX / state.bricks.length;
-          desiredDir = avgBrickX >= landX ? 1 : -1;
-          if (Math.abs(avgBrickX - landX) < 35) desiredDir = state.autoBounceParity;
+        // 同じ落下球に対しては1度選んだ非重複プランを維持してブレを防ぐ
+        if (
+          !state.autoPlan ||
+          state.autoPlan.ballId !== urgentBall.id ||
+          Math.abs(state.autoPlan.landX - landX) > 22
+        ) {
+          const chosen = chooseNonRepeatingAutoShot(landX, true);
+          state.autoPlan = {
+            ballId: urgentBall.id,
+            landX,
+            rel: chosen.rel
+          };
         }
-        const offsetMag = pad.w * 0.27;
-        targetX = landX - desiredDir * offsetMag;
+        targetX = landX - state.autoPlan.rel * (pad.w * 0.5);
       } else if (state.balls.length > 0) {
+        state.autoPlan = null;
         let lowest = state.balls[0];
         for (const b of state.balls) if (b.y > lowest.y) lowest = b;
         targetX = lowest.x;
@@ -1826,6 +2223,33 @@
         enforceMinVerticalVelocity(b);
       }
       return true;
+    }
+
+    function resolveObstacleBounce(b, obs) {
+      if (obs.shape === 'circle') {
+        const dx = b.x - obs.cx;
+        const dy = b.y - obs.cy;
+        const minDist = b.r + obs.r;
+        const dist2 = dx * dx + dy * dy;
+        if (dist2 >= minDist * minDist) return false;
+        const dist = Math.sqrt(dist2) || 0.001;
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const pen = minDist - dist;
+        b.x += nx * pen;
+        b.y += ny * pen;
+        const dot = b.vx * nx + b.vy * ny;
+        if (dot < 0) {
+          b.vx -= 2 * dot * nx;
+          b.vy -= 2 * dot * ny;
+          const len = Math.hypot(b.vx, b.vy) || 1;
+          b.vx = (b.vx / len) * b.speed;
+          b.vy = (b.vy / len) * b.speed;
+          enforceMinVerticalVelocity(b);
+        }
+        return true;
+      }
+      return resolveCircleRectBounce(b, obs);
     }
 
     function stepPhysicsSubstep(subDt) {
@@ -1900,10 +2324,23 @@
 
         // パドル反射
         if (b.vy > 0 && b.y + b.r >= padTop && b.y - b.r <= padBottom && b.x + b.r >= padLeft && b.x - b.r <= padRight) {
-          const rel = Math.max(-1, Math.min(1, (b.x - pad.x) / (pad.w * 0.5)));
-          const bounceAngle = -Math.PI / 2 + rel * 1.12;
+          let rel = Math.max(-1, Math.min(1, (b.x - pad.x) / (pad.w * 0.5)));
+          let bounceAngle = -Math.PI / 2 + rel * 1.12;
           b.x = Math.max(WALL_L + b.r, Math.min(WALL_R - b.r, b.x));
           b.y = padTop - b.r - 0.5;
+
+          // AUTO追尾ON時：前回打ち返した箇所と同一座標への打ち返しを厳格に禁止！
+          if (state.autoPilot) {
+            let hit = traceAutoReturnTarget(b.x, b.y, bounceAngle);
+            if (isForbiddenRepeatTarget(hit, bounceAngle)) {
+              const alt = chooseNonRepeatingAutoShot(b.x, false);
+              bounceAngle = alt.angle;
+              rel = alt.rel;
+              hit = alt.hit;
+            }
+            recordAutoReturn(hit, bounceAngle, rel);
+          }
+
           b.vx = Math.cos(bounceAngle) * b.speed;
           b.vy = Math.sin(bounceAngle) * b.speed;
           pad.flash = 1;
@@ -1924,10 +2361,10 @@
         // 消せない鋼鉄障害物との反射（貫通火球でも確実に跳ね返る！）
         for (let oi = 0; oi < state.obstacles.length; oi++) {
           const obs = state.obstacles[oi];
-          if (resolveCircleRectBounce(b, obs)) {
+          if (resolveObstacleBounce(b, obs)) {
             obs.hitFlash = 1;
             sfx.clang();
-            addBurst(b.x, b.y, '#94a3b8', 4, 40, 140, 2.2);
+            addBurst(b.x, b.y, obs.shape === 'circle' ? '#67e8f9' : '#94a3b8', 5, 40, 150, 2.3);
             break;
           }
         }
@@ -2068,9 +2505,12 @@
         let stopped = false;
         for (let oi = 0; oi < state.obstacles.length; oi++) {
           const obs = state.obstacles[oi];
-          if (lz.x >= obs.x && lz.x <= obs.x + obs.w && lz.y <= obs.y + obs.h && lz.y + 18 >= obs.y) {
+          const hitObs = obs.shape === 'circle'
+            ? (Math.hypot(lz.x - obs.cx, (lz.y + 8) - obs.cy) <= obs.r + 3)
+            : (lz.x >= obs.x && lz.x <= obs.x + obs.w && lz.y <= obs.y + obs.h && lz.y + 18 >= obs.y);
+          if (hitObs) {
             obs.hitFlash = 0.7;
-            addBurst(lz.x, obs.y + obs.h, '#94a3b8', 3, 25, 90, 2.0);
+            addBurst(lz.x, lz.y + 6, '#94a3b8', 3, 25, 90, 2.0);
             stopped = true;
             break;
           }
@@ -2220,70 +2660,124 @@
     }
 
     function drawObstacles() {
-      // 消せない鋼鉄障害物：重厚なオブシディアン・チタン装甲＋斜線ハッチ＋金属リベット
+      // 消せない鋼鉄障害物：溶接ポリオミノ(L/T/Z/十字/階段/アーチ)・八角柱・円形ピンボールバンパー
       for (let i = 0; i < state.obstacles.length; i++) {
         const o = state.obstacles[i];
         const fl = o.hitFlash || 0;
 
-        ctx.save();
-        roundRectPath(o.x, o.y, o.w, o.h, 8);
-        const steelGrad = ctx.createLinearGradient(o.x, o.y, o.x + o.w, o.y + o.h);
-        steelGrad.addColorStop(0, fl > 0.3 ? '#475569' : '#1e293b');
-        steelGrad.addColorStop(0.5, fl > 0.3 ? '#334155' : '#0f172a');
-        steelGrad.addColorStop(1, '#1e293b');
-        ctx.fillStyle = steelGrad;
-        ctx.fill();
+        if (o.shape === 'circle') {
+          // 円形鋼鉄ピンボールバンパー（曲線反射で軌道が劇的に変化）
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(o.cx, o.cy, o.r, 0, Math.PI * 2);
+          const cg = ctx.createRadialGradient(o.cx - o.r * 0.25, o.cy - o.r * 0.25, 2, o.cx, o.cy, o.r);
+          cg.addColorStop(0, fl > 0.25 ? '#94a3b8' : '#334155');
+          cg.addColorStop(0.7, '#0f172a');
+          cg.addColorStop(1, '#1e293b');
+          ctx.fillStyle = cg;
+          ctx.fill();
 
-        // 斜線ハッチング（クリップ内で軽量描画）
+          ctx.strokeStyle = fl > 0.25 ? '#ffffff' : '#94a3b8';
+          ctx.lineWidth = fl > 0.25 ? 3.0 : 2.4;
+          ctx.stroke();
+
+          // 内周リング＆コア
+          ctx.strokeStyle = fl > 0.25 ? '#67e8f9' : 'rgba(103, 232, 249, 0.45)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(o.cx, o.cy, o.r * 0.62, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = fl > 0.25 ? '#e0f2fe' : '#64748b';
+          ctx.beginPath();
+          ctx.arc(o.cx, o.cy, Math.max(3, o.r * 0.22), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          continue;
+        }
+
+        if (o.shape === 'octagon') {
+          // 面取り八角鋼鉄柱
+          const cut = Math.min(o.w, o.h) * 0.22;
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(o.x + cut, o.y);
+          ctx.lineTo(o.x + o.w - cut, o.y);
+          ctx.lineTo(o.x + o.w, o.y + cut);
+          ctx.lineTo(o.x + o.w, o.y + o.h - cut);
+          ctx.lineTo(o.x + o.w - cut, o.y + o.h);
+          ctx.lineTo(o.x + cut, o.y + o.h);
+          ctx.lineTo(o.x, o.y + o.h - cut);
+          ctx.lineTo(o.x, o.y + cut);
+          ctx.closePath();
+
+          ctx.fillStyle = fl > 0.3 ? '#334155' : '#111a30';
+          ctx.fill();
+
+          ctx.save();
+          ctx.clip();
+          ctx.strokeStyle = fl > 0.3 ? 'rgba(226, 232, 240, 0.24)' : 'rgba(148, 163, 184, 0.12)';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          const span = o.w + o.h;
+          for (let d = -o.h; d < span; d += 18) {
+            ctx.moveTo(o.x + d, o.y);
+            ctx.lineTo(o.x + d - o.h, o.y + o.h);
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.strokeStyle = fl > 0.25 ? '#e0f2fe' : '#94a3b8';
+          ctx.lineWidth = fl > 0.25 ? 2.6 : 2.1;
+          ctx.stroke();
+          ctx.restore();
+          continue;
+        }
+
+        // 連結溶接ポリオミノ装甲（隣接辺の継ぎ目をなくして一体化した巨大形状に見せる！）
+        const nb = o.neighbors || {};
         ctx.save();
-        ctx.clip();
-        ctx.strokeStyle = fl > 0.3 ? 'rgba(226, 232, 240, 0.25)' : 'rgba(148, 163, 184, 0.11)';
-        ctx.lineWidth = 6;
+        ctx.fillStyle = fl > 0.3 ? '#334155' : '#11192e';
+        // 1pxだけ重なるように塗ってサブピクセル隙間を完全排除
+        ctx.fillRect(o.x - 0.5, o.y - 0.5, o.w + 1, o.h + 1);
+
+        // グローバル座標揃いの連続斜線ハッチング（L/T/Z/十字の継ぎ目で線が綺麗につながる！）
+        ctx.save();
         ctx.beginPath();
-        const span = o.w + o.h;
-        for (let d = -o.h; d < span; d += 22) {
-          ctx.moveTo(o.x + d, o.y);
-          ctx.lineTo(o.x + d - o.h, o.y + o.h);
+        ctx.rect(o.x, o.y, o.w, o.h);
+        ctx.clip();
+        ctx.strokeStyle = fl > 0.3 ? 'rgba(226, 232, 240, 0.24)' : 'rgba(148, 163, 184, 0.11)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        const step = 20;
+        const startDiag = Math.floor((o.x + o.y) / step) * step - o.h - step;
+        const endDiag = o.x + o.w + o.y + o.h + step;
+        for (let s = startDiag; s <= endDiag; s += step) {
+          const x0 = s - o.y;
+          const x1 = s - (o.y + o.h);
+          ctx.moveTo(x0, o.y);
+          ctx.lineTo(x1, o.y + o.h);
         }
         ctx.stroke();
         ctx.restore();
 
-        // 外枠（冷たい鋼鉄シルバー＋被弾時シアンホワイト閃光）
-        ctx.strokeStyle = fl > 0.25 ? '#e0f2fe' : '#64748b';
+        // 露出した外周エッジのみに明るい鋼鉄レールを描画（内側ジョイント線は描かない！）
+        ctx.strokeStyle = fl > 0.25 ? '#e0f2fe' : '#94a3b8';
         ctx.lineWidth = fl > 0.25 ? 2.8 : 2.2;
-        roundRectPath(o.x + 1, o.y + 1, o.w - 2, o.h - 2, 7);
+        ctx.beginPath();
+        if (!nb.top)    { ctx.moveTo(o.x, o.y + 1); ctx.lineTo(o.x + o.w, o.y + 1); }
+        if (!nb.bottom) { ctx.moveTo(o.x, o.y + o.h - 1); ctx.lineTo(o.x + o.w, o.y + o.h - 1); }
+        if (!nb.left)   { ctx.moveTo(o.x + 1, o.y); ctx.lineTo(o.x + 1, o.y + o.h); }
+        if (!nb.right)  { ctx.moveTo(o.x + o.w - 1, o.y); ctx.lineTo(o.x + o.w - 1, o.y + o.h); }
         ctx.stroke();
 
-        // 内側の装甲ベベル線
-        if (o.w > 28 && o.h > 28) {
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
-          ctx.lineWidth = 1;
-          roundRectPath(o.x + 6, o.y + 6, o.w - 12, o.h - 12, 4);
-          ctx.stroke();
-
-          // 四隅の金属リベット
-          ctx.fillStyle = fl > 0.3 ? '#ffffff' : '#94a3b8';
-          const pad = 10;
-          [
-            [o.x + pad, o.y + pad],
-            [o.x + o.w - pad, o.y + pad],
-            [o.x + pad, o.y + o.h - pad],
-            [o.x + o.w - pad, o.y + o.h - pad]
-          ].forEach(([rx, ry]) => {
-            ctx.beginPath();
-            ctx.arc(rx, ry, 2.3, 0, Math.PI * 2);
-            ctx.fill();
-          });
-        }
-
-        // 中央の不可破壊シールドマーク（大きめの障害物のみ）
-        if (o.w >= 54 && o.h >= 46) {
-          ctx.fillStyle = 'rgba(148, 163, 184, 0.32)';
-          ctx.font = '900 10px ui-monospace, monospace';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('SOLID', o.x + o.w * 0.5, o.y + o.h * 0.5);
-        }
+        // 外角のみに金属リベット鋲を打つ
+        ctx.fillStyle = fl > 0.3 ? '#ffffff' : '#cbd5e1';
+        const rp = 7;
+        if (!nb.top && !nb.left)     { ctx.beginPath(); ctx.arc(o.x + rp, o.y + rp, 2.0, 0, Math.PI * 2); ctx.fill(); }
+        if (!nb.top && !nb.right)    { ctx.beginPath(); ctx.arc(o.x + o.w - rp, o.y + rp, 2.0, 0, Math.PI * 2); ctx.fill(); }
+        if (!nb.bottom && !nb.left)  { ctx.beginPath(); ctx.arc(o.x + rp, o.y + o.h - rp, 2.0, 0, Math.PI * 2); ctx.fill(); }
+        if (!nb.bottom && !nb.right) { ctx.beginPath(); ctx.arc(o.x + o.w - rp, o.y + o.h - rp, 2.0, 0, Math.PI * 2); ctx.fill(); }
 
         ctx.restore();
       }
