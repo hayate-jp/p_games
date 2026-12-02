@@ -1514,6 +1514,14 @@
       }
     ];
 
+    // 自機スプライト画像（背景・周囲の装飾を除去済みの透過PNG）
+    const playerSpriteImg = new Image();
+    let playerSpriteReady = false;
+    playerSpriteImg.onload = () => {
+      playerSpriteReady = playerSpriteImg.naturalWidth > 0 && playerSpriteImg.naturalHeight > 0;
+    };
+    playerSpriteImg.src = './player.png';
+
     // =========================================================================
     // 4. データ駆動の共通ちびキャラ描画エンジン
     //    ・view: 'back' → 東方ライクな背面・見下ろし飛行スプライト（自機用）
@@ -1565,6 +1573,16 @@
       ctx.beginPath();
       ctx.arc(0, 0, 36, 0, Math.PI * 2);
       ctx.fill();
+
+      // ゲーム内自機スプライト画像が読み込み済みなら画像を描画（未読み込み時はフォールバック）
+      if (playerSpriteReady) {
+        const spriteW = 62;
+        const spriteH = spriteW * (playerSpriteImg.naturalHeight / playerSpriteImg.naturalWidth);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(playerSpriteImg, -spriteW * 0.5, -spriteH * 0.5, spriteW, spriteH);
+        ctx.restore();
+        return;
+      }
 
       // --- 背面パーツ1：羽・羽衣・尻尾・スカーフ（背面最奥〜外側） ---
       if (charData.swayPart === 'hagoromo') {
