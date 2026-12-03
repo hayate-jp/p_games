@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>モダン・ソリティア（クロンダイク） | ブラウザゲームコレクション</title>
+  <meta name="description" content="リッチなカード物理挙動と人間らしい未整列感を極めたモダン・ソリティア（クロンダイク）。クリア保証配牌・AI最善手ナビ・3テーマ切替・Web Audio同期サウンド搭載。" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body data-theme="green">
+  <canvas id="victory-canvas" aria-hidden="true"></canvas>
+
+  <div id="app" class="app-shell">
+    <header class="top-bar">
+      <div class="top-left">
+        <a href="../index.html" class="icon-btn back-link" title="ゲーム一覧へ戻る" aria-label="ゲーム一覧へ戻る">
+          <span aria-hidden="true">←</span>
+          <span class="btn-label">一覧</span>
+        </a>
+        <div class="brand-title">
+          <span class="brand-icon" aria-hidden="true">♠</span>
+          <span class="brand-text">SOLITAIRE</span>
+        </div>
+      </div>
+
+      <div class="hud-stats" aria-live="polite">
+        <div class="stat-pill">
+          <span class="stat-label">SCORE</span>
+          <span id="stat-score" class="stat-value">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">MOVES</span>
+          <span id="stat-moves" class="stat-value">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">TIME</span>
+          <span id="stat-time" class="stat-value">00:00</span>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <button id="btn-draw-mode" type="button" class="ctrl-btn" title="めくり枚数の切替">1枚めくり</button>
+        <div class="theme-switcher" role="group" aria-label="テーマ切替">
+          <button type="button" class="theme-dot active" data-theme-target="green" title="カジノグリーン" aria-label="カジノグリーン"></button>
+          <button type="button" class="theme-dot" data-theme-target="dark" title="モダンダーク" aria-label="モダンダーク"></button>
+          <button type="button" class="theme-dot" data-theme-target="wafu" title="和風・雅" aria-label="和風・雅"></button>
+        </div>
+        <button id="btn-sound" type="button" class="icon-btn" title="サウンド ON/OFF" aria-label="サウンド切替">🔊</button>
+        <button id="btn-hint" type="button" class="ctrl-btn accent" title="AI最善手ヒント">💡 ヒント</button>
+        <button id="btn-undo" type="button" class="ctrl-btn" title="1手戻す" disabled>↩ 戻す</button>
+        <button id="btn-new-game" type="button" class="ctrl-btn primary" title="新しいクリア保証配牌で開始">新規配牌</button>
+      </div>
+    </header>
+
+    <section id="advisor-bar" class="advisor-bar" aria-live="polite">
+      <div class="advisor-main">
+        <span id="advisor-badge" class="advisor-badge">AIナビ</span>
+        <span id="advisor-text" class="advisor-text">クリア保証配牌を準備しています…</span>
+      </div>
+      <div class="advisor-actions">
+        <button id="btn-auto-finish" type="button" class="action-pill success hidden">✨ オートフィニッシュ</button>
+        <button id="btn-rewind-valid" type="button" class="action-pill warn hidden">⏪ 最後の有効ターンまで巻き戻す</button>
+      </div>
+    </section>
+
+    <main id="board-stage" class="board-stage" aria-label="ソリティア盤面">
+      <div class="board-grid">
+        <section class="top-row" aria-label="山札・捨て札・組札">
+          <div id="slot-stock" class="card-slot stock-slot" data-pile="stock" role="button" tabindex="0" aria-label="山札を引く">
+            <span class="slot-icon recycle-icon" aria-hidden="true">↻</span>
+            <span id="stock-count" class="stock-count">0</span>
+          </div>
+
+          <div id="slot-waste" class="card-slot waste-slot" data-pile="waste" aria-label="捨て札">
+            <span class="slot-sub">WASTE</span>
+          </div>
+
+          <div class="top-spacer" aria-hidden="true"></div>
+
+          <div id="slot-foundation-0" class="card-slot foundation-slot" data-pile="foundation" data-index="0" data-suit="spades" aria-label="スペード組札">
+            <span class="slot-suit suit-black" aria-hidden="true">♠</span>
+          </div>
+          <div id="slot-foundation-1" class="card-slot foundation-slot" data-pile="foundation" data-index="1" data-suit="hearts" aria-label="ハート組札">
+            <span class="slot-suit suit-red" aria-hidden="true">♥</span>
+          </div>
+          <div id="slot-foundation-2" class="card-slot foundation-slot" data-pile="foundation" data-index="2" data-suit="clubs" aria-label="クラブ組札">
+            <span class="slot-suit suit-black" aria-hidden="true">♣</span>
+          </div>
+          <div id="slot-foundation-3" class="card-slot foundation-slot" data-pile="foundation" data-index="3" data-suit="diamonds" aria-label="ダイヤ組札">
+            <span class="slot-suit suit-red" aria-hidden="true">♦</span>
+          </div>
+        </section>
+
+        <section class="tableau-row" aria-label="場札">
+          <div id="slot-tableau-0" class="card-slot tableau-slot" data-pile="tableau" data-index="0" aria-label="場札1列目"><span class="slot-king" aria-hidden="true">K</span></div>
+          <div id="slot-tableau-1" class="card-slot tableau-slot" data-pile="tableau" data-index="1" aria-label="場札2列目"><span class="slot-king" aria-hidden="true">K</span></div>
+          <div id="slot-tableau-2" class="card-slot tableau-slot" data-pile="tableau" data-index="2" aria-label="場札3列目"><span class="slot-king" aria-hidden="true">K</span></div>
+          <div id="slot-tableau-3" class="card-slot tableau-slot" data-pile="tableau" data-index="3" aria-label="場札4列目"><span class="slot-king" aria-hidden="true">K</span></div>
+          <div id="slot-tableau-4" class="card-slot tableau-slot" data-pile="tableau" data-index="4" aria-label="場札5列目"><span class="slot-king" aria-hidden="true">K</span></div>
+          <div id="slot-tableau-5" class="card-slot tableau-slot" data-pile="tableau" data-index="5" aria-label="場札6列目"><span class="slot-king" aria-hidden="true">K</span></div>
+          <div id="slot-tableau-6" class="card-slot tableau-slot" data-pile="tableau" data-index="6" aria-label="場札7列目"><span class="slot-king" aria-hidden="true">K</span></div>
+        </section>
+      </div>
+
+      <div id="card-layer" class="card-layer" aria-label="カードレイヤー"></div>
+      <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+    </main>
+  </div>
+
+  <div id="victory-overlay" class="victory-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+    <div class="victory-card">
+      <div class="victory-crown" aria-hidden="true">👑</div>
+      <h1 id="victory-title">SOLITAIRE CLEAR!</h1>
+      <p class="victory-sub">全52枚のカードを美しくまとめ上げました</p>
+      <div class="victory-stats">
+        <div class="v-stat">
+          <span class="v-label">SCORE</span>
+          <strong id="v-score">0</strong>
+        </div>
+        <div class="v-stat">
+          <span class="v-label">MOVES</span>
+          <strong id="v-moves">0</strong>
+        </div>
+        <div class="v-stat">
+          <span class="v-label">TIME</span>
+          <strong id="v-time">00:00</strong>
+        </div>
+      </div>
+      <div class="victory-actions">
+        <button id="btn-victory-replay" type="button" class="ctrl-btn primary large">もう一度プレイ</button>
+        <button id="btn-victory-watch" type="button" class="ctrl-btn large">滝演出を眺める</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../ga4.js"></script>
+  <script src="./game.js" defer></script>
+</body>
+</html>

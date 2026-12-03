@@ -188,6 +188,11 @@
       box-shadow: 0 10px 24px rgba(6, 182, 212, 0.42);
     }
 
+    .cta-btn.sltr {
+      background: linear-gradient(135deg, #10b981, #047857);
+      box-shadow: 0 10px 24px rgba(16, 185, 129, 0.42);
+    }
+
     .cta-btn:hover {
       transform: translateY(-2px);
       filter: brightness(1.07);
@@ -332,6 +337,9 @@
         <a href="./nbk/index.html" onclick="trackGameSelect('neon_chaos_breaker', 'header')" style="color:#67e8f9;" data-i18n="nav_nbk">
           ネオン崩し →
         </a>
+        <a href="./sltr/index.html" onclick="trackGameSelect('solitaire', 'header')" style="color:#6ee7b7;" data-i18n="nav_sltr">
+          ソリティア →
+        </a>
         <span id="langToggleHost"></span>
       </nav>
     </header>
@@ -375,6 +383,10 @@
         </a>
         <a href="./nbk/index.html" onclick="trackGameSelect('neon_chaos_breaker', 'hero')" class="cta-btn nbk">
           <span data-i18n="cta_nbk">⚡ ネオン・カオス崩し</span>
+          <span>▶</span>
+        </a>
+        <a href="./sltr/index.html" onclick="trackGameSelect('solitaire', 'hero')" class="cta-btn sltr">
+          <span data-i18n="cta_sltr">🃏 モダン・ソリティア</span>
           <span>▶</span>
         </a>
       </div>
@@ -494,13 +506,28 @@
         <div class="card-top">
           <div class="card-header-row">
             <span class="card-icon">⚡💥</span>
-            <span class="genre-pill new" data-i18n="pill_nbk">NEW! インフレ崩し</span>
+            <span class="genre-pill" data-i18n="pill_nbk">インフレ崩し</span>
           </div>
           <h2 data-i18n="card_nbk_title">NEON CHAOS BREAKER</h2>
           <p data-i18n="card_nbk_desc">王道パドル操作×クリア毎の自動OVERDRIVE強化×賢いAUTO追尾AI！120球マルチボール・貫通ブレイズ・ツインレーザー・残り3個ホーミング搭載。</p>
         </div>
         <a href="./nbk/index.html" onclick="trackGameSelect('neon_chaos_breaker', 'card')" class="card-link" style="color:#67e8f9;">
           <span data-i18n="link_nbk">▶ ネオン・カオス崩しをプレイする</span>
+        </a>
+      </article>
+
+      <!-- 9. モダン・ソリティア（クロンダイク） -->
+      <article class="card">
+        <div class="card-top">
+          <div class="card-header-row">
+            <span class="card-icon">🃏♠️</span>
+            <span class="genre-pill new" data-i18n="pill_sltr">NEW! トランプ・パズル</span>
+          </div>
+          <h2 data-i18n="card_sltr_title">モダン・ソリティア（クロンダイク）</h2>
+          <p data-i18n="card_sltr_desc">リアルな手積み未整列感×放物線3Dフリップ×慣性ドラッグ物理！クリア保証配牌・AI最善手ナビ・手詰まり巻き戻し・3テーマ切替＆勝利の滝演出を搭載。</p>
+        </div>
+        <a href="./sltr/index.html" onclick="trackGameSelect('solitaire', 'card')" class="card-link" style="color:#6ee7b7;">
+          <span data-i18n="link_sltr">▶ モダン・ソリティアをプレイする</span>
         </a>
       </article>
     </section>
@@ -517,8 +544,8 @@
     (() => {
       const DICT = {
         ja: {
-          _pageTitle: 'ブラウザゲームコレクション（オセロ・チェス・ゴムdeびょーん・チャリ走・テトリス・花札・弾幕STG） | 公式サイト',
-          _metaDesc: 'AI最善手サポート付きオセロ・チェス・花札（こいこい）、和風弾幕STG『幻想弾幕・花月夜』、アクション『ゴムdeびょーん』『チャリ走』、パズル『テトリス』をPC・スマホで無料プレイ。',
+          _pageTitle: 'ブラウザゲームコレクション（ソリティア・オセロ・チェス・花札・テトリス・弾幕STG） | 公式サイト',
+          _metaDesc: 'リアル物理＆AIナビ付き『モダン・ソリティア』、AI最善手サポート付きオセロ・チェス・花札（こいこい）、和風弾幕STG、アクション＆パズルをPC・スマホで無料プレイ。',
           logo_title: '🎮 ブラウザゲームコレクション',
           logo_badge: '無料・インストール不要',
           nav_reversi: 'オセロ →',
@@ -529,9 +556,10 @@
           nav_hnfd: '花札 →',
           nav_stg: '花月夜STG →',
           nav_nbk: 'ネオン崩し →',
+          nav_sltr: 'ソリティア →',
           hero_tag: 'ボードゲーム × カード × アクション × パズル × STG × ブロック崩し',
           hero_h1: '思考と反射で楽しむ、<br />PC・スマホ対応ブラウザゲーム集',
-          hero_desc: '最善手と戦術理由をリアルタイム解説する「オセロ」「チェス」「花札（こいこい）」から、和風弾幕「幻想弾幕・花月夜」、自動強化＆AUTO追尾搭載「NEON CHAOS BREAKER」、アクション＆パズルまで無料で遊べます。',
+          hero_desc: 'リッチなカード物理と未整列感を極めた「モダン・ソリティア」、AI最善手解説付き「オセロ」「チェス」「花札（こいこい）」、和風弾幕「幻想弾幕・花月夜」、自動強化＆AUTO追尾搭載「NEON CHAOS BREAKER」まで無料で遊べます。',
           cta_reversi: '⚫⚪ オセロをプレイ',
           cta_chess: '♔ チェスをプレイ',
           cta_gdb: '🟢 ゴムdeびょーん',
@@ -540,6 +568,7 @@
           cta_hnfd: '🎴 花札（こいこい）',
           cta_stg: '🌸 幻想弾幕・花月夜',
           cta_nbk: '⚡ ネオン・カオス崩し',
+          cta_sltr: '🃏 モダン・ソリティア',
           sub_note: '登録不要・無料・PC / スマートフォン完全対応',
           section_title: '🕹️ 公開中のゲーム一覧',
           pill_reversi: 'AI戦略ボードゲーム',
@@ -570,15 +599,19 @@
           card_stg_title: '幻想弾幕・花月夜',
           card_stg_desc: '5人の和風ちびキャラから選んで挑むエンドレス・ボスラッシュ型縦型弾幕STG！低速集中・グレイズ・喰らいボム・Wave間の3択霊力強化に対応。',
           link_stg: '▶ 幻想弾幕・花月夜をプレイする',
-          pill_nbk: 'NEW! インフレ崩し',
+          pill_nbk: 'インフレ崩し',
           card_nbk_title: 'NEON CHAOS BREAKER',
           card_nbk_desc: '王道パドル操作×クリア毎の自動OVERDRIVE強化×賢いAUTO追尾AI！120球マルチボール・貫通ブレイズ・ツインレーザー・残り3個ホーミング搭載。',
           link_nbk: '▶ ネオン・カオス崩しをプレイする',
+          pill_sltr: 'NEW! トランプ・パズル',
+          card_sltr_title: 'モダン・ソリティア（クロンダイク）',
+          card_sltr_desc: 'リアルな手積み未整列感×放物線3Dフリップ×慣性ドラッグ物理！クリア保証配牌・AI最善手ナビ・手詰まり巻き戻し・3テーマ切替＆勝利の滝演出を搭載。',
+          link_sltr: '▶ モダン・ソリティアをプレイする',
           footer_ga: '当サイトではアクセス状況の把握とサービス改善のため Google Analytics を利用しています（個人を特定する情報は収集しません）。'
         },
         en: {
-          _pageTitle: 'Browser Game Collection (Othello, Chess, Danmaku STG, Neon Breaker & More)',
-          _metaDesc: 'Play free browser games on PC & mobile: Neon Chaos Breaker, Kagetsuya Danmaku STG, AI-assisted Othello, Chess, Hanafuda (Koi-Koi), Elastic Bounce, Bike Runner, and Tetris NEO.',
+          _pageTitle: 'Browser Game Collection (Solitaire, Othello, Chess, Danmaku STG, Neon Breaker & More)',
+          _metaDesc: 'Play free browser games on PC & mobile: Modern Solitaire with organic card physics, Neon Chaos Breaker, Kagetsuya Danmaku STG, AI Othello, Chess, Hanafuda, and Tetris NEO.',
           logo_title: '🎮 Browser Game Collection',
           logo_badge: 'Free • Instant Play',
           nav_reversi: 'Othello →',
@@ -589,9 +622,10 @@
           nav_hnfd: 'Hanafuda →',
           nav_stg: 'Danmaku STG →',
           nav_nbk: 'Neon Breaker →',
+          nav_sltr: 'Solitaire →',
           hero_tag: 'Board × Card × Action × Puzzle × STG × Brick Breaker',
           hero_h1: 'Strategy & Reflex Browser Games<br />for PC and Mobile',
-          hero_desc: 'Enjoy AI-guided Othello, Chess, and Hanafuda (Koi-Koi), Touhou-style bullet hell Kagetsuya Danmaku, Overdrive paddle brick breaker Neon Chaos Breaker with AUTO AI, action games, and Tetris NEO — free in your browser.',
+          hero_desc: 'Enjoy Modern Solitaire with tactile organic card physics, AI-guided Othello, Chess, and Hanafuda (Koi-Koi), Touhou-style bullet hell Kagetsuya Danmaku, Neon Chaos Breaker, and Tetris NEO — free in your browser.',
           cta_reversi: '⚫⚪ Play Othello',
           cta_chess: '♔ Play Chess',
           cta_gdb: '🟢 Elastic Bounce',
@@ -600,6 +634,7 @@
           cta_hnfd: '🎴 Hanafuda (Koi-Koi)',
           cta_stg: '🌸 Kagetsuya Danmaku',
           cta_nbk: '⚡ Neon Chaos Breaker',
+          cta_sltr: '🃏 Modern Solitaire',
           sub_note: 'No sign-up required • Free • Optimized for PC & Mobile',
           section_title: '🕹️ Featured Games',
           pill_reversi: 'AI Strategy Board',
@@ -630,10 +665,14 @@
           card_stg_title: 'Kagetsuya Danmaku',
           card_stg_desc: 'Endless Touhou-style Japanese boss rush with 5 chibi heroines! Features Focus shots, Graze-to-Bomb loop, Deathbomb saves, and 3-choice roguelite upgrades.',
           link_stg: '▶ Play Kagetsuya Danmaku',
-          pill_nbk: 'NEW! Overdrive Breaker',
+          pill_nbk: 'Overdrive Breaker',
           card_nbk_title: 'NEON CHAOS BREAKER',
           card_nbk_desc: 'Classic paddle arcade × Auto OVERDRIVE upgrades × Smart AUTO-track AI! Unleash 120 balls, blaze pierce fireballs, twin paddle lasers & finish homing.',
           link_nbk: '▶ Play Neon Chaos Breaker',
+          pill_sltr: 'NEW! Card Puzzle',
+          card_sltr_title: 'Modern Solitaire (Klondike)',
+          card_sltr_desc: 'Tactile organic card stacking × parabolic 3D flips × inertia drag physics! Includes guaranteed solvable deals, AI best-move advisor, 3 themes & classic victory cascade.',
+          link_sltr: '▶ Play Modern Solitaire',
           footer_ga: 'This site uses Google Analytics to understand traffic and improve the experience (no personally identifiable information is collected).'
         }
       };
