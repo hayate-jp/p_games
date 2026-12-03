@@ -1112,8 +1112,8 @@
         statBombs: '霊撃 / BOMBS',
         statGraze: 'GRAZE',
         statBombGauge: '霊撃ゲージ',
-        panelUpgrades: '霊力強化 / BUILD',
-        noUpgradesYet: 'Waveクリア後に強化を選択できます',
+        panelUpgrades: '自動霊力覚醒 / OVERDRIVE',
+        noUpgradesYet: 'Waveクリア毎に自動で超強化を獲得！',
         touchFocus: '集中',
         touchBomb: '霊撃',
         titleKicker: 'ENDLESS BOSS RUSH DANMAKU',
@@ -1169,8 +1169,8 @@
         statBombs: 'BOMBS',
         statGraze: 'GRAZE',
         statBombGauge: 'BOMB GAUGE',
-        panelUpgrades: 'SPIRIT BUILD',
-        noUpgradesYet: 'Choose upgrades after each boss wave',
+        panelUpgrades: 'AUTO OVERDRIVE',
+        noUpgradesYet: 'Auto-unlocks Overdrive perks on every Wave clear!',
         touchFocus: 'FOCUS',
         touchBomb: 'BOMB',
         titleKicker: 'ENDLESS BOSS RUSH DANMAKU',
@@ -2485,95 +2485,104 @@
 
     const UPGRADE_POOL = [
       {
-        id: 'dmg_up',
-        icon: '⚔️',
-        rare: false,
-        weight: 28,
-        nameJa: 'ショット火力 +15%',
-        nameEn: 'Shot Power +15%',
-        descJa: '全ショットとオプションの攻撃力が永続+15%',
-        descEn: 'Permanently boosts all shot & option damage by +15%',
-        apply: (st) => { st.mods.damageMult *= 1.15; }
-      },
-      {
-        id: 'rate_up',
-        icon: '⚡',
-        rare: false,
-        weight: 24,
-        nameJa: '連射速度 +15%',
-        nameEn: 'Fire Rate +15%',
-        descJa: 'ショットの連射間隔を短縮しDPSを大きく強化',
-        descEn: 'Increases firing cadence for higher sustained DPS',
-        apply: (st) => { st.mods.fireRateMult *= 1.15; }
-      },
-      {
-        id: 'bomb_plus',
-        icon: '💥',
-        rare: false,
-        weight: 22,
-        nameJa: '霊撃（ボム）+1',
-        nameEn: 'Spirit Bomb +1',
-        descJa: 'ボムを1つ即座に補充（最大6個）',
-        descEn: 'Immediately adds +1 Spirit Bomb (max 6)',
-        apply: (st) => { st.bombs = Math.min(6, st.bombs + 1); }
-      },
-      {
-        id: 'graze_double',
-        icon: '✨',
-        rare: false,
-        weight: 20,
-        nameJa: 'グレイズ報酬＆ゲージ 2倍',
-        nameEn: '2× Graze Score & Gauge',
-        descJa: '弾を掠めた時のスコアと霊撃ゲージ上昇量が2倍に',
-        descEn: 'Doubles score and Bomb Gauge gained from grazing bullets',
-        apply: (st) => { st.mods.grazeMult *= 2; }
-      },
-      {
-        id: 'bomb_power',
+        id: 'multi_way',
         icon: '🌸',
-        rare: false,
-        weight: 18,
-        nameJa: '霊撃威力＆持続 +25%',
-        nameEn: 'Bomb Power & Duration +25%',
-        descJa: 'ボムのダメージと効果時間を強化',
-        descEn: 'Enhances Spirit Bomb damage and active duration by +25%',
-        apply: (st) => { st.mods.bombPowerMult *= 1.25; }
-      },
-      {
-        id: 'speed_up',
-        icon: '🍃',
-        rare: false,
-        weight: 14,
-        nameJa: '神速の足さばき +12%',
-        nameEn: 'Swift Footwork +12%',
-        descJa: '通常・低速どちらの移動も軽快に（回避性能UP）',
-        descEn: 'Boosts movement responsiveness in both Normal & Focus modes',
-        apply: (st) => { st.mods.speedMult = Math.min(1.5, st.mods.speedMult * 1.12); }
-      },
-      {
-        id: 'gauge_score',
-        icon: '🌕',
-        rare: false,
-        weight: 15,
-        nameJa: '霊力充填＆奉納 +8,000点',
-        nameEn: 'Spirit Charge +8,000 Score',
-        descJa: '霊撃ゲージ+65%＆ボーナススコア8,000点獲得',
-        descEn: 'Adds +65% Bomb Gauge and +8,000 bonus score immediately',
+        nameJa: '弾幕増設＋2 ＆ 火力覚醒',
+        nameEn: 'Multi-Way Shot +2 & Power',
+        bannerJa: '霊力覚醒 >> ショット本数＋2 ＆ 火力超強化！',
+        bannerEn: 'OVERDRIVE >> +2 SHOT STREAMS & POWER UP!',
+        descJa: 'ショット本数を増設し全火力+16%！弾幕の密度が激増',
+        descEn: 'Adds +2 extra shot streams and +16% overall damage!',
         apply: (st) => {
-          st.score += 8000;
-          addBombGauge(65);
+          st.mods.extraStreams = Math.min(4, (st.mods.extraStreams || 0) + 1);
+          st.mods.damageMult *= 1.16;
         }
       },
       {
-        id: 'extra_life',
+        id: 'homing_barrage',
+        icon: '✨',
+        nameJa: '追尾霊弾システム',
+        nameEn: 'Homing Spirit Barrage',
+        bannerJa: '霊力覚醒 >> 自動追尾の桜星霊弾を常時発射！',
+        bannerEn: 'OVERDRIVE >> HOMING SPIRIT BARRAGE!',
+        descJa: 'ボス＆式神へ自動誘導する高火力霊弾を常時追加発射',
+        descEn: 'Launches extra glowing homing spirit shots with every volley',
+        apply: (st) => {
+          st.mods.homingVolley = Math.min(4, (st.mods.homingVolley || 0) + 1);
+          st.mods.damageMult *= 1.10;
+        }
+      },
+      {
+        id: 'crit_burst',
+        icon: '🔥',
+        nameJa: '会心爆裂弾（2.5倍）',
+        nameEn: 'Critical Burst (2.5× DMG)',
+        bannerJa: '霊力覚醒 >> 会心爆裂弾！2.5倍金色クリティカル！',
+        bannerEn: 'OVERDRIVE >> 2.5× CRITICAL BURST SHOTS!',
+        descJa: '確率+25%で2.5倍ダメージ＆金色閃光＋スコア爆増',
+        descEn: '+25% chance for 2.5× golden critical bursts & bonus score',
+        apply: (st) => {
+          st.mods.critChance = Math.min(0.8, (st.mods.critChance || 0) + 0.25);
+          st.mods.damageMult *= 1.12;
+        }
+      },
+      {
+        id: 'hyper_rate',
+        icon: '⚡',
+        nameJa: '超速連射 ＆ 火力覚醒',
+        nameEn: 'Hyper Fire Rate & Power',
+        bannerJa: '霊力覚醒 >> 超速連射＋24% ＆ 火力＋18%！',
+        bannerEn: 'OVERDRIVE >> HYPER FIRE RATE +24% & DMG +18%!',
+        descJa: 'ショット連射速度を大幅加速＋全攻撃力+18%',
+        descEn: 'Massively accelerates firing cadence (+24%) & damage (+18%)',
+        apply: (st) => {
+          st.mods.fireRateMult = Math.min(2.6, st.mods.fireRateMult * 1.24);
+          st.mods.damageMult *= 1.18;
+        }
+      },
+      {
+        id: 'graze_fever',
+        icon: '🌟',
+        nameJa: 'グレイズ狂宴 ＆ 霊撃+1',
+        nameEn: 'Graze Fever & Bomb +1',
+        bannerJa: '霊力覚醒 >> 霊撃+1 ＆ グレイズ報酬2.5倍！',
+        bannerEn: 'OVERDRIVE >> +1 BOMB & 2.5× GRAZE FEVER!',
+        descJa: '霊撃+1即補充＆グレイズスコア・霊撃ゲージ上昇2.5倍',
+        descEn: '+1 Spirit Bomb immediately & 2.5× Graze score and gauge gain',
+        apply: (st) => {
+          st.bombs = Math.min(6, st.bombs + 1);
+          st.mods.grazeMult *= 2.5;
+        }
+      },
+      {
+        id: 'bomb_overdrive',
+        icon: '💥',
+        nameJa: '霊撃極大化 ＆ 補充+1',
+        nameEn: 'Bomb Overdrive & +1 Bomb',
+        bannerJa: '霊力覚醒 >> 霊撃+1補充 ＆ ボム威力＋35%！',
+        bannerEn: 'OVERDRIVE >> +1 BOMB & +35% BOMB POWER!',
+        descJa: '霊撃+1補充＆ボムの威力・持続時間を+35%強化',
+        descEn: '+1 Spirit Bomb & boosts bomb damage and duration by +35%',
+        apply: (st) => {
+          st.bombs = Math.min(6, st.bombs + 1);
+          st.mods.bombPowerMult *= 1.35;
+          st.mods.damageMult *= 1.12;
+        }
+      },
+      {
+        id: 'emergency_life',
         icon: '💖',
-        rare: true,
-        weight: 9,
-        nameJa: '残機回復 +1（レア）',
-        nameEn: 'Extra Life +1 (RARE)',
-        descJa: '貴重な残機を1つ回復（最大5機）！',
-        descEn: 'Restores +1 precious Life (max 5)!',
-        apply: (st) => { st.lives = Math.min(5, st.lives + 1); }
+        nameJa: '奇跡覚醒（残機+1＆霊撃+1）',
+        nameEn: 'Miracle Revival (+1 Life & Bomb)',
+        bannerJa: '奇跡覚醒 >> 残機+1 ＆ 霊撃+1 ＆ 火力UP！',
+        bannerEn: 'MIRACLE OVERDRIVE >> +1 LIFE, +1 BOMB & POWER!',
+        descJa: 'ピンチ時の自動奇跡回復！残機+1・霊撃+1・火力+15%',
+        descEn: 'Clutch auto-revival! +1 Life, +1 Bomb & +15% damage',
+        apply: (st) => {
+          st.lives = Math.min(5, st.lives + 1);
+          st.bombs = Math.min(6, st.bombs + 1);
+          st.mods.damageMult *= 1.15;
+        }
       }
     ];
 
@@ -2688,6 +2697,7 @@
       slowMoTimer: 0,
       waveClearDelay: 0,
       cutIn: null, // { charData, timer, maxTimer, isDeathbomb }
+      overdriveBanner: null, // { upgrade, waveCleared, timer, maxTimer }
       boss: null,
       shikigami: [],
       playerBullets: [],
@@ -2703,7 +2713,10 @@
         fireRateMult: 1,
         grazeMult: 1,
         bombPowerMult: 1,
-        speedMult: 1
+        speedMult: 1,
+        extraStreams: 0,
+        homingVolley: 0,
+        critChance: 0
       },
       upgradeCounts: {},
       currentUpgradeChoices: [],
@@ -3247,6 +3260,51 @@
           });
         });
       }
+
+      // 自動霊力覚醒：弾幕増設（extraStreams）による追加ショット
+      const extraStreams = state.mods.extraStreams || 0;
+      if (extraStreams > 0) {
+        if (ch.id === 'hotaru') {
+          for (let lv = 1; lv <= extraStreams; lv++) {
+            const ox = (isFocus ? 12 : 24) + lv * (isFocus ? 8 : 11);
+            [-ox, ox].forEach(posX => {
+              state.playerBeams.push({
+                x: p.x + posX, y: p.y - 10, width: isFocus ? 8 : 6,
+                dmg: 11 * dmgMul, life: 0.085, maxLife: 0.085, color: '#fde047'
+              });
+            });
+          }
+        } else {
+          for (let lv = 1; lv <= extraStreams; lv++) {
+            const ang = isFocus ? lv * 0.055 : 0.24 + lv * 0.12;
+            const ox = isFocus ? 12 + lv * 6 : 8 + lv * 5;
+            [-1, 1].forEach(dir => {
+              state.playerBullets.push({
+                x: p.x + dir * ox, y: p.y - 10,
+                vx: Math.sin(dir * ang) * 630, vy: -Math.cos(dir * ang) * 630,
+                dmg: 9.5 * dmgMul, r: 6.5, color: ch.palette.aura, shape: 'petal',
+                homing: isFocus ? 1.4 : 0
+              });
+            });
+          }
+        }
+      }
+
+      // 自動霊力覚醒：追尾霊弾システム（homingVolley）による自動誘導桜星弾
+      const homingLv = state.mods.homingVolley || 0;
+      if (homingLv > 0) {
+        const pairCount = Math.min(3, homingLv);
+        for (let k = 0; k < pairCount; k++) {
+          [-1, 1].forEach(dir => {
+            state.playerBullets.push({
+              x: p.x + dir * (20 + k * 8), y: p.y - 4,
+              vx: dir * (130 + k * 45), vy: -460,
+              dmg: (9.5 + homingLv * 1.6) * dmgMul, r: 6.8, color: '#fde047', shape: 'petal',
+              homing: 9.5
+            });
+          });
+        }
+      }
     }
 
     function triggerBomb(isDeathbomb = false) {
@@ -3319,11 +3377,22 @@
 
     function damageEnemy(target, dmg, isCloseBonus = false) {
       if (!target || target.entering) return;
-      target.hp -= dmg;
+      let finalDmg = dmg;
+      let isCrit = false;
+      if ((state.mods.critChance || 0) > 0 && Math.random() < state.mods.critChance) {
+        finalDmg *= 2.5;
+        isCrit = true;
+      }
+      target.hp -= finalDmg;
       target.hitFlash = 1;
-      state.score += Math.round(dmg * (isCloseBonus ? 6 : 4));
+      state.score += Math.round(finalDmg * (isCrit ? 8 : (isCloseBonus ? 6 : 4)));
       sfx.hit();
-      if (isCloseBonus && Math.random() < 0.25) {
+      if (isCrit) {
+        addBurst(target.x + (Math.random() - 0.5) * 26, target.y + (Math.random() - 0.5) * 18, '#fde047', 6, 45, 160, 3.2, 'star');
+        if (Math.random() < 0.35) {
+          addFloatText(target.x + (Math.random() - 0.5) * 34, target.y - 12, 'CRIT 2.5×!', '#fde047', 13, 0.55);
+        }
+      } else if (isCloseBonus && Math.random() < 0.25) {
         addFloatText(target.x + (Math.random() - 0.5) * 30, target.y + 18, 'CLOSE 1.5×!', '#fb923c', 12, 0.45);
       }
     }
@@ -3540,6 +3609,10 @@
         state.cutIn.timer -= dt;
         if (state.cutIn.timer <= 0) state.cutIn = null;
       }
+      if (state.overdriveBanner) {
+        state.overdriveBanner.timer -= dt;
+        if (state.overdriveBanner.timer <= 0) state.overdriveBanner = null;
+      }
 
       // ヒットストップ（ボス撃破瞬間の重み演出）
       if (state.hitstopTimer > 0) {
@@ -3714,7 +3787,7 @@
       } else if (state.waveClearDelay > 0) {
         state.waveClearDelay -= dt;
         if (state.waveClearDelay <= 0) {
-          openUpgradeModal();
+          applyAutoWaveOverdrive();
           return;
         }
       }
@@ -4869,6 +4942,7 @@
         drawItemsAndParticles();
         drawBombVFX();
         drawBombCutIn();
+        drawOverdriveBanner();
         drawInCanvasHUD();
       }
       ctx.restore();
@@ -5012,68 +5086,133 @@
       touchFocusState.textContent = state.input.touchFocusToggle ? 'ON' : 'OFF';
     }
 
-    function pickThreeUpgrades() {
-      const pool = UPGRADE_POOL.filter(u => !(u.id === 'extra_life' && state.lives >= 5));
-      const picked = [];
-      const available = pool.slice();
-      while (picked.length < 3 && available.length > 0) {
-        const totalW = available.reduce((s, x) => s + x.weight, 0);
-        let r = Math.random() * totalW;
-        let chosenIdx = 0;
-        for (let i = 0; i < available.length; i++) {
-          r -= available[i].weight;
-          if (r <= 0) { chosenIdx = i; break; }
-        }
-        picked.push(available.splice(chosenIdx, 1)[0]);
+    function drawOverdriveBanner() {
+      const ob = state.overdriveBanner;
+      if (!ob) return;
+      const prog = 1 - ob.timer / ob.maxTimer;
+      let alpha = 1;
+      let slideX = 0;
+      if (prog < 0.14) {
+        slideX = (1 - prog / 0.14) * -190;
+        alpha = prog / 0.14;
+      } else if (prog > 0.80) {
+        const out = (prog - 0.80) / 0.20;
+        slideX = out * 190;
+        alpha = 1 - out;
       }
-      return picked;
+
+      const u = ob.upgrade;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, alpha);
+
+      // 斜め和風ゴールド×紅の覚醒カットイン帯（操作を止めずに脳汁演出！）
+      ctx.save();
+      ctx.translate(0, H * 0.34);
+      ctx.rotate(-0.045);
+      const grad = ctx.createLinearGradient(0, -48, W, 48);
+      grad.addColorStop(0, 'rgba(15, 23, 42, 0.94)');
+      grad.addColorStop(0.5, 'rgba(159, 18, 57, 0.92)');
+      grad.addColorStop(1, 'rgba(15, 23, 42, 0.94)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(-36, -46, W + 72, 92);
+
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-36, -46); ctx.lineTo(W + 36, -46);
+      ctx.moveTo(-36, 46); ctx.lineTo(W + 36, 46);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(slideX, 0);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = '900 11px ui-monospace, monospace';
+      ctx.fillText(`✦ WAVE ${ob.waveCleared} CLEAR — AUTO OVERDRIVE ✦`, W / 2, H * 0.34 - 22);
+
+      ctx.fillStyle = '#fde047';
+      ctx.font = '900 16px sans-serif';
+      ctx.fillText(`${u.icon} ${L(u.bannerJa, u.bannerEn)}`, W / 2, H * 0.34 + 3);
+
+      ctx.fillStyle = '#ffe4e6';
+      ctx.font = '700 11px sans-serif';
+      ctx.fillText(L(u.descJa, u.descEn), W / 2, H * 0.34 + 25);
+      ctx.restore();
+
+      ctx.restore();
     }
 
-    function renderUpgradeChoices() {
-      const host = document.getElementById('upgradeChoices');
-      host.innerHTML = '';
-      document.getElementById('upgWaveKicker').textContent = `WAVE ${state.wave} CLEAR!`;
-      state.currentUpgradeChoices.forEach((u) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'upgrade-card' + (u.rare ? ' rare' : '');
-        btn.innerHTML = `
-          <div class="upg-icon">${u.icon}</div>
-          <div class="upg-body">
-            <div class="upg-name-row">
-              <span class="upg-name">${L(u.nameJa, u.nameEn)}</span>
-              ${u.rare ? '<span class="rare-badge">RARE</span>' : ''}
-            </div>
-            <div class="upg-desc">${L(u.descJa, u.descEn)}</div>
-          </div>
-        `;
-        btn.addEventListener('click', () => {
-          sfx.upgrade();
-          u.apply(state);
-          state.upgradeCounts[u.id] = (state.upgradeCounts[u.id] || 0) + 1;
-          trackGA('upgrade_select', {
-            upgrade_id: u.id,
-            wave: state.wave,
-            character: currentChar().id
-          });
-          upgradeOverlay.classList.add('hidden');
-          state.wave += 1;
-          state.screen = 'PLAYING';
-          spawnBossForWave(state.wave);
-          syncUpgradeHistoryUI();
-          syncSidebarUI();
-        });
-        host.appendChild(btn);
+    function chooseBestOverdriveUpgrade(clearedWave) {
+      const findById = (id) => UPGRADE_POOL.find(x => x.id === id) || UPGRADE_POOL[0];
+
+      // ピンチ時は最優先で奇跡の自動回復覚醒！
+      if (state.lives <= 1 && state.lives < 5) {
+        return findById('emergency_life');
+      }
+      // ボム切れ時は最優先で霊撃極大化＆即補充！
+      if (state.bombs <= 0) {
+        return findById('bomb_overdrive');
+      }
+
+      // Wave 1〜5 は最も視覚的・爽快感の大きい順に自動解放して脳汁MAXへ！
+      const showcaseOrder = ['multi_way', 'homing_barrage', 'crit_burst', 'hyper_rate', 'graze_fever'];
+      if (clearedWave <= showcaseOrder.length) {
+        return findById(showcaseOrder[clearedWave - 1]);
+      }
+
+      // Wave 6 以降は火力・弾幕密度がさらに爆発する高インフレ強化を自動ローテーション
+      const chaosLoop = ['multi_way', 'crit_burst', 'homing_barrage', 'hyper_rate', 'bomb_overdrive', 'graze_fever'];
+      for (let i = 0; i < chaosLoop.length; i++) {
+        const id = chaosLoop[(clearedWave + i) % chaosLoop.length];
+        if (id === 'multi_way' && (state.mods.extraStreams || 0) >= 4) continue;
+        if (id === 'homing_barrage' && (state.mods.homingVolley || 0) >= 4) continue;
+        if (id === 'crit_burst' && (state.mods.critChance || 0) >= 0.8) continue;
+        return findById(id);
+      }
+      return findById('hyper_rate');
+    }
+
+    function applyAutoWaveOverdrive() {
+      const clearedWave = state.wave;
+      const u = chooseBestOverdriveUpgrade(clearedWave);
+      sfx.upgrade();
+      u.apply(state);
+      state.upgradeCounts[u.id] = (state.upgradeCounts[u.id] || 0) + 1;
+      if (clearedWave >= 6) {
+        state.score += 10000;
+      }
+
+      // 自機周囲に黄金＆桜の覚醒オーラ爆散！
+      addBurst(state.player.x, state.player.y, '#fde047', 26, 70, 240, 4.4, 'star');
+      addBurst(state.player.x, state.player.y, currentChar().palette.aura, 20, 50, 190, 4.0, 'petal');
+      state.screenShake = Math.max(state.screenShake, 8);
+
+      state.overdriveBanner = {
+        upgrade: u,
+        waveCleared: clearedWave,
+        timer: 1.75,
+        maxTimer: 1.75
+      };
+
+      trackGA('upgrade_select', {
+        upgrade_id: u.id,
+        wave: clearedWave,
+        character: currentChar().id,
+        auto_granted: true
       });
+
+      upgradeOverlay.classList.add('hidden');
+      state.wave += 1;
+      state.screen = 'PLAYING';
+      spawnBossForWave(state.wave);
+      syncUpgradeHistoryUI();
+      syncSidebarUI();
     }
 
     function openUpgradeModal() {
-      state.screen = 'UPGRADE';
-      state.input.dragPointerId = null;
-      state.currentUpgradeChoices = pickThreeUpgrades();
-      renderUpgradeChoices();
-      upgradeOverlay.classList.remove('hidden');
-      syncSidebarUI();
+      // 選択の手間を省き、自動で最も爽快な霊力覚醒へ直行
+      applyAutoWaveOverdrive();
     }
 
     function startNewRun() {
@@ -5090,6 +5229,7 @@
       state.slowMoTimer = 0;
       state.waveClearDelay = 0;
       state.cutIn = null;
+      state.overdriveBanner = null;
       state.activeBomb = null;
       state.shikigami.length = 0;
       state.playerBullets.length = 0;
@@ -5099,7 +5239,16 @@
       state.items.length = 0;
       state.particles.length = 0;
       state.floatTexts.length = 0;
-      state.mods = { damageMult: 1, fireRateMult: 1, grazeMult: 1, bombPowerMult: 1, speedMult: 1 };
+      state.mods = {
+        damageMult: 1,
+        fireRateMult: 1,
+        grazeMult: 1,
+        bombPowerMult: 1,
+        speedMult: 1,
+        extraStreams: 0,
+        homingVolley: 0,
+        critChance: 0
+      };
       state.upgradeCounts = {};
 
       const p = state.player;
@@ -5323,9 +5472,6 @@
       syncSideBossInfo();
       syncUpgradeHistoryUI();
       syncSidebarUI();
-      if (state.screen === 'UPGRADE') {
-        renderUpgradeChoices();
-      }
     }
 
     buildCharSelector();
