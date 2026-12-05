@@ -25,6 +25,28 @@
     diamonds: 3
   };
   const RANK_LABEL = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  const STORAGE_KEYS = {
+    stockSide: 'sltr_stock_side',
+    stockPos: 'sltr_stock_pos'
+  };
+
+  function readPref(key, allowed, fallback) {
+    try {
+      const val = window.localStorage.getItem(key);
+      if (val && allowed.includes(val)) return val;
+    } catch (err) {
+      // Safe fallback when storage is unavailable
+    }
+    return fallback;
+  }
+
+  function writePref(key, val) {
+    try {
+      window.localStorage.setItem(key, val);
+    } catch (err) {
+      // Safe no-op
+    }
+  }
 
   function initAnalytics() {
     try {
@@ -944,6 +966,7 @@
       }
       const next = this.queue.shift();
       const dir = Math.random() < 0.5 ? -1 : 1;
+      const fromLowerHalf = next.y > window.innerHeight * 0.55;
       this.activeCard = {
         suit: next.suit,
         rank: next.rank,
@@ -951,7 +974,7 @@
         x: next.x,
         y: next.y,
         vx: dir * randRange(2.8, 6.2),
-        vy: randRange(-9.5, -4.5)
+        vy: fromLowerHalf ? randRange(-17.5, -11.5) : randRange(-9.5, -4.5)
       };
     }
 
@@ -1078,6 +1101,8 @@
       this.statMovesEl = document.getElementById('stat-moves');
       this.statTimeEl = document.getElementById('stat-time');
       this.btnDrawMode = document.getElementById('btn-draw-mode');
+      this.btnStockSide = document.getElementById('btn-stock-side');
+      this.btnStockPos = document.getElementById('btn-stock-pos');
       this.btnSound = document.getElementById('btn-sound');
       this.btnHint = document.getElementById('btn-hint');
       this.btnUndo = document.getElementById('btn-undo');
@@ -1098,8 +1123,10 @@
       this.btnVictoryWatch = document.getElementById('btn-victory-watch');
       this.waterfall = new VictoryWaterfall(document.getElementById('victory-canvas'));
 
-      // Game State
+      // Game & Layout State
       this.drawCount = 1;
+      this.stockSide = readPref(STORAGE_KEYS.stockSide, ['left', 'right'], 'left');
+      this.stockPos = readPref(STORAGE_KEYS.stockPos, ['top', 'bottom'], 'top');
       this.state = {
         stock: [],
         waste: [],
@@ -1148,10 +1175,82 @@
       };
 
       this.initPersistentCards();
+      this.applyLayoutAttributes();
       this.bindEvents();
       initAnalytics();
-      trackAnalytics('game_app_loaded', { draw_mode: this.drawCount });
+      trackAnalytics('game_app_loaded', {
+        draw_mode: this.drawCount,
+        stock_side: this.stockSide,
+        stock_pos: this.stockPos
+      });
       this.startNewGame(false);
+    }
+
+    applyLayoutAttributes() {
+      this.boardStage.dataset.stockSide = this.stockSide;
+      this.boardStage.dataset.stockPos = this.stockPos;
+
+      if (this.btnStockSide) {
+        const isRight = this.stockSide === 'right';
+        this.btnStockSide.textContent = isRight ? '右▶' : '◀左';
+        this.btnStockSide.classList.toggle('is-custom', isRight);
+        this.btnStockSide.setAttribute(
+          'aria-label',
+          isRight ? '山札の左右位置：現在右（クリックで左へ切替）' : '山札の左右位置：現在左（クリックで右へ切替）'
+        );
+      }
+
+      if (this.btnStockPos) {
+        const isBottom = this.stockPos === 'bottom';
+        this.btnStockPos.textContent = isBottom ? '▼下' : '▲上';
+        this.btnStockPos.classList.toggle('is-custom', isBottom);
+        this.btnStockPos.setAttribute(
+          'aria-label',
+          isBottom ? '山札の上下位置：現在下部（クリックで上部へ切替）' : '山札の上下位置：現在上部（クリックで下部へ切替）'
+        );
+      }
+    }
+
+    updateBoardLayout(nextSide, nextPos) {
+      if (nextSide === this.stockSide && nextPos === this.stockPos) return;
+      this.cancelDrag(false);
+      this.stockSide = nextSide;
+      this.stockPos = nextPos;
+      writePref(STORAGE_KEYS.stockSide, this.stockSide);
+      writePref(STORAGE_KEYS.stockPos, this.stockPos);
+
+      this.applyLayoutAttributes();
+      // Force synchronous layout reflow so slot coordinates reflect the new grid order immediately
+      void this.boardStage.offsetHeight;
+
+      this.sound.playLift(0.7);
+      let landedSoundPlayed = false;
+      this.syncBoardVisuals({
+        animate: true,
+        duration: 310,
+        arcHeight: 34,
+        onCardLand: () => {
+          if (!landedSoundPlayed) {
+            landedSoundPlayed = true;
+            this.sound.playLand(0.65);
+          }
+        }
+      });
+
+      if (!this.isWon && !this.advisorBar.classList.contains('is-deadlock')) {
+        const posLabel = this.stockPos === 'bottom' ? '下部' : '上部';
+        const sideLabel = this.stockSide === 'right' ? '右' : '左';
+        this.setAdvisorMessage(
+          'AIナビ',
+          `山札をボード${posLabel}・${sideLabel}側に配置しました。プレイ中でも自在に切り替えられます。`,
+          'normal'
+        );
+      }
+
+      trackAnalytics('layout_change', {
+        stock_side: this.stockSide,
+        stock_pos: this.stockPos
+      });
     }
 
     /* ----------------------------------------------------------------------
@@ -1263,6 +1362,22 @@
         this.btnDrawMode.textContent = this.drawCount === 1 ? '1枚めくり' : '3枚めくり';
         this.startNewGame(true);
       });
+
+      if (this.btnStockSide) {
+        this.btnStockSide.addEventListener('click', () => {
+          this.sound.unlock();
+          const nextSide = this.stockSide === 'left' ? 'right' : 'left';
+          this.updateBoardLayout(nextSide, this.stockPos);
+        });
+      }
+
+      if (this.btnStockPos) {
+        this.btnStockPos.addEventListener('click', () => {
+          this.sound.unlock();
+          const nextPos = this.stockPos === 'top' ? 'bottom' : 'top';
+          this.updateBoardLayout(this.stockSide, nextPos);
+        });
+      }
 
       this.themeButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1637,7 +1752,14 @@
         let fanOffset = 0;
         if (this.drawCount === 3 && wasteLen > 0) {
           const firstVisibleIdx = Math.max(0, wasteLen - visibleCount);
-          if (idx >= firstVisibleIdx) {
+          if (this.stockSide === 'right') {
+            if (idx < firstVisibleIdx) {
+              fanOffset = -(visibleCount - 1) * fanStep;
+            } else {
+              const visIdx = idx - firstVisibleIdx;
+              fanOffset = -(visibleCount - 1 - visIdx) * fanStep;
+            }
+          } else if (idx >= firstVisibleIdx) {
             fanOffset = (idx - firstVisibleIdx) * fanStep;
           }
         }
@@ -1674,7 +1796,10 @@
 
       this.state.tableau.forEach((pile, colIdx) => {
         const tRect = this.getSlotCoords(this.slotTableaus[colIdx]);
-        const availableH = Math.max(cardH + 24, stageRect.height - tRect.y - 10);
+        const bottomBoundary = this.stockPos === 'bottom'
+          ? Math.max(tRect.y + cardH + 12, stockRect.y - 14)
+          : stageRect.height - 10;
+        const availableH = Math.max(cardH + 12, bottomBoundary - tRect.y);
 
         let faceDownCount = 0;
         let faceUpCount = 0;
@@ -1687,8 +1812,17 @@
         const maxExtra = Math.max(12, availableH - cardH);
         const compress = neededExtra > maxExtra ? maxExtra / neededExtra : 1;
 
-        const downGap = Math.max(6, baseFaceDownGap * compress);
-        const upGap = Math.max(15, baseFaceUpGap * compress);
+        let downGap = Math.max(6, baseFaceDownGap * compress);
+        let upGap = Math.max(15, baseFaceUpGap * compress);
+
+        if (this.stockPos === 'bottom') {
+          const actualExtra = faceDownCount * downGap + faceUpCount * upGap;
+          if (actualExtra > maxExtra && actualExtra > 0) {
+            const strictScale = maxExtra / actualExtra;
+            downGap *= strictScale;
+            upGap *= strictScale;
+          }
+        }
 
         let curY = tRect.y;
         pile.forEach((card, idx) => {

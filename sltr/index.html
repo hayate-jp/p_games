@@ -40,6 +40,12 @@
 
       <div class="top-controls">
         <button id="btn-draw-mode" type="button" class="ctrl-btn" title="めくり枚数の切替">1枚めくり</button>
+        <div class="layout-switcher" role="group" aria-label="山札の配置切替">
+          <span class="layout-tag" aria-hidden="true">山札</span>
+          <button id="btn-stock-side" type="button" class="layout-seg-btn" title="山札の左右位置を切替（左 / 右）" aria-label="山札の左右位置：現在左（クリックで右へ切替）">◀左</button>
+          <span class="layout-sep" aria-hidden="true"></span>
+          <button id="btn-stock-pos" type="button" class="layout-seg-btn" title="山札エリアの上下位置を切替（上部 / 下部）" aria-label="山札の上下位置：現在上部（クリックで下部へ切替）">▲上</button>
+        </div>
         <div class="theme-switcher" role="group" aria-label="テーマ切替">
           <button type="button" class="theme-dot active" data-theme-target="green" title="カジノグリーン" aria-label="カジノグリーン"></button>
           <button type="button" class="theme-dot" data-theme-target="dark" title="モダンダーク" aria-label="モダンダーク"></button>
@@ -63,7 +69,7 @@
       </div>
     </section>
 
-    <main id="board-stage" class="board-stage" aria-label="ソリティア盤面">
+    <main id="board-stage" class="board-stage" data-stock-side="left" data-stock-pos="top" aria-label="ソリティア盤面">
       <div class="board-grid">
         <section class="top-row" aria-label="山札・捨て札・組札">
           <div id="slot-stock" class="card-slot stock-slot" data-pile="stock" role="button" tabindex="0" aria-label="山札を引く">
