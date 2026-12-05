@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>AI論理ナビ付きマインスイーパー | ブラウザゲームコレクション</title>
+  <meta name="description" content="運ゲーを排除した論理盤面生成と、推理根拠を文章＆ガイドラインで解説するAI論理ナビ搭載のマインスイーパー。日英切替・コード操作・Web Audio効果音対応。" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body data-lang="ja">
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="top-left">
+        <a href="../index.html" class="ui-btn back-link" id="portal-back-link">
+          <span aria-hidden="true">←</span>
+          <span data-i18n="back_home">一覧へ</span>
+        </a>
+        <div class="brand">
+          <span class="brand-badge" aria-hidden="true">💣</span>
+          <h1 class="brand-title" data-i18n="app_title">論理マインスイーパー</h1>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <label class="select-wrap" for="difficulty-select">
+          <span class="sr-only" data-i18n="difficulty_label">難易度</span>
+          <select id="difficulty-select" class="ui-select" aria-label="難易度選択">
+            <option value="beginner" data-i18n="diff_beginner">初級 (9×9 / 10)</option>
+            <option value="intermediate" data-i18n="diff_intermediate">中級 (16×16 / 40)</option>
+            <option value="expert" data-i18n="diff_expert">上級 (16×30 / 99)</option>
+          </select>
+        </label>
+
+        <button id="lang-toggle-btn" type="button" class="ui-btn" aria-label="言語切替">EN / 日本語</button>
+        <button id="sound-toggle-btn" type="button" class="ui-btn icon-only" title="サウンド切替" aria-label="サウンド切替">🔊</button>
+      </div>
+    </header>
+
+    <section class="hud-bar" aria-label="ゲームステータスと操作">
+      <div class="hud-meters">
+        <div class="meter-box" title="残地雷数">
+          <span class="meter-icon" aria-hidden="true">🚩</span>
+          <span class="meter-label" data-i18n="mines_label">地雷</span>
+          <span id="mine-counter" class="meter-value">010</span>
+        </div>
+
+        <button id="reset-btn" type="button" class="face-btn" title="新しいゲーム" aria-label="新しいゲーム">🙂</button>
+
+        <div class="meter-box" title="経過時間">
+          <span class="meter-icon" aria-hidden="true">⏱</span>
+          <span class="meter-label" data-i18n="time_label">時間</span>
+          <span id="timer-display" class="meter-value">000</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <div class="mode-toggle" role="group" aria-label="タップ操作モード">
+          <button id="mode-dig-btn" type="button" class="mode-btn active" data-mode="dig">
+            <span aria-hidden="true">⛏</span>
+            <span data-i18n="mode_dig">掘る</span>
+          </button>
+          <button id="mode-flag-btn" type="button" class="mode-btn" data-mode="flag">
+            <span aria-hidden="true">🚩</span>
+            <span data-i18n="mode_flag">旗</span>
+          </button>
+          <button id="qmark-toggle-btn" type="button" class="mode-btn compact" title="？マーク使用切替" aria-pressed="true">?</button>
+        </div>
+
+        <button id="ai-nav-btn" type="button" class="ui-btn ai-btn" aria-pressed="false">
+          <span aria-hidden="true">🧠</span>
+          <span data-i18n="ai_nav_btn">AI論理ナビ</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="ai-nav-panel" class="ai-nav-panel" aria-live="polite">
+      <div class="ai-nav-header">
+        <span id="ai-nav-badge" class="ai-nav-badge" data-i18n="ai_badge_ready">論理ナビ待機中</span>
+        <span id="board-quality-badge" class="quality-badge hidden"></span>
+      </div>
+      <div class="ai-nav-body">
+        <p id="ai-nav-text" class="ai-nav-text" data-i18n="ai_intro">
+          最初の1マスは必ず安全に開きます。迷ったら「AI論理ナビ」を押すと、確定マスと推理根拠をガイド表示します。
+        </p>
+        <div class="ai-nav-controls">
+          <button id="ai-apply-btn" type="button" class="ui-btn apply-btn hidden" data-i18n="ai_apply">この手を実行</button>
+        </div>
+      </div>
+    </section>
+
+    <main class="stage-area">
+      <div id="board-container" class="board-container" data-difficulty="beginner">
+        <div class="board-viewport">
+          <div id="board-grid" class="board-grid" role="grid" aria-label="マインスイーパー盤面"></div>
+          <svg id="nav-svg-overlay" class="nav-svg-overlay" aria-hidden="true"></svg>
+        </div>
+      </div>
+    </main>
+
+    <footer class="legend-bar">
+      <div class="legend-items">
+        <span class="legend-chip"><i class="swatch source"></i><span data-i18n="legend_source">根拠数字</span></span>
+        <span class="legend-chip"><i class="swatch safe"></i><span data-i18n="legend_safe">安全確定</span></span>
+        <span class="legend-chip"><i class="swatch mine"></i><span data-i18n="legend_mine">地雷確定</span></span>
+        <span class="legend-chip"><i class="swatch related"></i><span data-i18n="legend_related">関連/候補</span></span>
+      </div>
+      <p class="controls-tip" data-i18n="controls_tip">
+        左クリック/タップ: 開放 ｜ 右クリック/長押し: 旗 ｜ 数字タップ: 一括開放（コード）
+      </p>
+    </footer>
+  </div>
+
+  <div id="gameover-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div id="modal-emoji" class="modal-emoji" aria-hidden="true">🎉</div>
+      <h2 id="modal-title" class="modal-title">クリア！</h2>
+      <p id="modal-desc" class="modal-desc">すべての安全マスを論理的に開放しました。</p>
+      <div class="modal-stats">
+        <div class="m-stat">
+          <span class="m-label" data-i18n="modal_stat_diff">難易度</span>
+          <strong id="modal-diff">-</strong>
+        </div>
+        <div class="m-stat">
+          <span class="m-label" data-i18n="modal_stat_time">タイム</span>
+          <strong id="modal-time">000s</strong>
+        </div>
+        <div class="m-stat">
+          <span class="m-label" data-i18n="modal_stat_nav">ナビ使用</span>
+          <strong id="modal-nav-count">0</strong>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="modal-replay-btn" type="button" class="ui-btn primary-btn" data-i18n="modal_replay">もう一度プレイ</button>
+        <button id="modal-close-btn" type="button" class="ui-btn" data-i18n="modal_review">盤面を見る</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../ga4.js"></script>
+  <script src="./game.js" defer></script>
+</body>
+</html>

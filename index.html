@@ -193,6 +193,11 @@
       box-shadow: 0 10px 24px rgba(16, 185, 129, 0.42);
     }
 
+    .cta-btn.mns {
+      background: linear-gradient(135deg, #f59e0b, #0ea5e9);
+      box-shadow: 0 10px 24px rgba(245, 158, 11, 0.4);
+    }
+
     .cta-btn:hover {
       transform: translateY(-2px);
       filter: brightness(1.07);
@@ -340,6 +345,9 @@
         <a href="./sltr/index.html" onclick="trackGameSelect('solitaire', 'header')" style="color:#6ee7b7;" data-i18n="nav_sltr">
           ソリティア →
         </a>
+        <a href="./mns/index.html" onclick="trackGameSelect('minesweeper', 'header')" style="color:#fde68a;" data-i18n="nav_mns">
+          マインスイーパー →
+        </a>
         <span id="langToggleHost"></span>
       </nav>
     </header>
@@ -387,6 +395,10 @@
         </a>
         <a href="./sltr/index.html" onclick="trackGameSelect('solitaire', 'hero')" class="cta-btn sltr">
           <span data-i18n="cta_sltr">🃏 モダン・ソリティア</span>
+          <span>▶</span>
+        </a>
+        <a href="./mns/index.html" onclick="trackGameSelect('minesweeper', 'hero')" class="cta-btn mns">
+          <span data-i18n="cta_mns">💣 論理マインスイーパー</span>
           <span>▶</span>
         </a>
       </div>
@@ -521,13 +533,28 @@
         <div class="card-top">
           <div class="card-header-row">
             <span class="card-icon">🃏♠️</span>
-            <span class="genre-pill new" data-i18n="pill_sltr">NEW! トランプ・パズル</span>
+            <span class="genre-pill" data-i18n="pill_sltr">トランプ・パズル</span>
           </div>
           <h2 data-i18n="card_sltr_title">モダン・ソリティア（クロンダイク）</h2>
           <p data-i18n="card_sltr_desc">リアルな手積み未整列感×放物線3Dフリップ×慣性ドラッグ物理！クリア保証配牌・AI最善手ナビ・手詰まり巻き戻し・3テーマ切替＆勝利の滝演出を搭載。</p>
         </div>
         <a href="./sltr/index.html" onclick="trackGameSelect('solitaire', 'card')" class="card-link" style="color:#6ee7b7;">
           <span data-i18n="link_sltr">▶ モダン・ソリティアをプレイする</span>
+        </a>
+      </article>
+
+      <!-- 10. AI論理ナビ付きマインスイーパー -->
+      <article class="card">
+        <div class="card-top">
+          <div class="card-header-row">
+            <span class="card-icon">💣🧠</span>
+            <span class="genre-pill new" data-i18n="pill_mns">NEW! AI論理パズル</span>
+          </div>
+          <h2 data-i18n="card_mns_title">AI論理ナビ付きマインスイーパー</h2>
+          <p data-i18n="card_mns_desc">運ゲーを排除した論理検証済み盤面生成×推理根拠を文章とガイドラインで可視化するAI論理ナビ搭載！コード一括開放・日英切替・Web Audio効果音に対応。</p>
+        </div>
+        <a href="./mns/index.html" onclick="trackGameSelect('minesweeper', 'card')" class="card-link" style="color:#fde68a;">
+          <span data-i18n="link_mns">▶ 論理マインスイーパーをプレイする</span>
         </a>
       </article>
     </section>
@@ -557,9 +584,10 @@
           nav_stg: '花月夜STG →',
           nav_nbk: 'ネオン崩し →',
           nav_sltr: 'ソリティア →',
+          nav_mns: 'マインスイーパー →',
           hero_tag: 'ボードゲーム × カード × アクション × パズル × STG × ブロック崩し',
           hero_h1: '思考と反射で楽しむ、<br />PC・スマホ対応ブラウザゲーム集',
-          hero_desc: 'リッチなカード物理と未整列感を極めた「モダン・ソリティア」、AI最善手解説付き「オセロ」「チェス」「花札（こいこい）」、和風弾幕「幻想弾幕・花月夜」、自動強化＆AUTO追尾搭載「NEON CHAOS BREAKER」まで無料で遊べます。',
+          hero_desc: '推理根拠を図解する「論理マインスイーパー」、リッチなカード物理の「モダン・ソリティア」、AI最善手解説付き「オセロ」「チェス」「花札（こいこい）」、和風弾幕STGやブロック崩しまで無料で遊べます。',
           cta_reversi: '⚫⚪ オセロをプレイ',
           cta_chess: '♔ チェスをプレイ',
           cta_gdb: '🟢 ゴムdeびょーん',
@@ -569,6 +597,7 @@
           cta_stg: '🌸 幻想弾幕・花月夜',
           cta_nbk: '⚡ ネオン・カオス崩し',
           cta_sltr: '🃏 モダン・ソリティア',
+          cta_mns: '💣 論理マインスイーパー',
           sub_note: '登録不要・無料・PC / スマートフォン完全対応',
           section_title: '🕹️ 公開中のゲーム一覧',
           pill_reversi: 'AI戦略ボードゲーム',
@@ -603,15 +632,19 @@
           card_nbk_title: 'NEON CHAOS BREAKER',
           card_nbk_desc: '王道パドル操作×クリア毎の自動OVERDRIVE強化×賢いAUTO追尾AI！120球マルチボール・貫通ブレイズ・ツインレーザー・残り3個ホーミング搭載。',
           link_nbk: '▶ ネオン・カオス崩しをプレイする',
-          pill_sltr: 'NEW! トランプ・パズル',
+          pill_sltr: 'トランプ・パズル',
           card_sltr_title: 'モダン・ソリティア（クロンダイク）',
           card_sltr_desc: 'リアルな手積み未整列感×放物線3Dフリップ×慣性ドラッグ物理！クリア保証配牌・AI最善手ナビ・手詰まり巻き戻し・3テーマ切替＆勝利の滝演出を搭載。',
           link_sltr: '▶ モダン・ソリティアをプレイする',
+          pill_mns: 'NEW! AI論理パズル',
+          card_mns_title: 'AI論理ナビ付きマインスイーパー',
+          card_mns_desc: '運ゲーを排除した論理検証済み盤面生成×推理根拠を文章とガイドラインで可視化するAI論理ナビ搭載！コード一括開放・日英切替・Web Audio効果音に対応。',
+          link_mns: '▶ 論理マインスイーパーをプレイする',
           footer_ga: '当サイトではアクセス状況の把握とサービス改善のため Google Analytics を利用しています（個人を特定する情報は収集しません）。'
         },
         en: {
-          _pageTitle: 'Browser Game Collection (Solitaire, Othello, Chess, Danmaku STG, Neon Breaker & More)',
-          _metaDesc: 'Play free browser games on PC & mobile: Modern Solitaire with organic card physics, Neon Chaos Breaker, Kagetsuya Danmaku STG, AI Othello, Chess, Hanafuda, and Tetris NEO.',
+          _pageTitle: 'Browser Game Collection (Logic Minesweeper, Solitaire, Othello, Chess & More)',
+          _metaDesc: 'Play free browser games on PC & mobile: AI Logic Minesweeper, Modern Solitaire, Neon Chaos Breaker, Kagetsuya Danmaku STG, AI Othello, Chess, Hanafuda, and Tetris NEO.',
           logo_title: '🎮 Browser Game Collection',
           logo_badge: 'Free • Instant Play',
           nav_reversi: 'Othello →',
@@ -623,9 +656,10 @@
           nav_stg: 'Danmaku STG →',
           nav_nbk: 'Neon Breaker →',
           nav_sltr: 'Solitaire →',
+          nav_mns: 'Minesweeper →',
           hero_tag: 'Board × Card × Action × Puzzle × STG × Brick Breaker',
           hero_h1: 'Strategy & Reflex Browser Games<br />for PC and Mobile',
-          hero_desc: 'Enjoy Modern Solitaire with tactile organic card physics, AI-guided Othello, Chess, and Hanafuda (Koi-Koi), Touhou-style bullet hell Kagetsuya Danmaku, Neon Chaos Breaker, and Tetris NEO — free in your browser.',
+          hero_desc: 'Enjoy AI Logic Minesweeper with visual proof guides, Modern Solitaire with tactile card physics, AI-guided Othello, Chess, and Hanafuda, Touhou-style Danmaku STG, and Neon Chaos Breaker — free in your browser.',
           cta_reversi: '⚫⚪ Play Othello',
           cta_chess: '♔ Play Chess',
           cta_gdb: '🟢 Elastic Bounce',
@@ -635,6 +669,7 @@
           cta_stg: '🌸 Kagetsuya Danmaku',
           cta_nbk: '⚡ Neon Chaos Breaker',
           cta_sltr: '🃏 Modern Solitaire',
+          cta_mns: '💣 Logic Minesweeper',
           sub_note: 'No sign-up required • Free • Optimized for PC & Mobile',
           section_title: '🕹️ Featured Games',
           pill_reversi: 'AI Strategy Board',
@@ -669,10 +704,14 @@
           card_nbk_title: 'NEON CHAOS BREAKER',
           card_nbk_desc: 'Classic paddle arcade × Auto OVERDRIVE upgrades × Smart AUTO-track AI! Unleash 120 balls, blaze pierce fireballs, twin paddle lasers & finish homing.',
           link_nbk: '▶ Play Neon Chaos Breaker',
-          pill_sltr: 'NEW! Card Puzzle',
+          pill_sltr: 'Card Puzzle',
           card_sltr_title: 'Modern Solitaire (Klondike)',
           card_sltr_desc: 'Tactile organic card stacking × parabolic 3D flips × inertia drag physics! Includes guaranteed solvable deals, AI best-move advisor, 3 themes & classic victory cascade.',
           link_sltr: '▶ Play Modern Solitaire',
+          pill_mns: 'NEW! AI Logic Puzzle',
+          card_mns_title: 'AI Logic Minesweeper',
+          card_mns_desc: 'No-guess logic-verified board generation × visual AI deduction advisor with SVG proof lines & bilingual explanations! Supports chording, long-press flags & Web Audio.',
+          link_mns: '▶ Play Logic Minesweeper',
           footer_ga: 'This site uses Google Analytics to understand traffic and improve the experience (no personally identifiable information is collected).'
         }
       };
