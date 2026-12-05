@@ -198,6 +198,11 @@
       box-shadow: 0 10px 24px rgba(245, 158, 11, 0.4);
     }
 
+    .cta-btn.geo {
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      box-shadow: 0 10px 24px rgba(14, 165, 233, 0.4);
+    }
+
     .cta-btn:hover {
       transform: translateY(-2px);
       filter: brightness(1.07);
@@ -348,6 +353,9 @@
         <a href="./mns/index.html" onclick="trackGameSelect('minesweeper', 'header')" style="color:#fde68a;" data-i18n="nav_mns">
           マインスイーパー →
         </a>
+        <a href="./geo/index.html" onclick="trackGameSelect('location_memo_map', 'header')" style="color:#7dd3fc;" data-i18n="nav_geo">
+          現在地メモマップ →
+        </a>
         <span id="langToggleHost"></span>
       </nav>
     </header>
@@ -399,6 +407,10 @@
         </a>
         <a href="./mns/index.html" onclick="trackGameSelect('minesweeper', 'hero')" class="cta-btn mns">
           <span data-i18n="cta_mns">💣 論理マインスイーパー</span>
+          <span>▶</span>
+        </a>
+        <a href="./geo/index.html" onclick="trackGameSelect('location_memo_map', 'hero')" class="cta-btn geo">
+          <span data-i18n="cta_geo">📍 現在地メモマップ</span>
           <span>▶</span>
         </a>
       </div>
@@ -548,13 +560,28 @@
         <div class="card-top">
           <div class="card-header-row">
             <span class="card-icon">💣🧠</span>
-            <span class="genre-pill new" data-i18n="pill_mns">NEW! AI論理パズル</span>
+            <span class="genre-pill" data-i18n="pill_mns">AI論理パズル</span>
           </div>
           <h2 data-i18n="card_mns_title">AI論理ナビ付きマインスイーパー</h2>
           <p data-i18n="card_mns_desc">運ゲーを排除した論理検証済み盤面生成×推理根拠を文章とガイドラインで可視化するAI論理ナビ搭載！コード一括開放・日英切替・Web Audio効果音に対応。</p>
         </div>
         <a href="./mns/index.html" onclick="trackGameSelect('minesweeper', 'card')" class="card-link" style="color:#fde68a;">
           <span data-i18n="link_mns">▶ 論理マインスイーパーをプレイする</span>
+        </a>
+      </article>
+
+      <!-- 11. 現在地メモ記録マップ -->
+      <article class="card">
+        <div class="card-top">
+          <div class="card-header-row">
+            <span class="card-icon">📍🗺️</span>
+            <span class="genre-pill new" data-i18n="pill_geo">NEW! マップツール</span>
+          </div>
+          <h2 data-i18n="card_geo_title">現在地メモ記録マップ</h2>
+          <p data-i18n="card_geo_desc">OpenStreetMap＆国土地理院タイル対応の自前マップ！現在地マーカーをタップするだけでその瞬間の日時・座標・メモをローカル保存＆ピン表示できます。</p>
+        </div>
+        <a href="./geo/index.html" onclick="trackGameSelect('location_memo_map', 'card')" class="card-link" style="color:#7dd3fc;">
+          <span data-i18n="link_geo">▶ 現在地メモマップを開く</span>
         </a>
       </article>
     </section>
@@ -585,9 +612,10 @@
           nav_nbk: 'ネオン崩し →',
           nav_sltr: 'ソリティア →',
           nav_mns: 'マインスイーパー →',
-          hero_tag: 'ボードゲーム × カード × アクション × パズル × STG × ブロック崩し',
+          nav_geo: '現在地メモマップ →',
+          hero_tag: 'ボードゲーム × カード × アクション × パズル × STG × ブロック崩し × マップ',
           hero_h1: '思考と反射で楽しむ、<br />PC・スマホ対応ブラウザゲーム集',
-          hero_desc: '推理根拠を図解する「論理マインスイーパー」、リッチなカード物理の「モダン・ソリティア」、AI最善手解説付き「オセロ」「チェス」「花札（こいこい）」、和風弾幕STGやブロック崩しまで無料で遊べます。',
+          hero_desc: '推理根拠を図解する「論理マインスイーパー」、リッチなカード物理の「モダン・ソリティア」、現在地をピン記録できる「現在地メモマップ」、AI最善手解説付き「オセロ」「チェス」「花札」まで無料で利用できます。',
           cta_reversi: '⚫⚪ オセロをプレイ',
           cta_chess: '♔ チェスをプレイ',
           cta_gdb: '🟢 ゴムdeびょーん',
@@ -598,6 +626,7 @@
           cta_nbk: '⚡ ネオン・カオス崩し',
           cta_sltr: '🃏 モダン・ソリティア',
           cta_mns: '💣 論理マインスイーパー',
+          cta_geo: '📍 現在地メモマップ',
           sub_note: '登録不要・無料・PC / スマートフォン完全対応',
           section_title: '🕹️ 公開中のゲーム一覧',
           pill_reversi: 'AI戦略ボードゲーム',
@@ -636,15 +665,19 @@
           card_sltr_title: 'モダン・ソリティア（クロンダイク）',
           card_sltr_desc: 'リアルな手積み未整列感×放物線3Dフリップ×慣性ドラッグ物理！クリア保証配牌・AI最善手ナビ・手詰まり巻き戻し・3テーマ切替＆勝利の滝演出を搭載。',
           link_sltr: '▶ モダン・ソリティアをプレイする',
-          pill_mns: 'NEW! AI論理パズル',
+          pill_mns: 'AI論理パズル',
           card_mns_title: 'AI論理ナビ付きマインスイーパー',
           card_mns_desc: '運ゲーを排除した論理検証済み盤面生成×推理根拠を文章とガイドラインで可視化するAI論理ナビ搭載！コード一括開放・日英切替・Web Audio効果音に対応。',
           link_mns: '▶ 論理マインスイーパーをプレイする',
+          pill_geo: 'NEW! マップツール',
+          card_geo_title: '現在地メモ記録マップ',
+          card_geo_desc: 'OpenStreetMap＆国土地理院タイル対応の自前マップ！現在地マーカーをタップするだけでその瞬間の日時・座標・メモをローカル保存＆ピン表示できます。',
+          link_geo: '▶ 現在地メモマップを開く',
           footer_ga: '当サイトではアクセス状況の把握とサービス改善のため Google Analytics を利用しています（個人を特定する情報は収集しません）。'
         },
         en: {
-          _pageTitle: 'Browser Game Collection (Logic Minesweeper, Solitaire, Othello, Chess & More)',
-          _metaDesc: 'Play free browser games on PC & mobile: AI Logic Minesweeper, Modern Solitaire, Neon Chaos Breaker, Kagetsuya Danmaku STG, AI Othello, Chess, Hanafuda, and Tetris NEO.',
+          _pageTitle: 'Browser Game Collection (Logic Minesweeper, Solitaire, Location Memo Map & More)',
+          _metaDesc: 'Play free browser games & map tools on PC & mobile: Location Memo Map, AI Logic Minesweeper, Modern Solitaire, Neon Chaos Breaker, Danmaku STG, AI Othello, Chess & Hanafuda.',
           logo_title: '🎮 Browser Game Collection',
           logo_badge: 'Free • Instant Play',
           nav_reversi: 'Othello →',
@@ -657,9 +690,10 @@
           nav_nbk: 'Neon Breaker →',
           nav_sltr: 'Solitaire →',
           nav_mns: 'Minesweeper →',
-          hero_tag: 'Board × Card × Action × Puzzle × STG × Brick Breaker',
+          nav_geo: 'Memo Map →',
+          hero_tag: 'Board × Card × Action × Puzzle × STG × Brick Breaker × Map Tool',
           hero_h1: 'Strategy & Reflex Browser Games<br />for PC and Mobile',
-          hero_desc: 'Enjoy AI Logic Minesweeper with visual proof guides, Modern Solitaire with tactile card physics, AI-guided Othello, Chess, and Hanafuda, Touhou-style Danmaku STG, and Neon Chaos Breaker — free in your browser.',
+          hero_desc: 'Enjoy Location Memo Map for instant GPS notes, AI Logic Minesweeper, Modern Solitaire, AI-guided Othello, Chess, Hanafuda, Touhou-style Danmaku STG, and Neon Chaos Breaker — free in your browser.',
           cta_reversi: '⚫⚪ Play Othello',
           cta_chess: '♔ Play Chess',
           cta_gdb: '🟢 Elastic Bounce',
@@ -670,6 +704,7 @@
           cta_nbk: '⚡ Neon Chaos Breaker',
           cta_sltr: '🃏 Modern Solitaire',
           cta_mns: '💣 Logic Minesweeper',
+          cta_geo: '📍 Location Memo Map',
           sub_note: 'No sign-up required • Free • Optimized for PC & Mobile',
           section_title: '🕹️ Featured Games',
           pill_reversi: 'AI Strategy Board',
@@ -708,10 +743,14 @@
           card_sltr_title: 'Modern Solitaire (Klondike)',
           card_sltr_desc: 'Tactile organic card stacking × parabolic 3D flips × inertia drag physics! Includes guaranteed solvable deals, AI best-move advisor, 3 themes & classic victory cascade.',
           link_sltr: '▶ Play Modern Solitaire',
-          pill_mns: 'NEW! AI Logic Puzzle',
+          pill_mns: 'AI Logic Puzzle',
           card_mns_title: 'AI Logic Minesweeper',
           card_mns_desc: 'No-guess logic-verified board generation × visual AI deduction advisor with SVG proof lines & bilingual explanations! Supports chording, long-press flags & Web Audio.',
           link_mns: '▶ Play Logic Minesweeper',
+          pill_geo: 'NEW! Map Utility',
+          card_geo_title: 'Location Memo Map',
+          card_geo_desc: 'Interactive Leaflet map with OpenStreetMap & GSI Japan tiles! Tap your live GPS marker to record timestamped location memos with pins, local persistence & JSON export.',
+          link_geo: '▶ Open Location Memo Map',
           footer_ga: 'This site uses Google Analytics to understand traffic and improve the experience (no personally identifiable information is collected).'
         }
       };

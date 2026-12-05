@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>現在地メモ記録マップ | Location Memo Map</title>
+  <meta name="description" content="現在地を地図上に表示し、現在地タップでその瞬間の日時・座標・メモを手軽に記録できるWebマップアプリ。日英切替・国土地理院タイル対応・ローカル永続化。" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body data-lang="ja">
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-left">
+        <a href="../index.html" class="ui-btn back-btn" aria-label="トップへ戻る">
+          <span aria-hidden="true">←</span>
+          <span class="btn-text" data-i18n="back_home">一覧</span>
+        </a>
+        <div class="brand">
+          <span class="brand-pin" aria-hidden="true">📍</span>
+          <h1 class="brand-title" data-i18n="app_title">現在地メモマップ</h1>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <label class="select-wrap" for="tile-select">
+          <span class="sr-only" data-i18n="tile_label">地図タイル</span>
+          <select id="tile-select" class="ui-select" aria-label="地図タイル切替">
+            <option value="osm" data-i18n="tile_osm">OpenStreetMap</option>
+            <option value="gsi_std" data-i18n="tile_gsi_std">国土地理院 (標準)</option>
+            <option value="gsi_pale" data-i18n="tile_gsi_pale">国土地理院 (淡色)</option>
+          </select>
+        </label>
+
+        <button id="lang-toggle-btn" type="button" class="ui-btn" aria-label="言語切替">EN</button>
+        <button id="sound-toggle-btn" type="button" class="ui-btn icon-only" title="効果音 ON/OFF" aria-label="効果音切替">🔊</button>
+      </div>
+    </header>
+
+    <section class="action-bar" aria-label="現在地操作とステータス">
+      <div class="action-buttons">
+        <button id="locate-btn" type="button" class="ui-btn primary-btn">
+          <span aria-hidden="true">🧭</span>
+          <span data-i18n="locate_btn">現在地を取得</span>
+        </button>
+
+        <button id="watch-btn" type="button" class="ui-btn" aria-pressed="false">
+          <span aria-hidden="true">📡</span>
+          <span data-i18n="watch_btn">追従 OFF</span>
+        </button>
+
+        <button id="record-current-btn" type="button" class="ui-btn accent-btn">
+          <span aria-hidden="true">📝</span>
+          <span data-i18n="record_btn">現在地にメモを追加</span>
+        </button>
+      </div>
+
+      <div id="status-bar" class="status-bar" role="status" aria-live="polite" data-i18n="status_init">
+        「現在地を取得」を押すと地図上に現在地を表示します。マーカーをタップしても記録できます。
+      </div>
+    </section>
+
+    <div class="workspace">
+      <section class="map-section" aria-label="地図表示エリア">
+        <div id="map" class="map-canvas"></div>
+      </section>
+
+      <aside class="memo-sidebar" aria-label="記録メモ一覧">
+        <div class="sidebar-header">
+          <div class="sidebar-title-group">
+            <h2 class="sidebar-title" data-i18n="memo_list_title">記録メモ</h2>
+            <span id="memo-count" class="count-badge">0</span>
+          </div>
+          <div class="sidebar-actions">
+            <button id="export-json-btn" type="button" class="ui-btn small-btn" title="JSONエクスポート">
+              <span aria-hidden="true">⬇</span>
+              <span data-i18n="export_json">JSON</span>
+            </button>
+            <button id="drawer-toggle-btn" type="button" class="ui-btn small-btn mobile-only" aria-expanded="false">
+              <span data-i18n="drawer_expand">拡大</span>
+            </button>
+          </div>
+        </div>
+
+        <ul id="memo-list" class="memo-list"></ul>
+      </aside>
+    </div>
+  </div>
+
+  <div id="memo-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-heading" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="modal-heading" class="modal-title" data-i18n="modal_title">現在地にメモを記録</h2>
+      </div>
+
+      <div id="modal-info" class="modal-info"></div>
+
+      <div class="modal-field">
+        <label for="memo-input" class="field-label" data-i18n="memo_input_label">メモ内容</label>
+        <textarea id="memo-input" class="memo-textarea" rows="4" maxlength="500" placeholder="この場所での出来事や気づきを記録…"></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button id="cancel-modal-btn" type="button" class="ui-btn" data-i18n="cancel_btn">キャンセル</button>
+        <button id="save-memo-btn" type="button" class="ui-btn primary-btn" data-i18n="save_btn">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="../ga4.js"></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>

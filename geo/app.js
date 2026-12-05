@@ -1,0 +1,1029 @@
+'use strict';
+
+(() => {
+  /* ========================================================================
+     1. Constants, Map Tiles & Bilingual Dictionary (JA / EN)
+     ======================================================================== */
+
+  const STORAGE_KEY = 'geo_location_memos_v1';
+  const DEFAULT_CENTER = [35.681236, 139.767125]; // Tokyo Station
+  const DEFAULT_ZOOM = 13;
+
+  const TILE_LAYERS = {
+    osm: {
+      url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
+      maxZoom: 19
+    },
+    gsi_std: {
+      url: 'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',
+      attribution: '&copy; <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院 (GSI Japan)</a>',
+      maxZoom: 18
+    },
+    gsi_pale: {
+      url: 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',
+      attribution: '&copy; <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院 (GSI Japan)</a>',
+      maxZoom: 18
+    }
+  };
+
+  const I18N_DICT = {
+    ja: {
+      page_title: '現在地メモ記録マップ | Location Memo Map',
+      back_home: '一覧',
+      app_title: '現在地メモマップ',
+      tile_label: '地図タイル',
+      tile_osm: 'OpenStreetMap',
+      tile_gsi_std: '国土地理院 (標準)',
+      tile_gsi_pale: '国土地理院 (淡色)',
+      locate_btn: '現在地を取得',
+      watch_btn: '追従 OFF',
+      watch_btn_on: '追従 ON',
+      record_btn: '現在地にメモを追加',
+      status_init: '「現在地を取得」を押すと地図上に現在地を表示します。現在地マーカーをタップしても記録できます。',
+      status_locating: '現在地を取得しています…',
+      status_located: '現在地を取得しました（精度 約{acc}m）。青いマーカーをタップするか「現在地にメモを追加」で記録できます。',
+      status_watch_on: '現在地の継続追従をONにしました。移動に合わせて位置を更新します。',
+      status_watch_off: '現在地の継続追従をOFFにしました。',
+      status_saved: '現在地のメモを保存しました（全{count}件）。',
+      status_deleted: 'メモを削除しました。',
+      status_exported: '{count}件のメモをJSONファイルで書き出しました。',
+      status_export_empty: 'エクスポートできる記録メモがありません。',
+      status_leaflet_missing: '地図ライブラリ（Leaflet）を読み込めませんでした。ネットワーク接続を確認してください。',
+      err_geo_unsupported: 'お使いのブラウザは位置情報（Geolocation API）に対応していません。',
+      err_insecure_context: '現在地の取得には HTTPS 環境（または localhost）が必要です。file:// や非HTTPS環境ではブラウザの制限により取得できません。',
+      err_permission_denied: '位置情報の利用が拒否されました。ブラウザの設定で位置情報の許可を有効にして再試行してください。',
+      err_position_unavailable: '現在地を特定できませんでした。端末の位置情報サービス（GPS/Wi-Fi）がONか確認してください。',
+      err_timeout: '現在地の取得がタイムアウトしました。電波状況の良い場所で再度お試しください。',
+      err_unknown: '現在地の取得中にエラーが発生しました。時間をおいて再試行してください。',
+      memo_list_title: '記録メモ',
+      export_json: 'JSON',
+      drawer_expand: '拡大',
+      drawer_collapse: '縮小',
+      memo_empty: 'まだ記録されたメモがありません。\n「現在地を取得」後に青いマーカーをタップして最初の記録を残しましょう。',
+      item_jump: '地図で見る',
+      item_delete: '削除',
+      modal_title: '現在地にメモを記録',
+      memo_input_label: 'メモ内容',
+      memo_placeholder: 'この場所での出来事や気づきを記録…（空欄でも日時・場所のみで保存可）',
+      cancel_btn: 'キャンセル',
+      save_btn: '保存する',
+      modal_datetime_label: '記録日時',
+      modal_coords_label: '座標',
+      modal_acc_label: '精度',
+      default_memo_text: '（メモなし・現在地チェックイン）',
+      gps_tooltip: 'タップしてここにメモを記録',
+      lang_btn: 'EN'
+    },
+    en: {
+      page_title: 'Location Memo Map | Record Current Position Notes',
+      back_home: 'Games',
+      app_title: 'Location Memo Map',
+      tile_label: 'Map Tiles',
+      tile_osm: 'OpenStreetMap',
+      tile_gsi_std: 'GSI Japan (Standard)',
+      tile_gsi_pale: 'GSI Japan (Pale)',
+      locate_btn: 'Locate Me',
+      watch_btn: 'Follow OFF',
+      watch_btn_on: 'Follow ON',
+      record_btn: 'Add Memo Here',
+      status_init: 'Press "Locate Me" to show your position on the map. Tap the blue marker anytime to record a memo.',
+      status_locating: 'Acquiring your current location…',
+      status_located: 'Location acquired (accuracy ~{acc}m). Tap the blue marker or press "Add Memo Here" to record.',
+      status_watch_on: 'Continuous GPS tracking enabled. Your marker will update as you move.',
+      status_watch_off: 'Continuous GPS tracking disabled.',
+      status_saved: 'Location memo saved ({count} total).',
+      status_deleted: 'Memo deleted.',
+      status_exported: 'Exported {count} memo(s) as JSON.',
+      status_export_empty: 'There are no saved memos to export.',
+      status_leaflet_missing: 'Could not load Leaflet map library. Please check your internet connection.',
+      err_geo_unsupported: 'Your browser does not support the Geolocation API.',
+      err_insecure_context: 'Geolocation requires HTTPS (or localhost). Browsers block GPS access on plain HTTP or file:// URLs.',
+      err_permission_denied: 'Location permission was denied. Please enable location access in your browser settings and retry.',
+      err_position_unavailable: 'Unable to determine your position. Check that device GPS / location services are enabled.',
+      err_timeout: 'Location request timed out. Please try again in an area with better signal.',
+      err_unknown: 'An unexpected error occurred while fetching your location.',
+      memo_list_title: 'Saved Memos',
+      export_json: 'JSON',
+      drawer_expand: 'Expand',
+      drawer_collapse: 'Collapse',
+      memo_empty: 'No location memos recorded yet.\nPress "Locate Me" and tap your blue marker to save your first note.',
+      item_jump: 'Locate',
+      item_delete: 'Delete',
+      modal_title: 'Record Memo at Current Location',
+      memo_input_label: 'Memo',
+      memo_placeholder: 'Write a quick note about this place… (leave blank for timestamp check-in)',
+      cancel_btn: 'Cancel',
+      save_btn: 'Save Memo',
+      modal_datetime_label: 'Timestamp',
+      modal_coords_label: 'Coords',
+      modal_acc_label: 'Accuracy',
+      default_memo_text: '(Check-in without text)',
+      gps_tooltip: 'Tap to record a memo here',
+      lang_btn: '日本語'
+    }
+  };
+
+  /* ========================================================================
+     2. Safe GA4 / Analytics Bridge
+     ======================================================================== */
+
+  function initAnalytics(lang) {
+    try {
+      if (window.GA4 && typeof window.GA4.init === 'function') {
+        window.GA4.init({
+          configPath: '../config.ini',
+          config: {
+            send_page_view: true,
+            page_title: 'Location Memo Map',
+            page_path: '/geo/index.html'
+          },
+          defaultParams: {
+            game_name: 'location_memo_map',
+            language: lang
+          }
+        });
+      }
+      if (window.GaTracker && typeof window.GaTracker.init === 'function') {
+        window.GaTracker.init({
+          configPaths: ['../config.ini'],
+          defaultParams: {
+            game_name: 'location_memo_map',
+            language: lang
+          }
+        });
+      }
+    } catch (err) {
+      // Safe no-op on file:// or offline environments
+    }
+  }
+
+  function trackAnalytics(eventName, params) {
+    try {
+      const payload = Object.assign({ game_name: 'location_memo_map' }, params || {});
+      if (window.GA4 && typeof window.GA4.trackEvent === 'function') {
+        window.GA4.trackEvent(eventName, payload);
+        return;
+      }
+      if (window.GaTracker) {
+        if (typeof window.GaTracker.trackEvent === 'function') {
+          window.GaTracker.trackEvent(eventName, payload);
+          return;
+        }
+        if (typeof window.GaTracker.track === 'function') {
+          window.GaTracker.track(eventName, payload);
+          return;
+        }
+      }
+      if (typeof window.gtag === 'function') {
+        window.gtag('event', eventName, payload);
+      }
+    } catch (err) {
+      // Ignore analytics failures safely
+    }
+  }
+
+  /* ========================================================================
+     3. Soft Web Audio API Sound Synthesizer
+     ======================================================================== */
+
+  class SoftAudio {
+    constructor() {
+      this.ctx = null;
+      this.enabled = true;
+    }
+
+    unlock() {
+      if (!this.enabled) return null;
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        this.ctx = new AudioCtx();
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      return this.ctx;
+    }
+
+    playTone(freq, startOffset, duration, peakGain, type = 'sine') {
+      const ctx = this.unlock();
+      if (!ctx) return;
+      const now = ctx.currentTime + startOffset;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(peakGain, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    playLocateSuccess() {
+      this.playTone(587.33, 0, 0.14, 0.06, 'sine');
+      this.playTone(880.0, 0.06, 0.2, 0.055, 'triangle');
+    }
+
+    playMemoSaved() {
+      this.playTone(523.25, 0, 0.14, 0.06, 'triangle');
+      this.playTone(659.25, 0.065, 0.16, 0.065, 'triangle');
+      this.playTone(783.99, 0.13, 0.24, 0.055, 'sine');
+    }
+
+    playSoftClick() {
+      this.playTone(420, 0, 0.06, 0.04, 'sine');
+    }
+  }
+
+  /* ========================================================================
+     4. Utility Helpers
+     ======================================================================== */
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatDateLocal(isoString, lang) {
+    const date = new Date(isoString);
+    if (Number.isNaN(date.getTime())) return isoString;
+    try {
+      return new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'ja-JP', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      }).format(date);
+    } catch (err) {
+      return date.toLocaleString();
+    }
+  }
+
+  function formatCoords(lat, lng) {
+    return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+  }
+
+  /* ========================================================================
+     5. Location Memo Map Application
+     ======================================================================== */
+
+  class LocationMemoApp {
+    constructor() {
+      this.audio = new SoftAudio();
+
+      // Contract DOM references
+      this.mapEl = document.getElementById('map');
+      this.locateBtn = document.getElementById('locate-btn');
+      this.watchBtn = document.getElementById('watch-btn');
+      this.recordCurrentBtn = document.getElementById('record-current-btn');
+      this.statusBar = document.getElementById('status-bar');
+      this.memoCountEl = document.getElementById('memo-count');
+      this.memoListEl = document.getElementById('memo-list');
+      this.memoModal = document.getElementById('memo-modal');
+      this.modalInfoEl = document.getElementById('modal-info');
+      this.memoInputEl = document.getElementById('memo-input');
+      this.saveMemoBtn = document.getElementById('save-memo-btn');
+      this.cancelModalBtn = document.getElementById('cancel-modal-btn');
+
+      // Auxiliary controls
+      this.tileSelect = document.getElementById('tile-select');
+      this.langToggleBtn = document.getElementById('lang-toggle-btn');
+      this.soundToggleBtn = document.getElementById('sound-toggle-btn');
+      this.exportJsonBtn = document.getElementById('export-json-btn');
+      this.drawerToggleBtn = document.getElementById('drawer-toggle-btn');
+      this.memoSidebar = document.querySelector('.memo-sidebar');
+
+      // Application State
+      this.lang = this.detectInitialLanguage();
+      this.memos = this.loadMemos();
+      this.currentPosition = null; // { lat, lng, accuracy }
+      this.pendingDraft = null; // { createdAtIso, lat, lng, accuracy }
+      this.watchId = null;
+      this.drawerExpanded = false;
+      this.lastStatusState = { key: 'status_init', vars: null, tone: 'normal' };
+
+      // Leaflet instances
+      this.map = null;
+      this.tileLayer = null;
+      this.currentMarker = null;
+      this.accuracyCircle = null;
+      this.savedMarkers = new Map();
+
+      this.applyLanguage(this.lang, false);
+      this.initMap();
+      this.bindEvents();
+      this.renderMemoList();
+      this.renderSavedPins();
+
+      initAnalytics(this.lang);
+      trackAnalytics('app_loaded', {
+        saved_memo_count: this.memos.length,
+        language: this.lang
+      });
+    }
+
+    /* ----------------------------------------------------------------------
+       Language (JA / EN) Detection & Live Switching
+       ---------------------------------------------------------------------- */
+
+    detectInitialLanguage() {
+      try {
+        const stored = localStorage.getItem('pgames_lang_v1');
+        if (stored === 'en' || stored === 'ja') return stored;
+      } catch (err) {
+        // Ignore storage errors
+      }
+      const navLang = (navigator.language || navigator.userLanguage || '').toLowerCase();
+      return navLang.startsWith('en') ? 'en' : 'ja';
+    }
+
+    t(key, vars) {
+      const dict = I18N_DICT[this.lang] || I18N_DICT.ja;
+      let text = dict[key] !== undefined ? dict[key] : key;
+      if (vars) {
+        for (const k of Object.keys(vars)) {
+          text = text.replace(`{${k}}`, String(vars[k]));
+        }
+      }
+      return text;
+    }
+
+    applyLanguage(lang, persist = true) {
+      this.lang = lang === 'en' ? 'en' : 'ja';
+      document.documentElement.lang = this.lang;
+      document.body.dataset.lang = this.lang;
+      document.title = this.t('page_title');
+
+      if (persist) {
+        try {
+          localStorage.setItem('pgames_lang_v1', this.lang);
+          localStorage.setItem('pgames_lang_source_v1', 'manual');
+        } catch (err) {
+          // Ignore storage errors
+        }
+      }
+
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (key === 'watch_btn') {
+          el.textContent = this.watchId !== null ? this.t('watch_btn_on') : this.t('watch_btn');
+        } else if (key === 'drawer_expand') {
+          el.textContent = this.drawerExpanded ? this.t('drawer_collapse') : this.t('drawer_expand');
+        } else {
+          el.textContent = this.t(key);
+        }
+      });
+
+      this.langToggleBtn.textContent = this.t('lang_btn');
+      this.memoInputEl.placeholder = this.t('memo_placeholder');
+
+      // Re-render dynamic texts in active language
+      this.setStatus(this.lastStatusState.key, this.lastStatusState.vars, this.lastStatusState.tone);
+      this.renderMemoList();
+      this.refreshSavedPopups();
+      this.refreshCurrentMarkerTooltip();
+      if (this.pendingDraft && this.memoModal.classList.contains('open')) {
+        this.renderModalInfo();
+      }
+    }
+
+    setStatus(key, vars = null, tone = 'normal') {
+      this.lastStatusState = { key, vars, tone };
+      this.statusBar.textContent = this.t(key, vars);
+      this.statusBar.classList.remove('is-loading', 'is-success', 'is-error');
+      if (tone === 'loading') this.statusBar.classList.add('is-loading');
+      else if (tone === 'success') this.statusBar.classList.add('is-success');
+      else if (tone === 'error') this.statusBar.classList.add('is-error');
+    }
+
+    /* ----------------------------------------------------------------------
+       Leaflet Map Setup & Tile Switching
+       ---------------------------------------------------------------------- */
+
+    initMap() {
+      if (typeof window.L === 'undefined') {
+        this.setStatus('status_leaflet_missing', null, 'error');
+        return;
+      }
+
+      const initialCenter = this.memos.length > 0
+        ? [this.memos[0].lat, this.memos[0].lng]
+        : DEFAULT_CENTER;
+      const initialZoom = this.memos.length > 0 ? 15 : DEFAULT_ZOOM;
+
+      this.map = window.L.map(this.mapEl, {
+        center: initialCenter,
+        zoom: initialZoom,
+        zoomControl: true
+      });
+
+      this.setTileLayer(this.tileSelect.value || 'osm');
+    }
+
+    setTileLayer(tileKey) {
+      if (!this.map || typeof window.L === 'undefined') return;
+      const cfg = TILE_LAYERS[tileKey] || TILE_LAYERS.osm;
+      if (this.tileLayer) {
+        this.map.removeLayer(this.tileLayer);
+      }
+      this.tileLayer = window.L.tileLayer(cfg.url, {
+        attribution: cfg.attribution,
+        maxZoom: cfg.maxZoom
+      }).addTo(this.map);
+    }
+
+    /* ----------------------------------------------------------------------
+       Event Bindings
+       ---------------------------------------------------------------------- */
+
+    bindEvents() {
+      this.locateBtn.addEventListener('click', () => {
+        this.audio.unlock();
+        this.locateOnce(false);
+      });
+
+      this.watchBtn.addEventListener('click', () => {
+        this.audio.unlock();
+        this.toggleWatchPosition();
+      });
+
+      this.recordCurrentBtn.addEventListener('click', () => {
+        this.audio.unlock();
+        if (this.currentPosition) {
+          this.openMemoModal();
+        } else {
+          this.locateOnce(true);
+        }
+      });
+
+      this.tileSelect.addEventListener('change', () => {
+        const key = this.tileSelect.value;
+        this.setTileLayer(key);
+        this.audio.playSoftClick();
+        trackAnalytics('tile_changed', { tile: key, language: this.lang });
+      });
+
+      this.langToggleBtn.addEventListener('click', () => {
+        this.applyLanguage(this.lang === 'ja' ? 'en' : 'ja', true);
+      });
+
+      this.soundToggleBtn.addEventListener('click', () => {
+        this.audio.enabled = !this.audio.enabled;
+        this.soundToggleBtn.textContent = this.audio.enabled ? '🔊' : '🔇';
+        if (this.audio.enabled) {
+          this.audio.unlock();
+          this.audio.playSoftClick();
+        }
+      });
+
+      this.exportJsonBtn.addEventListener('click', () => {
+        this.audio.unlock();
+        this.exportMemosJson();
+      });
+
+      this.drawerToggleBtn.addEventListener('click', () => {
+        this.drawerExpanded = !this.drawerExpanded;
+        this.memoSidebar.classList.toggle('expanded', this.drawerExpanded);
+        this.drawerToggleBtn.setAttribute('aria-expanded', this.drawerExpanded ? 'true' : 'false');
+        const label = this.drawerToggleBtn.querySelector('[data-i18n]');
+        if (label) {
+          label.textContent = this.drawerExpanded ? this.t('drawer_collapse') : this.t('drawer_expand');
+        }
+        setTimeout(() => {
+          if (this.map) this.map.invalidateSize();
+        }, 260);
+      });
+
+      // Modal actions
+      this.saveMemoBtn.addEventListener('click', () => {
+        this.audio.unlock();
+        this.savePendingMemo();
+      });
+
+      this.cancelModalBtn.addEventListener('click', () => {
+        this.closeMemoModal();
+      });
+
+      this.memoModal.addEventListener('click', (e) => {
+        if (e.target === this.memoModal) {
+          this.closeMemoModal();
+        }
+      });
+
+      this.memoInputEl.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+          e.preventDefault();
+          this.savePendingMemo();
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && this.memoModal.classList.contains('open')) {
+          this.closeMemoModal();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (this.map) this.map.invalidateSize();
+      });
+    }
+
+    /* ----------------------------------------------------------------------
+       Geolocation Acquisition & Continuous Follow
+       ---------------------------------------------------------------------- */
+
+    checkGeolocationSupport() {
+      if (!('geolocation' in navigator)) {
+        this.setStatus('err_geo_unsupported', null, 'error');
+        return false;
+      }
+      const isLocalhost = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      if (!window.isSecureContext && !isLocalhost) {
+        this.setStatus('err_insecure_context', null, 'error');
+        return false;
+      }
+      return true;
+    }
+
+    locateOnce(openModalOnSuccess) {
+      if (!this.checkGeolocationSupport()) return;
+
+      this.setStatus('status_locating', null, 'loading');
+      this.locateBtn.disabled = true;
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          this.locateBtn.disabled = false;
+          this.handlePositionUpdate(pos, true);
+          this.audio.playLocateSuccess();
+          trackAnalytics('locate_success', {
+            accuracy_m: Math.round(pos.coords.accuracy || 0),
+            language: this.lang
+          });
+          if (openModalOnSuccess) {
+            this.openMemoModal();
+          }
+        },
+        (err) => {
+          this.locateBtn.disabled = false;
+          this.handleGeolocationError(err);
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 12000,
+          maximumAge: 5000
+        }
+      );
+    }
+
+    toggleWatchPosition() {
+      if (this.watchId !== null) {
+        navigator.geolocation.clearWatch(this.watchId);
+        this.watchId = null;
+        this.watchBtn.classList.remove('is-watching');
+        this.watchBtn.setAttribute('aria-pressed', 'false');
+        const span = this.watchBtn.querySelector('[data-i18n="watch_btn"]');
+        if (span) span.textContent = this.t('watch_btn');
+        this.setStatus('status_watch_off', null, 'normal');
+        this.audio.playSoftClick();
+        return;
+      }
+
+      if (!this.checkGeolocationSupport()) return;
+
+      this.setStatus('status_locating', null, 'loading');
+      this.watchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          const isFirst = !this.currentPosition;
+          this.handlePositionUpdate(pos, isFirst);
+          if (isFirst) this.audio.playLocateSuccess();
+        },
+        (err) => {
+          this.handleGeolocationError(err);
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 3000
+        }
+      );
+
+      this.watchBtn.classList.add('is-watching');
+      this.watchBtn.setAttribute('aria-pressed', 'true');
+      const span = this.watchBtn.querySelector('[data-i18n="watch_btn"]');
+      if (span) span.textContent = this.t('watch_btn_on');
+      this.setStatus('status_watch_on', null, 'success');
+      this.audio.playSoftClick();
+    }
+
+    handlePositionUpdate(pos, shouldFly) {
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+      const accuracy = Math.round(pos.coords.accuracy || 0);
+      this.currentPosition = { lat, lng, accuracy };
+
+      this.setStatus('status_located', { acc: accuracy }, 'success');
+
+      if (!this.map || typeof window.L === 'undefined') return;
+
+      const latLng = [lat, lng];
+
+      if (!this.currentMarker) {
+        const gpsIcon = window.L.divIcon({
+          className: 'gps-icon-wrap',
+          html: '<div class="gps-marker" role="button" aria-label="Current location"></div>',
+          iconSize: [22, 22],
+          iconAnchor: [11, 11]
+        });
+
+        this.currentMarker = window.L.marker(latLng, {
+          icon: gpsIcon,
+          zIndexOffset: 600
+        }).addTo(this.map);
+
+        this.currentMarker.bindTooltip(this.t('gps_tooltip'), {
+          direction: 'top',
+          offset: [0, -14]
+        });
+
+        // Core requirement: tapping the current location marker opens the memo modal
+        this.currentMarker.on('click', () => {
+          this.audio.unlock();
+          this.audio.playSoftClick();
+          this.openMemoModal();
+        });
+      } else {
+        this.currentMarker.setLatLng(latLng);
+      }
+
+      if (!this.accuracyCircle) {
+        this.accuracyCircle = window.L.circle(latLng, {
+          radius: Math.max(8, accuracy),
+          color: '#0ea5e9',
+          weight: 1.5,
+          fillColor: '#38bdf8',
+          fillOpacity: 0.16,
+          interactive: false
+        }).addTo(this.map);
+      } else {
+        this.accuracyCircle.setLatLng(latLng);
+        this.accuracyCircle.setRadius(Math.max(8, accuracy));
+      }
+
+      if (shouldFly) {
+        this.map.flyTo(latLng, Math.max(this.map.getZoom(), 16), {
+          duration: 0.85
+        });
+      } else if (this.watchId !== null) {
+        this.map.panTo(latLng, { animate: true });
+      }
+    }
+
+    refreshCurrentMarkerTooltip() {
+      if (this.currentMarker) {
+        this.currentMarker.setTooltipContent(this.t('gps_tooltip'));
+      }
+    }
+
+    handleGeolocationError(err) {
+      let key = 'err_unknown';
+      if (err && err.code === 1) key = 'err_permission_denied';
+      else if (err && err.code === 2) key = 'err_position_unavailable';
+      else if (err && err.code === 3) key = 'err_timeout';
+
+      this.setStatus(key, null, 'error');
+      trackAnalytics('locate_error', {
+        error_code: err ? err.code : -1,
+        language: this.lang
+      });
+    }
+
+    /* ----------------------------------------------------------------------
+       Memo Recording Modal (.open Class Control)
+       ---------------------------------------------------------------------- */
+
+    openMemoModal() {
+      if (!this.currentPosition) {
+        this.locateOnce(true);
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      this.pendingDraft = {
+        createdAtIso: nowIso,
+        lat: this.currentPosition.lat,
+        lng: this.currentPosition.lng,
+        accuracy: this.currentPosition.accuracy
+      };
+
+      this.renderModalInfo();
+      this.memoInputEl.value = '';
+      this.memoModal.classList.add('open');
+      this.memoModal.setAttribute('aria-hidden', 'false');
+      setTimeout(() => this.memoInputEl.focus(), 60);
+    }
+
+    renderModalInfo() {
+      if (!this.pendingDraft) return;
+      const d = this.pendingDraft;
+      const localTime = formatDateLocal(d.createdAtIso, this.lang);
+      this.modalInfoEl.innerHTML = [
+        `<div><strong>${escapeHtml(this.t('modal_datetime_label'))}:</strong> ${escapeHtml(localTime)}</div>`,
+        `<div><strong>${escapeHtml(this.t('modal_coords_label'))}:</strong> ${escapeHtml(formatCoords(d.lat, d.lng))} (${escapeHtml(this.t('modal_acc_label'))} ±${d.accuracy}m)</div>`
+      ].join('');
+    }
+
+    closeMemoModal() {
+      this.memoModal.classList.remove('open');
+      this.memoModal.setAttribute('aria-hidden', 'true');
+      this.pendingDraft = null;
+    }
+
+    savePendingMemo() {
+      if (!this.pendingDraft) return;
+
+      const rawText = this.memoInputEl.value.trim();
+      const memoText = rawText || this.t('default_memo_text');
+      const createdAtLocal = formatDateLocal(this.pendingDraft.createdAtIso, this.lang);
+
+      const newMemo = {
+        id: `memo_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        createdAtIso: this.pendingDraft.createdAtIso,
+        createdAtLocal,
+        lat: this.pendingDraft.lat,
+        lng: this.pendingDraft.lng,
+        accuracy: this.pendingDraft.accuracy,
+        text: memoText
+      };
+
+      this.memos.unshift(newMemo);
+      this.persistMemos();
+      this.addSavedPin(newMemo, true);
+      this.renderMemoList();
+      this.closeMemoModal();
+
+      this.audio.playMemoSaved();
+      this.setStatus('status_saved', { count: this.memos.length }, 'success');
+
+      trackAnalytics('memo_saved', {
+        total_memos: this.memos.length,
+        has_custom_text: rawText.length > 0,
+        language: this.lang
+      });
+    }
+
+    /* ----------------------------------------------------------------------
+       LocalStorage Persistence, Pins, List & JSON Export
+       ---------------------------------------------------------------------- */
+
+    loadMemos() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed.filter((m) => (
+          m && typeof m.id === 'string' &&
+          typeof m.lat === 'number' &&
+          typeof m.lng === 'number'
+        ));
+      } catch (err) {
+        return [];
+      }
+    }
+
+    persistMemos() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.memos));
+      } catch (err) {
+        // Ignore storage quota / private mode failures
+      }
+    }
+
+    buildPopupHtml(memo) {
+      const displayTime = formatDateLocal(memo.createdAtIso, this.lang);
+      return `
+        <div class="popup-card">
+          <div class="popup-time">🕒 ${escapeHtml(displayTime)}</div>
+          <div class="popup-coords">📍 ${escapeHtml(formatCoords(memo.lat, memo.lng))}</div>
+          <div class="popup-body">${escapeHtml(memo.text)}</div>
+        </div>
+      `;
+    }
+
+    renderSavedPins() {
+      if (!this.map || typeof window.L === 'undefined') return;
+      for (const marker of this.savedMarkers.values()) {
+        this.map.removeLayer(marker);
+      }
+      this.savedMarkers.clear();
+
+      for (const memo of this.memos) {
+        this.addSavedPin(memo, false);
+      }
+    }
+
+    addSavedPin(memo, openPopupNow) {
+      if (!this.map || typeof window.L === 'undefined') return;
+
+      const pinIcon = window.L.divIcon({
+        className: 'pin-icon-wrap',
+        html: '<div class="saved-pin-marker"></div>',
+        iconSize: [26, 26],
+        iconAnchor: [13, 26],
+        popupAnchor: [0, -24]
+      });
+
+      const marker = window.L.marker([memo.lat, memo.lng], {
+        icon: pinIcon
+      }).addTo(this.map);
+
+      marker.bindPopup(this.buildPopupHtml(memo));
+      this.savedMarkers.set(memo.id, marker);
+
+      if (openPopupNow) {
+        marker.openPopup();
+      }
+    }
+
+    refreshSavedPopups() {
+      for (const memo of this.memos) {
+        const marker = this.savedMarkers.get(memo.id);
+        if (marker) {
+          marker.setPopupContent(this.buildPopupHtml(memo));
+        }
+      }
+    }
+
+    renderMemoList() {
+      this.memoCountEl.textContent = String(this.memos.length);
+      this.memoListEl.innerHTML = '';
+
+      if (this.memos.length === 0) {
+        const li = document.createElement('li');
+        li.className = 'memo-empty';
+        li.textContent = this.t('memo_empty');
+        this.memoListEl.appendChild(li);
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const memo of this.memos) {
+        const li = document.createElement('li');
+        li.className = 'memo-item';
+        li.dataset.memoId = memo.id;
+
+        const top = document.createElement('div');
+        top.className = 'memo-item-top';
+
+        const timeEl = document.createElement('span');
+        timeEl.className = 'memo-time';
+        timeEl.textContent = formatDateLocal(memo.createdAtIso, this.lang);
+
+        const coordsEl = document.createElement('span');
+        coordsEl.className = 'memo-coords';
+        coordsEl.textContent = formatCoords(memo.lat, memo.lng);
+
+        top.appendChild(timeEl);
+        top.appendChild(coordsEl);
+
+        const textEl = document.createElement('p');
+        textEl.className = 'memo-text';
+        textEl.textContent = memo.text;
+
+        const actions = document.createElement('div');
+        actions.className = 'memo-item-actions';
+
+        const jumpBtn = document.createElement('button');
+        jumpBtn.type = 'button';
+        jumpBtn.className = 'item-btn';
+        jumpBtn.textContent = `📍 ${this.t('item_jump')}`;
+        jumpBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.audio.unlock();
+          this.jumpToMemo(memo);
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'item-btn delete-btn';
+        delBtn.textContent = `🗑 ${this.t('item_delete')}`;
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.audio.unlock();
+          this.deleteMemo(memo.id);
+        });
+
+        actions.appendChild(jumpBtn);
+        actions.appendChild(delBtn);
+
+        li.appendChild(top);
+        li.appendChild(textEl);
+        li.appendChild(actions);
+
+        li.addEventListener('click', () => {
+          this.audio.unlock();
+          this.jumpToMemo(memo);
+        });
+
+        frag.appendChild(li);
+      }
+
+      this.memoListEl.appendChild(frag);
+    }
+
+    jumpToMemo(memo) {
+      if (!this.map) return;
+      this.audio.playSoftClick();
+      this.map.flyTo([memo.lat, memo.lng], Math.max(this.map.getZoom(), 16), {
+        duration: 0.7
+      });
+      const marker = this.savedMarkers.get(memo.id);
+      if (marker) {
+        setTimeout(() => marker.openPopup(), 260);
+      }
+    }
+
+    deleteMemo(memoId) {
+      const idx = this.memos.findIndex((m) => m.id === memoId);
+      if (idx === -1) return;
+
+      this.memos.splice(idx, 1);
+      this.persistMemos();
+
+      const marker = this.savedMarkers.get(memoId);
+      if (marker && this.map) {
+        this.map.removeLayer(marker);
+      }
+      this.savedMarkers.delete(memoId);
+
+      this.renderMemoList();
+      this.audio.playSoftClick();
+      this.setStatus('status_deleted', null, 'normal');
+
+      trackAnalytics('memo_deleted', {
+        remaining_memos: this.memos.length,
+        language: this.lang
+      });
+    }
+
+    exportMemosJson() {
+      if (this.memos.length === 0) {
+        this.setStatus('status_export_empty', null, 'error');
+        return;
+      }
+
+      const payload = {
+        app: 'location_memo_map',
+        exportedAt: new Date().toISOString(),
+        count: this.memos.length,
+        memos: this.memos
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {
+        type: 'application/json;charset=utf-8'
+      });
+      const url = URL.createObjectURL(blob);
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `location-memos-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      this.audio.playSoftClick();
+      this.setStatus('status_exported', { count: this.memos.length }, 'success');
+      trackAnalytics('memo_exported', {
+        count: this.memos.length,
+        language: this.lang
+      });
+    }
+  }
+
+  /* ========================================================================
+     6. Bootstrap
+     ======================================================================== */
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      new LocationMemoApp();
+    });
+  } else {
+    new LocationMemoApp();
+  }
+})();
