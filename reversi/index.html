@@ -5,13 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>オセロ（リバーシ）- PC・スマホ最適化＆1万回学習AI</title>
 
-  <!-- Google Analytics 4 (GA4) 共通ローダー（../config.ini から測定IDを読み込み） -->
-  <script src="../ga4.js"></script>
+  <!-- 共通基盤モジュール（ストレージ・Audio/UI・GA4計測・多言語） -->
+  <script src="../common/storage.js"></script>
+  <script src="../common/audio-ui.js"></script>
+  <script src="../ga-tracker.js"></script>
   <script src="../i18n.js"></script>
   <script>
-    GA4.init({
+    'use strict';
+    GaTracker.init({
+      gameName: 'reversi',
+      config: {
+        page_title: 'オセロ（リバーシ）',
+        page_path: '/reversi/index.html'
+      },
       defaultParams: {
-        game_title: 'reversi',
+        game_name: 'reversi',
         language: I18N.getLang()
       }
     });
@@ -775,6 +783,8 @@
   </main>
 
   <script>
+    (() => {
+    'use strict';
     const RL = (ja, en) => I18N.tr(ja, en);
     const REVERSI_DICT = {
       ja: {
@@ -1138,6 +1148,7 @@
       moveDrag(touch.clientX, touch.clientY);
     }, { passive: false });
     window.addEventListener("touchend", endDrag);
+    window.addEventListener("touchcancel", endDrag);
 
     // 「元の位置」ボタン：PCなら右カラム先頭、スマホなら画面最下部へ戻す
     resetPosBtn.addEventListener("click", (e) => {
@@ -1755,7 +1766,7 @@
         } else {
           turnBadgeEl.textContent = RL(`終局：引き分け（${black} 対 ${white}）`, `Game Over: Draw (${black} - ${white})`);
         }
-        GA4.trackEvent("reversi_game_end", {
+        GaTracker.track("game_over", {
           result: resultLabel,
           player_score: black,
           cpu_score: white,
@@ -1988,32 +1999,50 @@
 
     // イベントリスナー登録＆初回起動
     supportModeSelect.addEventListener("change", () => {
-      GA4.trackEvent("reversi_change_support", {
+      GaTracker.track("support_mode_change", {
         support_mode: supportModeSelect.value
       });
       recalculateBestMoveForPlayer();
       render();
     });
     assistCheckbox.addEventListener("change", () => {
-      GA4.trackEvent("reversi_toggle_assist", {
+      GaTracker.track("ai_support_toggle", {
         enabled: assistCheckbox.checked
       });
       render();
     });
-    document.getElementById("reset-btn").addEventListener("click", () => {
-      GA4.trackEvent("reversi_restart", {
+    const bindReversiAction =
+      window.PAudioUI && typeof window.PAudioUI.bindAction === "function"
+        ? window.PAudioUI.bindAction
+        : (el, fn) => el && el.addEventListener("click", fn);
+    bindReversiAction(document.getElementById("reset-btn"), () => {
+      GaTracker.track("game_start", {
+        trigger: "restart",
         cpu_level: cpuLevelSelect.value
       });
       initGame();
     });
-    runSimBtn.addEventListener("click", () => {
-      GA4.trackEvent("reversi_run_training", {
+    bindReversiAction(runSimBtn, () => {
+      if (isSimulating) return;
+      GaTracker.track("training_run", {
         total_games_before: tunedParams.totalGames
       });
       runTenThousandTraining();
     });
+    if (window.PAudioUI && typeof window.PAudioUI.bindPortalBackLinks === "function") {
+      window.PAudioUI.bindPortalBackLinks("reversi");
+    }
 
     I18N.mountToggle("#reversiHeaderRight", { compact: true });
+    I18N.applyDom(REVERSI_DICT);
+    applyDefaultResponsivePosition(false);
+    renderLabStats();
+    initGame();
+    GaTracker.track("game_start", {
+      trigger: "page_load",
+      cpu_level: cpuLevelSelect.value
+    });
+
     I18N.onChange(() => {
       I18N.applyDom(REVERSI_DICT);
       applyDefaultResponsivePosition(false);
@@ -2027,11 +2056,8 @@
         else turnBadgeEl.textContent = RL(`終局：引き分け（${black} 対 ${white}）`, `Game Over: Draw (${black} - ${white})`);
       }
       render();
-    }, true);
-
-    applyDefaultResponsivePosition(false);
-    renderLabStats();
-    initGame();
+    }, false);
+    })();
   </script>
 </body>
 </html>

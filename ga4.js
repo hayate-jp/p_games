@@ -1,274 +1,92 @@
 /**
- * Google Analytics 4 (GA4) 共通ローダー ＆ イベント計測モジュール
+ * GA4 後方互換エイリアスモジュール (ga4.js)
  *
- * ルートの config.ini から測定IDを読み込み、gtag.js を動的ロードする。
- * 各ページの <head> で本ファイルを読み込み、GA4.init(options) を呼び出して使用する。
+ * 標準ローダーは ./ga-tracker.js (window.GaTracker) に統一済み。
+ * キャッシュや旧参照から ./ga4.js が読み込まれた場合も二重初期化せず GaTracker と同一APIを提供する。
  */
 (function (global) {
   'use strict';
 
-  const PLACEHOLDER_ID = 'G-XXXXXXXXXX';
-  const MAX_QUEUE_SIZE = 100;
-  const SCRIPT_SRC = document.currentScript ? document.currentScript.src : '';
-
-  global.dataLayer = global.dataLayer || [];
-  if (typeof global.gtag !== 'function') {
-    global.gtag = function gtag() {
-      global.dataLayer.push(arguments);
-    };
+  if (global.GaTracker && global.GaTracker.__isCanonical) {
+    global.GA4 = global.GaTracker;
+    return;
   }
 
-  let initPromise = null;
-  let isInitialized = false;
-  let isConfigured = false;
-  let currentMeasurementId = null;
-  let defaultEventParams = {};
-  const eventQueue = [];
+  const SCRIPT_SRC =
+    typeof document !== 'undefined' && document.currentScript
+      ? document.currentScript.src
+      : '';
+  const queue = [];
 
-  /**
-   * 読み込む config.ini の候補パス一覧を構築する
-   */
-  function resolveConfigPaths(configPath) {
-    const candidates = [];
-
-    if (Array.isArray(configPath)) {
-      candidates.push(...configPath);
-    } else if (typeof configPath === 'string' && configPath.trim()) {
-      candidates.push(configPath.trim());
-    } else {
-      if (SCRIPT_SRC) {
-        try {
-          candidates.push(new URL('./config.ini', SCRIPT_SRC).href);
-        } catch (err) {
-          // 相対パス解決に失敗した場合はフォールバック候補を使用
-        }
-      }
-      candidates.push('../config.ini', './config.ini');
-    }
-
-    return Array.from(new Set(candidates));
-  }
-
-  /**
-   * INI 形式テキストをパースしてセクション別オブジェクトに変換する
-   */
-  function parseIni(iniText) {
-    const result = { _global: {} };
-    let currentSection = '_global';
-
-    for (const rawLine of String(iniText || '').split(/\r?\n/)) {
-      const line = rawLine.replace(/^\uFEFF/, '').trim();
-      if (!line || line.startsWith(';') || line.startsWith('#')) {
-        continue;
-      }
-
-      const sectionMatch = line.match(/^\[([^\]]+)\]$/);
-      if (sectionMatch) {
-        currentSection = sectionMatch[1].trim().toLowerCase();
-        if (!result[currentSection]) {
-          result[currentSection] = {};
-        }
-        continue;
-      }
-
-      const eqIndex = line.indexOf('=');
-      if (eqIndex === -1) continue;
-
-      const key = line.slice(0, eqIndex).trim().toLowerCase();
-      let val = line.slice(eqIndex + 1).trim();
-
-      if (
-        (val.startsWith('"') && val.indexOf('"', 1) !== -1) ||
-        (val.startsWith("'") && val.indexOf("'", 1) !== -1)
-      ) {
-        const quote = val[0];
-        val = val.slice(1, val.indexOf(quote, 1)).trim();
-      } else {
-        val = val.split(/[;#]/)[0].trim();
-      }
-
-      result[currentSection][key] = val;
-    }
-
-    return result;
-  }
-
-  /**
-   * パース済み INI オブジェクトから GA4 測定IDを抽出する
-   */
-  function extractMeasurementId(parsedIni) {
-    const candidateSections = ['analytics', 'ga4', 'google_analytics', '_global'];
-    const candidateKeys = [
-      'ga4_measurement_id',
-      'measurement_id',
-      'ga4_id',
-      'ga_id',
-      'tracking_id',
-      'id'
-    ];
-
-    for (const section of candidateSections) {
-      const entries = parsedIni[section];
-      if (!entries) continue;
-      for (const key of candidateKeys) {
-        if (entries[key]) {
-          return entries[key];
-        }
-      }
-    }
-
-    return '';
-  }
-
-  /**
-   * 有効な GA4 測定IDかを判定する
-   */
-  function isValidMeasurementId(id) {
-    if (!id) return false;
-    const normalized = String(id).trim();
-    if (normalized.toUpperCase() === PLACEHOLDER_ID) return false;
-    return /^G-[A-Z0-9]{4,}$/i.test(normalized);
-  }
-
-  /**
-   * 候補パスから config.ini を取得して測定IDを返す
-   */
-  async function fetchMeasurementId(paths) {
-    for (const path of paths) {
+  function resolveTrackerPath() {
+    if (SCRIPT_SRC) {
       try {
-        const res = await fetch(path, { cache: 'no-store' });
-        if (!res.ok) continue;
-        const text = await res.text();
-        const parsed = parseIni(text);
-        const extracted = extractMeasurementId(parsed);
-        if (isValidMeasurementId(extracted)) {
-          return extracted.trim();
-        }
-        return null;
-      } catch (err) {
-        // file:// 直開きや未配置パスでは次の候補を試行
+        return new URL('./ga-tracker.js', SCRIPT_SRC).href;
+      } catch (_err) {
+        // Fallback below
       }
     }
-    return null;
+    return './ga-tracker.js';
   }
 
-  /**
-   * gtag.js を一度だけ head に注入する
-   */
-  function injectGtagScript(measurementId) {
-    const src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(measurementId);
-    const exists = document.querySelector('script[src="' + src + '"]');
-    if (exists) return;
-
-    const script = document.createElement('script');
-    script.async = true;
-    script.src = src;
-    document.head.appendChild(script);
-  }
-
-  /**
-   * 初期化完了前に溜まったイベントキューを送信する
-   */
-  function flushEventQueue() {
-    while (eventQueue.length > 0) {
-      const item = eventQueue.shift();
-      dispatchEvent(item.eventName, item.params);
-    }
-  }
-
-  /**
-   * イベントを実際に送信（または未設定時は Dry-Run ログ出力）
-   */
-  function dispatchEvent(eventName, params) {
-    try {
-      if (isConfigured && typeof global.gtag === 'function') {
-        global.gtag('event', eventName, params);
-      } else {
-        console.debug('[GA4 Dry-Run]', eventName, params);
+  const stub = {
+    init: function (options) {
+      if (global.GaTracker && global.GaTracker.__isCanonical) {
+        return global.GaTracker.init(options);
       }
-    } catch (err) {
-      console.debug('[GA4 skipped]', eventName, err);
-    }
-  }
-
-  /**
-   * GA4 を初期化する（複数回呼ばれても1回のみ実行）
-   * @param {Object} [options]
-   * @param {string|string[]} [options.configPath] config.ini のパス（省略時は ga4.js と同階層の config.ini を参照）
-   * @param {Object} [options.config] gtag('config', id, ...) に渡す追加パラメータ
-   * @param {Object} [options.defaultParams] 全イベントに自動付与する共通パラメータ
-   * @returns {Promise<string|null>} 有効な測定ID（未設定・失敗時は null）
-   */
-  function init(options) {
-    if (initPromise) {
-      return initPromise;
-    }
-
-    const opts = options || {};
-    defaultEventParams = Object.assign({}, opts.defaultParams || {});
-    const configParams = Object.assign({ anonymize_ip: true }, opts.config || {});
-    const paths = resolveConfigPaths(opts.configPath);
-
-    initPromise = (async function () {
-      try {
-        const id = await fetchMeasurementId(paths);
-        if (id) {
-          currentMeasurementId = id;
-          isConfigured = true;
-          injectGtagScript(id);
-          global.gtag('js', new Date());
-          global.gtag('config', id, configParams);
-        }
-      } catch (err) {
-        // 通信エラー・ブロッカー環境でもアプリ動作を妨げない
-        currentMeasurementId = null;
-        isConfigured = false;
-      } finally {
-        isInitialized = true;
-        flushEventQueue();
-      }
-      return currentMeasurementId;
-    })();
-
-    return initPromise;
-  }
-
-  /**
-   * GA4 カスタムイベントを安全に送信する
-   * @param {string} eventName イベント名
-   * @param {Object} [params] イベントパラメータ
-   */
-  function trackEvent(eventName, params) {
-    if (!eventName) return;
-    try {
-      const mergedParams = Object.assign({}, defaultEventParams, params || {});
-      if (!isInitialized) {
-        if (eventQueue.length < MAX_QUEUE_SIZE) {
-          eventQueue.push({ eventName: eventName, params: mergedParams });
-        }
+      queue.push({ type: 'init', options: options });
+      return Promise.resolve(null);
+    },
+    track: function (eventName, params) {
+      if (global.GaTracker && global.GaTracker.__isCanonical) {
+        global.GaTracker.track(eventName, params);
         return;
       }
-      dispatchEvent(eventName, mergedParams);
-    } catch (err) {
-      console.debug('[GA4 skipped]', eventName, err);
-    }
-  }
-
-  // GA4.init() が明示的に呼ばれなかったページでも DOMContentLoaded で自動初期化
-  document.addEventListener('DOMContentLoaded', function () {
-    if (!initPromise) {
-      init();
-    }
-  });
-
-  global.GA4 = {
-    init: init,
-    trackEvent: trackEvent,
+      queue.push({ type: 'track', eventName: eventName, params: params });
+    },
+    trackEvent: function (eventName, params) {
+      stub.track(eventName, params);
+    },
+    setDefaultParams: function (params) {
+      if (global.GaTracker && global.GaTracker.__isCanonical) {
+        global.GaTracker.setDefaultParams(params);
+        return;
+      }
+      queue.push({ type: 'defaults', params: params });
+    },
     getMeasurementId: function () {
-      return currentMeasurementId;
+      return global.GaTracker && global.GaTracker.__isCanonical
+        ? global.GaTracker.getMeasurementId()
+        : null;
     },
     isReady: function () {
-      return isInitialized && isConfigured;
+      return Boolean(
+        global.GaTracker &&
+          global.GaTracker.__isCanonical &&
+          global.GaTracker.isReady()
+      );
     }
   };
+
+  global.GaTracker = stub;
+  global.GA4 = stub;
+
+  if (typeof document !== 'undefined' && document.head) {
+    const script = document.createElement('script');
+    script.src = resolveTrackerPath();
+    script.async = false;
+    script.onload = function () {
+      if (!global.GaTracker || !global.GaTracker.__isCanonical) return;
+      while (queue.length > 0) {
+        const item = queue.shift();
+        if (item.type === 'defaults') global.GaTracker.setDefaultParams(item.params);
+        else if (item.type === 'init') global.GaTracker.init(item.options);
+        else if (item.type === 'track') global.GaTracker.track(item.eventName, item.params);
+      }
+    };
+    script.onerror = function () {
+      queue.length = 0;
+    };
+    document.head.appendChild(script);
+  }
 })(window);

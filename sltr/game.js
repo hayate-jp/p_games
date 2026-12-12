@@ -25,106 +25,128 @@
     diamonds: 3
   };
   const RANK_LABEL = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-  const STORAGE_KEYS = {
+  const LEGACY_STORAGE_KEYS = {
     stockSide: 'sltr_stock_side',
     stockPos: 'sltr_stock_pos'
   };
+  const sltrStore = window.PStorage ? window.PStorage.namespace('sltr') : null;
 
-  function readPref(key, allowed, fallback) {
+  function readPref(slotName, legacyKey, allowed, fallback) {
+    if (sltrStore) {
+      return sltrStore.getEnum(slotName, allowed, fallback, {
+        legacyKeys: legacyKey ? [legacyKey] : []
+      });
+    }
     try {
-      const val = window.localStorage.getItem(key);
+      const val = window.localStorage.getItem(legacyKey || slotName);
       if (val && allowed.includes(val)) return val;
-    } catch (err) {
+    } catch (_err) {
       // Safe fallback when storage is unavailable
     }
     return fallback;
   }
 
-  function writePref(key, val) {
+  function writePref(slotName, legacyKey, val) {
+    if (sltrStore) {
+      sltrStore.setString(slotName, val);
+      return;
+    }
     try {
-      window.localStorage.setItem(key, val);
-    } catch (err) {
+      window.localStorage.setItem(legacyKey || slotName, val);
+    } catch (_err) {
       // Safe no-op
     }
   }
 
   function initAnalytics() {
-    try {
-      if (window.GA4 && typeof window.GA4.init === 'function') {
-        window.GA4.init({
-          configPath: '../config.ini',
-          config: {
-            send_page_view: true,
-            page_title: 'モダン・ソリティア（クロンダイク）',
-            page_path: '/sltr/index.html'
-          },
-          defaultParams: {
-            game_name: 'solitaire'
-          }
-        });
-      }
-      if (window.GaTracker && typeof window.GaTracker.init === 'function') {
-        window.GaTracker.init({
-          configPaths: ['../config.ini'],
-          defaultParams: {
-            game_name: 'solitaire'
-          }
-        });
-      }
-    } catch (err) {
-      // Ignore analytics errors on offline / file:// environments
+    if (window.GaTracker && typeof window.GaTracker.init === 'function') {
+      window.GaTracker.init({
+        gameName: 'solitaire',
+        configPaths: ['../config.ini'],
+        config: {
+          send_page_view: true,
+          page_title: 'モダン・ソリティア（クロンダイク）',
+          page_path: '/sltr/index.html'
+        },
+        defaultParams: {
+          game_name: 'solitaire'
+        }
+      });
     }
   }
 
   function trackAnalytics(eventName, params) {
-    try {
-      const payload = Object.assign({ game_name: 'solitaire' }, params || {});
-      if (window.GA4 && typeof window.GA4.trackEvent === 'function') {
-        window.GA4.trackEvent(eventName, payload);
-      }
-      if (window.GaTracker) {
-        if (typeof window.GaTracker.trackEvent === 'function') {
-          window.GaTracker.trackEvent(eventName, payload);
-        } else if (typeof window.GaTracker.track === 'function') {
-          window.GaTracker.track(eventName, payload);
-        }
-      }
-    } catch (err) {
-      // Safe no-op
+    if (window.GaTracker && typeof window.GaTracker.track === 'function') {
+      window.GaTracker.track(
+        eventName,
+        Object.assign({ game_name: 'solitaire' }, params || {})
+      );
     }
   }
 
   /* ========================================================================
-     2. Web Audio API Synchronized Sound Engine
+     2. Web Audio API Synchronized Sound Engine (Common PAudioUI Backend)
      ======================================================================== */
 
   class SoundEngine {
     constructor() {
-      this.ctx = null;
+      this.controller =
+        window.PAudioUI && typeof window.PAudioUI.createSoundManager === 'function'
+          ? window.PAudioUI.createSoundManager({ gameId: 'sltr' })
+          : null;
+      this._fallbackCtx = null;
+      this._fallbackEnabled = true;
       this.noiseBuffer = null;
-      this.enabled = true;
+    }
+
+    get ctx() {
+      return this.controller ? this.controller.getRawContext() : this._fallbackCtx;
+    }
+
+    get enabled() {
+      return this.controller ? this.controller.isEnabled() : this._fallbackEnabled;
+    }
+
+    set enabled(val) {
+      const next = Boolean(val);
+      if (this.controller) {
+        this.controller.setEnabled(next);
+      } else {
+        this._fallbackEnabled = next;
+      }
     }
 
     unlock() {
-      if (!this.enabled) return null;
-      if (!this.ctx) {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return null;
-        this.ctx = new AudioCtx();
-      }
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
-      if (!this.noiseBuffer && this.ctx) {
-        const length = Math.floor(this.ctx.sampleRate * 0.25);
-        const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < length; i++) {
-          data[i] = Math.random() * 2 - 1;
+      if (this.controller) {
+        const activeCtx = this.controller.unlock();
+        if (activeCtx && !this.noiseBuffer) {
+          this.noiseBuffer = this.controller.getNoiseBuffer(0.25);
         }
-        this.noiseBuffer = buffer;
+        return activeCtx;
       }
-      return this.ctx;
+      if (!this._fallbackEnabled) return null;
+      try {
+        if (!this._fallbackCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          this._fallbackCtx = new AudioCtx();
+        }
+        if (this._fallbackCtx.state === 'suspended') {
+          this._fallbackCtx.resume().catch(() => {});
+        }
+        if (!this.noiseBuffer && this._fallbackCtx) {
+          const length = Math.floor(this._fallbackCtx.sampleRate * 0.25);
+          const buffer = this._fallbackCtx.createBuffer(1, length, this._fallbackCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < length; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          this.noiseBuffer = buffer;
+        }
+        return this._fallbackCtx;
+      } catch (_err) {
+        return null;
+      }
     }
 
     playLift(intensity = 1) {
@@ -1123,10 +1145,19 @@
       this.btnVictoryWatch = document.getElementById('btn-victory-watch');
       this.waterfall = new VictoryWaterfall(document.getElementById('victory-canvas'));
 
-      // Game & Layout State
+      // Game & Layout State (persisted via v1:sltr:* namespace)
       this.drawCount = 1;
-      this.stockSide = readPref(STORAGE_KEYS.stockSide, ['left', 'right'], 'left');
-      this.stockPos = readPref(STORAGE_KEYS.stockPos, ['top', 'bottom'], 'top');
+      this.stockSide = readPref('stock_side', LEGACY_STORAGE_KEYS.stockSide, ['left', 'right'], 'left');
+      this.stockPos = readPref('stock_pos', LEGACY_STORAGE_KEYS.stockPos, ['top', 'bottom'], 'top');
+      this.theme = readPref('theme', null, ['green', 'dark', 'wafu'], 'green');
+      document.body.dataset.theme = this.theme;
+      this.themeButtons.forEach((b) =>
+        b.classList.toggle('active', b.dataset.themeTarget === this.theme)
+      );
+      if (this.btnSound) {
+        this.btnSound.textContent = this.sound.enabled ? '🔊' : '🔇';
+        this.btnSound.setAttribute('aria-pressed', this.sound.enabled ? 'true' : 'false');
+      }
       this.state = {
         stock: [],
         waste: [],
@@ -1178,11 +1209,15 @@
       this.initPersistentCards();
       this.applyLayoutAttributes();
       this.bindEvents();
+      if (window.PAudioUI && typeof window.PAudioUI.bindPortalBackLinks === 'function') {
+        window.PAudioUI.bindPortalBackLinks('solitaire');
+      }
       initAnalytics();
-      trackAnalytics('game_app_loaded', {
+      trackAnalytics('app_loaded', {
         draw_mode: this.drawCount,
         stock_side: this.stockSide,
-        stock_pos: this.stockPos
+        stock_pos: this.stockPos,
+        theme: this.theme
       });
       this.startNewGame(false);
     }
@@ -1217,8 +1252,8 @@
       this.cancelDrag(false);
       this.stockSide = nextSide;
       this.stockPos = nextPos;
-      writePref(STORAGE_KEYS.stockSide, this.stockSide);
-      writePref(STORAGE_KEYS.stockPos, this.stockPos);
+      writePref('stock_side', LEGACY_STORAGE_KEYS.stockSide, this.stockSide);
+      writePref('stock_pos', LEGACY_STORAGE_KEYS.stockPos, this.stockPos);
 
       this.applyLayoutAttributes();
       // Force synchronous layout reflow so slot coordinates reflect the new grid order immediately
@@ -1377,22 +1412,34 @@
         });
       }
 
+      const bindBtn =
+        window.PAudioUI && typeof window.PAudioUI.bindAction === 'function'
+          ? window.PAudioUI.bindAction
+          : (el, fn) => el && el.addEventListener('click', fn);
+
       this.themeButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
           const theme = btn.dataset.themeTarget;
+          this.theme = theme;
           document.body.dataset.theme = theme;
+          writePref('theme', null, theme);
           this.themeButtons.forEach((b) => b.classList.toggle('active', b === btn));
         });
       });
 
-      this.btnSound.addEventListener('click', () => {
-        this.sound.enabled = !this.sound.enabled;
-        this.btnSound.textContent = this.sound.enabled ? '🔊' : '🔇';
-        if (this.sound.enabled) {
-          this.sound.unlock();
-          this.sound.playFlip();
-        }
-      });
+      bindBtn(
+        this.btnSound,
+        () => {
+          this.sound.enabled = !this.sound.enabled;
+          this.btnSound.textContent = this.sound.enabled ? '🔊' : '🔇';
+          this.btnSound.setAttribute('aria-pressed', this.sound.enabled ? 'true' : 'false');
+          if (this.sound.enabled) {
+            this.sound.unlock();
+            this.sound.playFlip();
+          }
+        },
+        { cooldownMs: 180 }
+      );
 
       this.btnHint.addEventListener('click', () => {
         this.sound.unlock();
@@ -1404,22 +1451,22 @@
         this.undo();
       });
 
-      this.btnNewGame.addEventListener('click', () => {
+      bindBtn(this.btnNewGame, () => {
         this.sound.unlock();
         this.startNewGame(true);
       });
 
-      this.btnAutoFinish.addEventListener('click', () => {
+      bindBtn(this.btnAutoFinish, () => {
         this.sound.unlock();
         this.triggerAutoFinish();
       });
 
-      this.btnRewindValid.addEventListener('click', () => {
+      bindBtn(this.btnRewindValid, () => {
         this.sound.unlock();
         this.rewindToLastValidTurn();
       });
 
-      this.btnVictoryReplay.addEventListener('click', () => {
+      bindBtn(this.btnVictoryReplay, () => {
         this.sound.unlock();
         this.startNewGame(true);
       });

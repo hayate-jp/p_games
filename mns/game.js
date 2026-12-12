@@ -111,105 +111,97 @@
   };
 
   /* ========================================================================
-     2. Safe GA4 / Analytics Bridge
+     2. Unified GA4 & Storage Bridge (GaTracker / PStorage)
      ======================================================================== */
 
+  const mnsStore = window.PStorage ? window.PStorage.namespace('mns') : null;
+
   function initAnalytics(lang) {
-    try {
-      if (window.GA4 && typeof window.GA4.init === 'function') {
-        window.GA4.init({
-          configPath: '../config.ini',
-          config: {
-            send_page_view: true,
-            page_title: 'AI Logic Minesweeper',
-            page_path: '/mns/index.html'
-          },
-          defaultParams: {
-            game_name: 'minesweeper',
-            language: lang
-          }
-        });
-      }
-      if (window.GaTracker && typeof window.GaTracker.init === 'function') {
-        window.GaTracker.init({
-          configPaths: ['../config.ini'],
-          defaultParams: {
-            game_name: 'minesweeper',
-            language: lang
-          }
-        });
-      }
-      if (window.GameAnalytics && typeof window.GameAnalytics.init === 'function') {
-        window.GameAnalytics.init({
-          configPath: '../config.ini',
-          gameName: 'minesweeper'
-        });
-      }
-    } catch (err) {
-      // Safe fallback on file:// or offline environments
+    if (window.GaTracker && typeof window.GaTracker.init === 'function') {
+      window.GaTracker.init({
+        gameName: 'minesweeper',
+        configPaths: ['../config.ini'],
+        config: {
+          send_page_view: true,
+          page_title: 'AI Logic Minesweeper',
+          page_path: '/mns/index.html'
+        },
+        defaultParams: {
+          game_name: 'minesweeper',
+          language: lang
+        }
+      });
     }
   }
 
   function trackAnalytics(eventName, params) {
-    try {
-      const payload = Object.assign({ game_name: 'minesweeper' }, params || {});
-      if (window.GA4 && typeof window.GA4.trackEvent === 'function') {
-        window.GA4.trackEvent(eventName, payload);
-        return;
-      }
-      if (window.GaTracker) {
-        if (typeof window.GaTracker.trackEvent === 'function') {
-          window.GaTracker.trackEvent(eventName, payload);
-          return;
-        }
-        if (typeof window.GaTracker.track === 'function') {
-          window.GaTracker.track(eventName, payload);
-          return;
-        }
-      }
-      if (window.GameAnalytics && typeof window.GameAnalytics.trackEvent === 'function') {
-        window.GameAnalytics.trackEvent(eventName, payload);
-        return;
-      }
-      if (typeof window.gtag === 'function') {
-        window.gtag('event', eventName, payload);
-      }
-    } catch (err) {
-      // Ignore analytics failures cleanly
+    if (window.GaTracker && typeof window.GaTracker.track === 'function') {
+      window.GaTracker.track(
+        eventName,
+        Object.assign({ game_name: 'minesweeper' }, params || {})
+      );
     }
   }
 
   /* ========================================================================
-     3. Web Audio API Synthesized Sound Engine
+     3. Web Audio API Synthesized Sound Engine (Common PAudioUI Backend)
      ======================================================================== */
 
   class SoundEngine {
     constructor() {
-      this.ctx = null;
+      this.controller =
+        window.PAudioUI && typeof window.PAudioUI.createSoundManager === 'function'
+          ? window.PAudioUI.createSoundManager({ gameId: 'mns' })
+          : null;
+      this._fallbackCtx = null;
+      this._fallbackEnabled = true;
       this.noiseBuffer = null;
-      this.enabled = true;
+    }
+
+    get enabled() {
+      return this.controller ? this.controller.isEnabled() : this._fallbackEnabled;
+    }
+
+    set enabled(val) {
+      const next = Boolean(val);
+      if (this.controller) {
+        this.controller.setEnabled(next);
+      } else {
+        this._fallbackEnabled = next;
+      }
     }
 
     unlock() {
-      if (!this.enabled) return null;
-      if (!this.ctx) {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return null;
-        this.ctx = new AudioCtx();
-      }
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
-      if (!this.noiseBuffer && this.ctx) {
-        const len = Math.floor(this.ctx.sampleRate * 0.45);
-        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-        const ch = buf.getChannelData(0);
-        for (let i = 0; i < len; i++) {
-          ch[i] = Math.random() * 2 - 1;
+      if (this.controller) {
+        const activeCtx = this.controller.unlock();
+        if (activeCtx && !this.noiseBuffer) {
+          this.noiseBuffer = this.controller.getNoiseBuffer(0.45);
         }
-        this.noiseBuffer = buf;
+        return activeCtx;
       }
-      return this.ctx;
+      if (!this._fallbackEnabled) return null;
+      try {
+        if (!this._fallbackCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          this._fallbackCtx = new AudioCtx();
+        }
+        if (this._fallbackCtx.state === 'suspended') {
+          this._fallbackCtx.resume().catch(() => {});
+        }
+        if (!this.noiseBuffer && this._fallbackCtx) {
+          const len = Math.floor(this._fallbackCtx.sampleRate * 0.45);
+          const buf = this._fallbackCtx.createBuffer(1, len, this._fallbackCtx.sampleRate);
+          const ch = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            ch[i] = Math.random() * 2 - 1;
+          }
+          this.noiseBuffer = buf;
+        }
+        return this._fallbackCtx;
+      } catch (_err) {
+        return null;
+      }
     }
 
     playOpen(openedCount = 1) {
@@ -1038,10 +1030,34 @@
       this.longPressTimer = null;
       this.longPressTriggered = false;
 
+      if (mnsStore) {
+        const savedDiff = mnsStore.getEnum(
+          'difficulty',
+          ['beginner', 'intermediate', 'expert'],
+          this.difficulty
+        );
+        this.difficulty = savedDiff;
+        this.difficultySelect.value = savedDiff;
+      }
+      if (this.soundToggleBtn) {
+        this.soundToggleBtn.textContent = this.sound.enabled ? '🔊' : '🔇';
+        this.soundToggleBtn.setAttribute('aria-pressed', this.sound.enabled ? 'true' : 'false');
+      }
+
       this.applyLanguage(this.lang, false);
       this.bindEvents();
+      if (window.PAudioUI && typeof window.PAudioUI.bindPortalBackLinks === 'function') {
+        window.PAudioUI.bindPortalBackLinks('minesweeper');
+      }
+      if (window.I18N && typeof window.I18N.onChange === 'function') {
+        window.I18N.onChange((newLang) => {
+          if (newLang && newLang !== this.lang) {
+            this.applyLanguage(newLang, false);
+          }
+        }, false);
+      }
       initAnalytics(this.lang);
-      trackAnalytics('game_app_loaded', { language: this.lang });
+      trackAnalytics('app_loaded', { language: this.lang, difficulty: this.difficulty });
       this.startNewGame();
     }
 
@@ -1050,11 +1066,8 @@
        ---------------------------------------------------------------------- */
 
     detectInitialLanguage() {
-      try {
-        const stored = localStorage.getItem('pgames_lang_v1');
-        if (stored === 'en' || stored === 'ja') return stored;
-      } catch (err) {
-        // Ignore storage restrictions
+      if (window.I18N && typeof window.I18N.getLang === 'function') {
+        return window.I18N.getLang();
       }
       const navLang = (navigator.language || navigator.userLanguage || '').toLowerCase();
       return navLang.startsWith('en') ? 'en' : 'ja';
@@ -1065,7 +1078,7 @@
       let text = table[key] !== undefined ? table[key] : key;
       if (vars) {
         for (const k of Object.keys(vars)) {
-          text = text.replace(`{${k}}`, String(vars[k]));
+          text = text.replace(new RegExp(`\\{${k}\\}`, 'g'), String(vars[k]));
         }
       }
       return text;
@@ -1077,13 +1090,8 @@
       document.body.dataset.lang = this.lang;
       document.title = this.t('page_title');
 
-      if (persist) {
-        try {
-          localStorage.setItem('pgames_lang_v1', this.lang);
-          localStorage.setItem('pgames_lang_source_v1', 'manual');
-        } catch (err) {
-          // Ignore storage errors
-        }
+      if (persist && window.I18N && typeof window.I18N.setLang === 'function') {
+        window.I18N.setLang(this.lang, { manual: true });
       }
 
       document.querySelectorAll('[data-i18n]').forEach((el) => {
@@ -1109,26 +1117,41 @@
        ---------------------------------------------------------------------- */
 
     bindEvents() {
+      const bindBtn =
+        window.PAudioUI && typeof window.PAudioUI.bindAction === 'function'
+          ? window.PAudioUI.bindAction
+          : (el, fn) => el && el.addEventListener('click', fn);
+
       this.difficultySelect.addEventListener('change', () => {
         this.sound.unlock();
         this.difficulty = this.difficultySelect.value;
+        if (mnsStore) mnsStore.setString('difficulty', this.difficulty);
         this.startNewGame();
       });
 
-      this.langToggleBtn.addEventListener('click', () => {
-        this.applyLanguage(this.lang === 'ja' ? 'en' : 'ja', true);
-      });
+      bindBtn(
+        this.langToggleBtn,
+        () => {
+          this.applyLanguage(this.lang === 'ja' ? 'en' : 'ja', true);
+        },
+        { cooldownMs: 180 }
+      );
 
-      this.soundToggleBtn.addEventListener('click', () => {
-        this.sound.enabled = !this.sound.enabled;
-        this.soundToggleBtn.textContent = this.sound.enabled ? '🔊' : '🔇';
-        if (this.sound.enabled) {
-          this.sound.unlock();
-          this.sound.playFlag(false);
-        }
-      });
+      bindBtn(
+        this.soundToggleBtn,
+        () => {
+          this.sound.enabled = !this.sound.enabled;
+          this.soundToggleBtn.textContent = this.sound.enabled ? '🔊' : '🔇';
+          this.soundToggleBtn.setAttribute('aria-pressed', this.sound.enabled ? 'true' : 'false');
+          if (this.sound.enabled) {
+            this.sound.unlock();
+            this.sound.playFlag(false);
+          }
+        },
+        { cooldownMs: 180 }
+      );
 
-      this.resetBtn.addEventListener('click', () => {
+      bindBtn(this.resetBtn, () => {
         this.sound.unlock();
         this.startNewGame();
       });
@@ -1151,7 +1174,7 @@
         this.applyCurrentDeduction();
       });
 
-      this.modalReplayBtn.addEventListener('click', () => {
+      bindBtn(this.modalReplayBtn, () => {
         this.sound.unlock();
         this.gameoverModal.classList.add('hidden');
         this.startNewGame();

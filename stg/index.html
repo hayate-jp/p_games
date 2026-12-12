@@ -6,17 +6,25 @@
   <title>幻想弾幕・花月夜 | 和風・東方ライク縦型弾幕STG</title>
   <meta name="description" content="5人の和風ちびキャラから選んで挑む、エンドレス・ボスラッシュ型縦型弾幕シューティング。PC・スマホ完全対応。" />
 
-  <!-- GA4 共通ローダー（../config.ini から測定IDを非同期読み込み・file://や未配置時は安全に無視） -->
-  <script src="../ga4.js"></script>
-  <!-- 共通日英多言語モジュール -->
+  <!-- 共通基盤モジュール（ストレージ・Audio/UI・GA4計測・多言語） -->
+  <script src="../common/storage.js"></script>
+  <script src="../common/audio-ui.js"></script>
+  <script src="../ga-tracker.js"></script>
   <script src="../i18n.js"></script>
   <script>
-    if (window.GA4 && typeof window.GA4.init === 'function') {
-      GA4.init({
+    'use strict';
+    if (window.GaTracker && typeof window.GaTracker.init === 'function') {
+      GaTracker.init({
+        gameName: 'stg_danmaku',
         configPath: '../config.ini',
         config: {
           send_page_view: true,
-          app_name: 'KagetsuyaDanmaku_STG',
+          page_title: '幻想弾幕・花月夜',
+          page_path: '/stg/index.html',
+          app_name: 'KagetsuyaDanmaku_STG'
+        },
+        defaultParams: {
+          game_name: 'stg_danmaku',
           language: window.I18N ? window.I18N.getLang() : 'ja'
         }
       });
@@ -1220,8 +1228,12 @@
     // =========================================================================
     class SoundEngine {
       constructor() {
-        this.ctx = null;
-        this.muted = false;
+        this.controller =
+          window.PAudioUI && typeof window.PAudioUI.createSoundManager === 'function'
+            ? window.PAudioUI.createSoundManager({ gameId: 'stg' })
+            : null;
+        this._fallbackCtx = null;
+        this._fallbackMuted = false;
         this.lastShotAt = 0;
         this.lastHitAt = 0;
         this.lastGrazeAt = 0;
@@ -1229,14 +1241,32 @@
         this.lastItemAt = 0;
       }
 
+      get ctx() {
+        return this.controller ? this.controller.getRawContext() : this._fallbackCtx;
+      }
+
+      get muted() {
+        return this.controller ? this.controller.isMuted() : this._fallbackMuted;
+      }
+
+      set muted(val) {
+        const next = Boolean(val);
+        if (this.controller) this.controller.setMuted(next);
+        else this._fallbackMuted = next;
+      }
+
       unlock() {
+        if (this.controller) {
+          this.controller.unlock(true);
+          return;
+        }
         try {
-          if (!this.ctx) {
+          if (!this._fallbackCtx) {
             const AC = window.AudioContext || window.webkitAudioContext;
-            if (AC) this.ctx = new AC();
+            if (AC) this._fallbackCtx = new AC();
           }
-          if (this.ctx && this.ctx.state === 'suspended') {
-            this.ctx.resume().catch(() => {});
+          if (this._fallbackCtx && this._fallbackCtx.state === 'suspended') {
+            this._fallbackCtx.resume().catch(() => {});
           }
         } catch (_) {}
       }
@@ -2617,23 +2647,40 @@
     const btnTouchBomb = document.getElementById('btnTouchBomb');
     const touchBombCount = document.getElementById('touchBombCount');
 
+    const stgStore = window.PStorage ? window.PStorage.namespace('stg') : null;
+
     function loadRecords() {
+      const fallback = { overall: { score: 0, wave: 0, graze: 0 }, byChar: {} };
+      if (stgStore) {
+        const parsed = stgStore.getJSON('records', null, { legacyKeys: [RECORDS_KEY] });
+        if (parsed && typeof parsed === 'object') {
+          return {
+            overall: parsed.overall || fallback.overall,
+            byChar: parsed.byChar || {}
+          };
+        }
+        return fallback;
+      }
       try {
         const raw = localStorage.getItem(RECORDS_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && typeof parsed === 'object') {
             return {
-              overall: parsed.overall || { score: 0, wave: 0, graze: 0 },
+              overall: parsed.overall || fallback.overall,
               byChar: parsed.byChar || {}
             };
           }
         }
       } catch (_) {}
-      return { overall: { score: 0, wave: 0, graze: 0 }, byChar: {} };
+      return fallback;
     }
 
     function saveRecords(rec) {
+      if (stgStore) {
+        stgStore.setJSON('records', rec);
+        return;
+      }
       try {
         localStorage.setItem(RECORDS_KEY, JSON.stringify(rec));
       } catch (_) {}
@@ -2751,8 +2798,9 @@
     }
 
     function trackGA(eventName, params = {}) {
-      if (window.GA4 && typeof window.GA4.trackEvent === 'function') {
-        window.GA4.trackEvent(eventName, Object.assign({
+      if (window.GaTracker && typeof window.GaTracker.track === 'function') {
+        window.GaTracker.track(eventName, Object.assign({
+          game_name: 'stg_danmaku',
           language: window.I18N ? window.I18N.getLang() : 'ja'
         }, params));
       }
@@ -5444,19 +5492,33 @@
         : L(STG_DICT.ja.autoShotOff, STG_DICT.en.autoShotOff);
     });
 
-    btnMute.addEventListener('click', () => {
-      sfx.unlock();
-      const muted = sfx.toggleMute();
+    const bindStgAction =
+      window.PAudioUI && typeof window.PAudioUI.bindAction === 'function'
+        ? window.PAudioUI.bindAction
+        : (el, fn) => el && el.addEventListener('click', fn);
+
+    function syncMuteBtnUI() {
+      const muted = sfx.muted;
       btnMute.textContent = muted ? '🔇' : '🔊';
       btnMute.classList.toggle('active', !muted);
-    });
+      btnMute.setAttribute('aria-pressed', muted ? 'false' : 'true');
+    }
+    syncMuteBtnUI();
+    bindStgAction(btnMute, () => {
+      const muted = sfx.toggleMute();
+      if (!muted) sfx.unlock();
+      syncMuteBtnUI();
+    }, { cooldownMs: 180 });
 
-    btnPause.addEventListener('click', togglePause);
-    document.getElementById('btnStartGame').addEventListener('click', startNewRun);
-    document.getElementById('btnResume').addEventListener('click', togglePause);
-    document.getElementById('btnPauseTitle').addEventListener('click', returnToTitle);
-    document.getElementById('btnRetry').addEventListener('click', startNewRun);
-    document.getElementById('btnGameoverTitle').addEventListener('click', returnToTitle);
+    bindStgAction(btnPause, togglePause, { cooldownMs: 200 });
+    bindStgAction(document.getElementById('btnStartGame'), startNewRun);
+    bindStgAction(document.getElementById('btnResume'), togglePause, { cooldownMs: 200 });
+    bindStgAction(document.getElementById('btnPauseTitle'), returnToTitle);
+    bindStgAction(document.getElementById('btnRetry'), startNewRun);
+    bindStgAction(document.getElementById('btnGameoverTitle'), returnToTitle);
+    if (window.PAudioUI && typeof window.PAudioUI.bindPortalBackLinks === 'function') {
+      window.PAudioUI.bindPortalBackLinks('stg_danmaku');
+    }
 
     // =========================================================================
     // 15. 多言語切替の即時反映 ＆ 安定60fpsループ起動

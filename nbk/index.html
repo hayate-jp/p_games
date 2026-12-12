@@ -6,17 +6,25 @@
   <title>NEON CHAOS BREAKER | フレキシブル王道パドル型インフレ・ブロック崩し</title>
   <meta name="description" content="5段階難易度（障害物0%〜画面半分50%）×自動脳汁強化（OVERDRIVE）×賢いAUTO追尾AI搭載！画面幅いっぱいに広がる王道パドル型ネオン・ブロック崩し。" />
 
-  <!-- GA4 共通ローダー（../config.ini から測定IDを非同期読込・file://や未配置時は安全に無視） -->
-  <script src="../ga4.js"></script>
-  <!-- 共通日英多言語モジュール -->
+  <!-- 共通基盤モジュール（ストレージ・Audio/UI・GA4計測・多言語） -->
+  <script src="../common/storage.js"></script>
+  <script src="../common/audio-ui.js"></script>
+  <script src="../ga-tracker.js"></script>
   <script src="../i18n.js"></script>
   <script>
-    if (window.GA4 && typeof window.GA4.init === 'function') {
-      GA4.init({
+    'use strict';
+    if (window.GaTracker && typeof window.GaTracker.init === 'function') {
+      GaTracker.init({
+        gameName: 'neon_chaos_breaker',
         configPath: '../config.ini',
         config: {
           send_page_view: true,
-          app_name: 'NeonChaosBreaker_Paddle',
+          page_title: 'NEON CHAOS BREAKER',
+          page_path: '/nbk/index.html',
+          app_name: 'NeonChaosBreaker_Paddle'
+        },
+        defaultParams: {
+          game_name: 'neon_chaos_breaker',
           language: window.I18N ? window.I18N.getLang() : 'ja'
         }
       });
@@ -782,10 +790,14 @@
     // =========================================================================
     class NeonAudio {
       constructor() {
+        this.controller =
+          window.PAudioUI && typeof window.PAudioUI.createSoundManager === 'function'
+            ? window.PAudioUI.createSoundManager({ gameId: 'nbk' })
+            : null;
         this.ctx = null;
         this.master = null;
         this.comp = null;
-        this.muted = false;
+        this._fallbackMuted = false;
         this.lastHitAt = 0;
         this.lastClangAt = 0;
         this.lastLaserAt = 0;
@@ -794,12 +806,27 @@
         this.penta = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98, 1760.0, 2093.0];
       }
 
+      get muted() {
+        return this.controller ? this.controller.isMuted() : this._fallbackMuted;
+      }
+
+      set muted(val) {
+        const next = Boolean(val);
+        if (this.controller) this.controller.setMuted(next);
+        else this._fallbackMuted = next;
+      }
+
       unlock() {
         try {
           if (!this.ctx) {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (!AC) return;
-            this.ctx = new AC();
+            const activeCtx = this.controller
+              ? this.controller.unlock(true)
+              : (() => {
+                  const AC = window.AudioContext || window.webkitAudioContext;
+                  return AC ? new AC() : null;
+                })();
+            if (!activeCtx) return;
+            this.ctx = activeCtx;
             this.comp = this.ctx.createDynamicsCompressor();
             this.comp.threshold.value = -14;
             this.comp.knee.value = 18;
@@ -978,23 +1005,40 @@
     let WALL_T = 58;
     let PADDLE_Y = H - 48;
 
+    const nbkStore = window.PStorage ? window.PStorage.namespace('nbk') : null;
+
     function loadRecords() {
+      const fallback = { overall: { bestScore: 0, maxStage: 0, maxCombo: 0 }, byDiff: {} };
+      if (nbkStore) {
+        const p = nbkStore.getJSON('records', null, { legacyKeys: [STORAGE_KEY] });
+        if (p && typeof p === 'object') {
+          return {
+            overall: p.overall || fallback.overall,
+            byDiff: p.byDiff || {}
+          };
+        }
+        return fallback;
+      }
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const p = JSON.parse(raw);
           if (p && typeof p === 'object') {
             return {
-              overall: p.overall || { bestScore: 0, maxStage: 0, maxCombo: 0 },
+              overall: p.overall || fallback.overall,
               byDiff: p.byDiff || {}
             };
           }
         }
       } catch (_) {}
-      return { overall: { bestScore: 0, maxStage: 0, maxCombo: 0 }, byDiff: {} };
+      return fallback;
     }
 
     function saveRecords(rec) {
+      if (nbkStore) {
+        nbkStore.setJSON('records', rec);
+        return;
+      }
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(rec)); } catch (_) {}
     }
 
@@ -1005,8 +1049,9 @@
     }
 
     function trackGA(ev, params = {}) {
-      if (window.GA4 && typeof window.GA4.trackEvent === 'function') {
-        window.GA4.trackEvent(ev, Object.assign({
+      if (window.GaTracker && typeof window.GaTracker.track === 'function') {
+        window.GaTracker.track(ev, Object.assign({
+          game_name: 'neon_chaos_breaker',
           language: window.I18N ? window.I18N.getLang() : 'ja'
         }, params));
       }
@@ -3466,16 +3511,30 @@
       e.stopPropagation();
       toggleAutoPilot();
     });
-    btnSound.addEventListener('click', () => {
-      sfx.unlock();
-      const m = sfx.toggleMute();
+    const bindNbkAction =
+      window.PAudioUI && typeof window.PAudioUI.bindAction === 'function'
+        ? window.PAudioUI.bindAction
+        : (el, fn) => el && el.addEventListener('click', fn);
+
+    function syncSoundBtnUI() {
+      const m = sfx.muted;
       btnSound.textContent = m ? '🔇' : '🔊';
       btnSound.classList.toggle('active', !m);
-    });
-    document.getElementById('btnTopRetry').addEventListener('click', startNewGame);
-    document.getElementById('btnStart').addEventListener('click', startNewGame);
-    document.getElementById('btnRetry').addEventListener('click', startNewGame);
-    document.getElementById('btnBackTitle').addEventListener('click', openTitleSelect);
+      btnSound.setAttribute('aria-pressed', m ? 'false' : 'true');
+    }
+    syncSoundBtnUI();
+    bindNbkAction(btnSound, () => {
+      const muted = sfx.toggleMute();
+      if (!muted) sfx.unlock();
+      syncSoundBtnUI();
+    }, { cooldownMs: 180 });
+    bindNbkAction(document.getElementById('btnTopRetry'), startNewGame);
+    bindNbkAction(document.getElementById('btnStart'), startNewGame);
+    bindNbkAction(document.getElementById('btnRetry'), startNewGame);
+    bindNbkAction(document.getElementById('btnBackTitle'), openTitleSelect);
+    if (window.PAudioUI && typeof window.PAudioUI.bindPortalBackLinks === 'function') {
+      window.PAudioUI.bindPortalBackLinks('neon_chaos_breaker');
+    }
 
     // =========================================================================
     // 14. 多言語切替の即時反映 ＆ 60fps固定ステップループ

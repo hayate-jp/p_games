@@ -6,24 +6,32 @@
   <title>ブラウザゲームコレクション（オセロ・チェス・ゴムdeびょーん・チャリ走・テトリス・花札） | 公式サイト</title>
   <meta name="description" content="AI最善手サポート付きオセロ・チェス・花札（こいこい）、爽快アクション『ゴムdeびょーん』『チャリ走』、落ちものパズル『テトリス』をPC・スマホで無料プレイできるブラウザゲーム集。" />
 
-  <!-- Google Analytics 4 (GA4) 共通ローダー（./config.ini から測定IDを読み込み） -->
-  <script src="./ga4.js"></script>
+  <!-- 共通基盤モジュール（ストレージ・GA4計測・多言語・UIヘルパー） -->
+  <script src="./common/storage.js"></script>
+  <script src="./ga-tracker.js"></script>
   <script src="./i18n.js"></script>
+  <script src="./common/audio-ui.js"></script>
   <script>
-    GA4.init({
-      defaultParams: {
-        language: I18N.getLang()
-      }
-    });
-
-    // ゲーム選択クリックをGA4カスタムイベントとして記録
-    function trackGameSelect(gameName, sourceArea) {
-      GA4.trackEvent('select_game', {
-        game_name: gameName,
-        source_area: sourceArea,
-        language: I18N.getLang()
+    (() => {
+      'use strict';
+      GaTracker.init({
+        gameName: 'portal',
+        defaultParams: {
+          language: I18N.getLang()
+        }
       });
-    }
+
+      // ゲーム選択クリックをイベント委譲でGA4カスタムイベントとして記録
+      document.addEventListener('click', (e) => {
+        const link = e.target && e.target.closest ? e.target.closest('a[data-track-game]') : null;
+        if (!link) return;
+        GaTracker.track('select_game', {
+          game_name: link.getAttribute('data-track-game'),
+          source_area: link.getAttribute('data-track-area') || 'unknown',
+          language: I18N.getLang()
+        });
+      });
+    })();
   </script>
   <style>
     * { box-sizing: border-box; }
@@ -328,40 +336,40 @@
       </div>
       <!-- ヘッダーナビゲーション -->
       <nav class="header-nav" aria-label="ゲーム一覧メニュー">
-        <a href="./reversi/index.html" onclick="trackGameSelect('reversi', 'header')" style="color:#fca5a5;" data-i18n="nav_reversi">
+        <a href="./reversi/index.html" data-track-game="reversi" data-track-area="header" style="color:#fca5a5;" data-i18n="nav_reversi">
           オセロ →
         </a>
-        <a href="./chess/index.html" onclick="trackGameSelect('chess', 'header')" style="color:#38bdf8;" data-i18n="nav_chess">
+        <a href="./chess/index.html" data-track-game="chess" data-track-area="header" style="color:#38bdf8;" data-i18n="nav_chess">
           チェス →
         </a>
-        <a href="./gdb/index.html" onclick="trackGameSelect('gomu_de_byon', 'header')" style="color:#6ee7b7;" data-i18n="nav_gdb">
+        <a href="./gdb/index.html" data-track-game="gomu_de_byon" data-track-area="header" style="color:#6ee7b7;" data-i18n="nav_gdb">
           ゴムdeびょーん →
         </a>
-        <a href="./crs/index.html" onclick="trackGameSelect('chari_so', 'header')" style="color:#fcd34d;" data-i18n="nav_crs">
+        <a href="./crs/index.html" data-track-game="chari_so" data-track-area="header" style="color:#fcd34d;" data-i18n="nav_crs">
           チャリ走 →
         </a>
-        <a href="./ttls/index.html" onclick="trackGameSelect('tetris', 'header')" style="color:#d8b4fe;" data-i18n="nav_ttls">
+        <a href="./ttls/index.html" data-track-game="tetris" data-track-area="header" style="color:#d8b4fe;" data-i18n="nav_ttls">
           テトリス →
         </a>
-        <a href="./hnfd/index.html" onclick="trackGameSelect('hanafuda', 'header')" style="color:#fda4af;" data-i18n="nav_hnfd">
+        <a href="./hnfd/index.html" data-track-game="hanafuda" data-track-area="header" style="color:#fda4af;" data-i18n="nav_hnfd">
           花札 →
         </a>
-        <a href="./stg/index.html" onclick="trackGameSelect('stg_danmaku', 'header')" style="color:#f9a8d4;" data-i18n="nav_stg">
+        <a href="./stg/index.html" data-track-game="stg_danmaku" data-track-area="header" style="color:#f9a8d4;" data-i18n="nav_stg">
           花月夜STG →
         </a>
-        <a href="./nbk/index.html" onclick="trackGameSelect('neon_chaos_breaker', 'header')" style="color:#67e8f9;" data-i18n="nav_nbk">
+        <a href="./nbk/index.html" data-track-game="neon_chaos_breaker" data-track-area="header" style="color:#67e8f9;" data-i18n="nav_nbk">
           ネオン崩し →
         </a>
-        <a href="./sltr/index.html" onclick="trackGameSelect('solitaire', 'header')" style="color:#6ee7b7;" data-i18n="nav_sltr">
+        <a href="./sltr/index.html" data-track-game="solitaire" data-track-area="header" style="color:#6ee7b7;" data-i18n="nav_sltr">
           ソリティア →
         </a>
-        <a href="./mns/index.html" onclick="trackGameSelect('minesweeper', 'header')" style="color:#fde68a;" data-i18n="nav_mns">
+        <a href="./mns/index.html" data-track-game="minesweeper" data-track-area="header" style="color:#fde68a;" data-i18n="nav_mns">
           マインスイーパー →
         </a>
-        <a href="./geo/index.html" onclick="trackGameSelect('location_memo_map', 'header')" style="color:#7dd3fc;" data-i18n="nav_geo">
+        <a href="./geo/index.html" data-track-game="location_memo_map" data-track-area="header" style="color:#7dd3fc;" data-i18n="nav_geo">
           現在地メモマップ →
         </a>
-        <a href="./sudoku/index.html" onclick="trackGameSelect('sudoku', 'header')" style="color:#93c5fd;" data-i18n="nav_sudoku">
+        <a href="./sudoku/index.html" data-track-game="sudoku" data-track-area="header" style="color:#93c5fd;" data-i18n="nav_sudoku">
           数独 →
         </a>
         <span id="langToggleHost"></span>
@@ -377,51 +385,51 @@
 
       <!-- 各ゲームへのメインリンクボタン -->
       <div class="cta-group">
-        <a href="./reversi/index.html" onclick="trackGameSelect('reversi', 'hero')" class="cta-btn reversi">
+        <a href="./reversi/index.html" data-track-game="reversi" data-track-area="hero" class="cta-btn reversi">
           <span data-i18n="cta_reversi">⚫⚪ オセロをプレイ</span>
           <span>▶</span>
         </a>
-        <a href="./chess/index.html" onclick="trackGameSelect('chess', 'hero')" class="cta-btn chess">
+        <a href="./chess/index.html" data-track-game="chess" data-track-area="hero" class="cta-btn chess">
           <span data-i18n="cta_chess">♔ チェスをプレイ</span>
           <span>▶</span>
         </a>
-        <a href="./gdb/index.html" onclick="trackGameSelect('gomu_de_byon', 'hero')" class="cta-btn gdb">
+        <a href="./gdb/index.html" data-track-game="gomu_de_byon" data-track-area="hero" class="cta-btn gdb">
           <span data-i18n="cta_gdb">🟢 ゴムdeびょーん</span>
           <span>▶</span>
         </a>
-        <a href="./crs/index.html" onclick="trackGameSelect('chari_so', 'hero')" class="cta-btn crs">
+        <a href="./crs/index.html" data-track-game="chari_so" data-track-area="hero" class="cta-btn crs">
           <span data-i18n="cta_crs">🚲 チャリ走</span>
           <span>▶</span>
         </a>
-        <a href="./ttls/index.html" onclick="trackGameSelect('tetris', 'hero')" class="cta-btn ttls">
+        <a href="./ttls/index.html" data-track-game="tetris" data-track-area="hero" class="cta-btn ttls">
           <span data-i18n="cta_ttls">🧱 テトリス</span>
           <span>▶</span>
         </a>
-        <a href="./hnfd/index.html" onclick="trackGameSelect('hanafuda', 'hero')" class="cta-btn hnfd">
+        <a href="./hnfd/index.html" data-track-game="hanafuda" data-track-area="hero" class="cta-btn hnfd">
           <span data-i18n="cta_hnfd">🎴 花札（こいこい）</span>
           <span>▶</span>
         </a>
-        <a href="./stg/index.html" onclick="trackGameSelect('stg_danmaku', 'hero')" class="cta-btn stg">
+        <a href="./stg/index.html" data-track-game="stg_danmaku" data-track-area="hero" class="cta-btn stg">
           <span data-i18n="cta_stg">🌸 幻想弾幕・花月夜</span>
           <span>▶</span>
         </a>
-        <a href="./nbk/index.html" onclick="trackGameSelect('neon_chaos_breaker', 'hero')" class="cta-btn nbk">
+        <a href="./nbk/index.html" data-track-game="neon_chaos_breaker" data-track-area="hero" class="cta-btn nbk">
           <span data-i18n="cta_nbk">⚡ ネオン・カオス崩し</span>
           <span>▶</span>
         </a>
-        <a href="./sltr/index.html" onclick="trackGameSelect('solitaire', 'hero')" class="cta-btn sltr">
+        <a href="./sltr/index.html" data-track-game="solitaire" data-track-area="hero" class="cta-btn sltr">
           <span data-i18n="cta_sltr">🃏 モダン・ソリティア</span>
           <span>▶</span>
         </a>
-        <a href="./mns/index.html" onclick="trackGameSelect('minesweeper', 'hero')" class="cta-btn mns">
+        <a href="./mns/index.html" data-track-game="minesweeper" data-track-area="hero" class="cta-btn mns">
           <span data-i18n="cta_mns">💣 論理マインスイーパー</span>
           <span>▶</span>
         </a>
-        <a href="./geo/index.html" onclick="trackGameSelect('location_memo_map', 'hero')" class="cta-btn geo">
+        <a href="./geo/index.html" data-track-game="location_memo_map" data-track-area="hero" class="cta-btn geo">
           <span data-i18n="cta_geo">📍 現在地メモマップ</span>
           <span>▶</span>
         </a>
-        <a href="./sudoku/index.html" onclick="trackGameSelect('sudoku', 'hero')" class="cta-btn sudoku">
+        <a href="./sudoku/index.html" data-track-game="sudoku" data-track-area="hero" class="cta-btn sudoku">
           <span data-i18n="cta_sudoku">🔢 AI解説 数独</span>
           <span>▶</span>
         </a>
@@ -442,7 +450,7 @@
           <h2 data-i18n="card_reversi_title">オセロ（リバーシ）</h2>
           <p data-i18n="card_reversi_desc">10,000局の自己対戦学習済みAIと「相手をパスさせる」「角確保」「低開放度」など4つの戦略サポートモード・戦術理由解説を搭載しています。</p>
         </div>
-        <a href="./reversi/index.html" onclick="trackGameSelect('reversi', 'card')" class="card-link" style="color:#fca5a5;">
+        <a href="./reversi/index.html" data-track-game="reversi" data-track-area="card" class="card-link" style="color:#fca5a5;">
           <span data-i18n="link_reversi">▶ オセロをプレイする</span>
         </a>
       </article>
@@ -457,7 +465,7 @@
           <h2 data-i18n="card_chess_title">チェス（Chess）</h2>
           <p data-i18n="card_chess_desc">奥深い盤面戦略と読み合いを楽しめる本格チェス。PCのワイド画面でもスマートフォンの縦画面でも快適にブラウザ対局が可能です。</p>
         </div>
-        <a href="./chess/index.html" onclick="trackGameSelect('chess', 'card')" class="card-link" style="color:#38bdf8;">
+        <a href="./chess/index.html" data-track-game="chess" data-track-area="card" class="card-link" style="color:#38bdf8;">
           <span data-i18n="link_chess">▶ チェスをプレイする</span>
         </a>
       </article>
@@ -472,7 +480,7 @@
           <h2 data-i18n="card_gdb_title">ゴムdeびょーん</h2>
           <p data-i18n="card_gdb_desc">ゴムの弾力と反発を活かしてびょーんと飛び跳ねる爽快アクションゲーム！PCのマウス操作でもスマホのタッチ操作でも直感的に楽しめます。</p>
         </div>
-        <a href="./gdb/index.html" onclick="trackGameSelect('gomu_de_byon', 'card')" class="card-link" style="color:#6ee7b7;">
+        <a href="./gdb/index.html" data-track-game="gomu_de_byon" data-track-area="card" class="card-link" style="color:#6ee7b7;">
           <span data-i18n="link_gdb">▶ ゴムdeびょーんをプレイする</span>
         </a>
       </article>
@@ -487,7 +495,7 @@
           <h2 data-i18n="card_crs_title">チャリ走</h2>
           <p data-i18n="card_crs_desc">自転車で疾走しながらタイミングよくジャンプして障害物や谷を飛び越える爽快ランアクション！どこまで走り抜けられるか記録に挑戦しよう。</p>
         </div>
-        <a href="./crs/index.html" onclick="trackGameSelect('chari_so', 'card')" class="card-link" style="color:#fcd34d;">
+        <a href="./crs/index.html" data-track-game="chari_so" data-track-area="card" class="card-link" style="color:#fcd34d;">
           <span data-i18n="link_crs">▶ チャリ走をプレイする</span>
         </a>
       </article>
@@ -502,7 +510,7 @@
           <h2 data-i18n="card_ttls_title">テトリス（TETRIS NEO）</h2>
           <p data-i18n="card_ttls_desc">SRS回転・ゴースト・ホールド・T-Spin＆コンボ対応の本格テトリス！PCキーボードはもちろん、スマホ盤面の直接スワイプ・フリック操作にも対応しています。</p>
         </div>
-        <a href="./ttls/index.html" onclick="trackGameSelect('tetris', 'card')" class="card-link" style="color:#d8b4fe;">
+        <a href="./ttls/index.html" data-track-game="tetris" data-track-area="card" class="card-link" style="color:#d8b4fe;">
           <span data-i18n="link_ttls">▶ テトリスをプレイする</span>
         </a>
       </article>
@@ -517,7 +525,7 @@
           <h2 data-i18n="card_hnfd_title">花札（こいこい）</h2>
           <p data-i18n="card_hnfd_desc">和モダンな48枚札で楽しむ本格「こいこい」！リアルタイムAI最善手ハイライト・4つの戦術方針・こいこい/あがり判断解説・リーチ警戒モニターを搭載しています。</p>
         </div>
-        <a href="./hnfd/index.html" onclick="trackGameSelect('hanafuda', 'card')" class="card-link" style="color:#fda4af;">
+        <a href="./hnfd/index.html" data-track-game="hanafuda" data-track-area="card" class="card-link" style="color:#fda4af;">
           <span data-i18n="link_hnfd">▶ 花札をプレイする</span>
         </a>
       </article>
@@ -532,7 +540,7 @@
           <h2 data-i18n="card_stg_title">幻想弾幕・花月夜</h2>
           <p data-i18n="card_stg_desc">5人の和風ちびキャラから選んで挑むエンドレス・ボスラッシュ型縦型弾幕STG！低速集中・グレイズ・喰らいボム・Wave間の3択霊力強化に対応。</p>
         </div>
-        <a href="./stg/index.html" onclick="trackGameSelect('stg_danmaku', 'card')" class="card-link" style="color:#f9a8d4;">
+        <a href="./stg/index.html" data-track-game="stg_danmaku" data-track-area="card" class="card-link" style="color:#f9a8d4;">
           <span data-i18n="link_stg">▶ 幻想弾幕・花月夜をプレイする</span>
         </a>
       </article>
@@ -547,7 +555,7 @@
           <h2 data-i18n="card_nbk_title">NEON CHAOS BREAKER</h2>
           <p data-i18n="card_nbk_desc">王道パドル操作×クリア毎の自動OVERDRIVE強化×賢いAUTO追尾AI！120球マルチボール・貫通ブレイズ・ツインレーザー・残り3個ホーミング搭載。</p>
         </div>
-        <a href="./nbk/index.html" onclick="trackGameSelect('neon_chaos_breaker', 'card')" class="card-link" style="color:#67e8f9;">
+        <a href="./nbk/index.html" data-track-game="neon_chaos_breaker" data-track-area="card" class="card-link" style="color:#67e8f9;">
           <span data-i18n="link_nbk">▶ ネオン・カオス崩しをプレイする</span>
         </a>
       </article>
@@ -562,7 +570,7 @@
           <h2 data-i18n="card_sltr_title">モダン・ソリティア（クロンダイク）</h2>
           <p data-i18n="card_sltr_desc">リアルな手積み未整列感×放物線3Dフリップ×慣性ドラッグ物理！クリア保証配牌・AI最善手ナビ・手詰まり巻き戻し・3テーマ切替＆勝利の滝演出を搭載。</p>
         </div>
-        <a href="./sltr/index.html" onclick="trackGameSelect('solitaire', 'card')" class="card-link" style="color:#6ee7b7;">
+        <a href="./sltr/index.html" data-track-game="solitaire" data-track-area="card" class="card-link" style="color:#6ee7b7;">
           <span data-i18n="link_sltr">▶ モダン・ソリティアをプレイする</span>
         </a>
       </article>
@@ -577,7 +585,7 @@
           <h2 data-i18n="card_mns_title">AI論理ナビ付きマインスイーパー</h2>
           <p data-i18n="card_mns_desc">運ゲーを排除した論理検証済み盤面生成×推理根拠を文章とガイドラインで可視化するAI論理ナビ搭載！コード一括開放・日英切替・Web Audio効果音に対応。</p>
         </div>
-        <a href="./mns/index.html" onclick="trackGameSelect('minesweeper', 'card')" class="card-link" style="color:#fde68a;">
+        <a href="./mns/index.html" data-track-game="minesweeper" data-track-area="card" class="card-link" style="color:#fde68a;">
           <span data-i18n="link_mns">▶ 論理マインスイーパーをプレイする</span>
         </a>
       </article>
@@ -592,7 +600,7 @@
           <h2 data-i18n="card_geo_title">現在地メモ記録マップ</h2>
           <p data-i18n="card_geo_desc">OpenStreetMap＆国土地理院タイル対応の自前マップ！現在地マーカーをタップするだけでその瞬間の日時・座標・メモをローカル保存＆ピン表示できます。</p>
         </div>
-        <a href="./geo/index.html" onclick="trackGameSelect('location_memo_map', 'card')" class="card-link" style="color:#7dd3fc;">
+        <a href="./geo/index.html" data-track-game="location_memo_map" data-track-area="card" class="card-link" style="color:#7dd3fc;">
           <span data-i18n="link_geo">▶ 現在地メモマップを開く</span>
         </a>
       </article>
@@ -607,7 +615,7 @@
           <h2 data-i18n="card_sudoku_title">AI解説つき数独（ナンプレ）</h2>
           <p data-i18n="card_sudoku_desc">一意解保証の4段階難易度×なぜその数字が入るのかを消去根拠と盤面ハイライトで解説するAIステップ解説搭載！候補メモ自動整理・3テーマ切替に対応。</p>
         </div>
-        <a href="./sudoku/index.html" onclick="trackGameSelect('sudoku', 'card')" class="card-link" style="color:#93c5fd;">
+        <a href="./sudoku/index.html" data-track-game="sudoku" data-track-area="card" class="card-link" style="color:#93c5fd;">
           <span data-i18n="link_sudoku">▶ AI解説つき数独をプレイする</span>
         </a>
       </article>
@@ -623,6 +631,7 @@
 
   <script>
     (() => {
+      'use strict';
       const DICT = {
         ja: {
           _pageTitle: 'ブラウザゲームコレクション（AI解説数独・ソリティア・オセロ・チェス・花札・テトリス） | 公式サイト',

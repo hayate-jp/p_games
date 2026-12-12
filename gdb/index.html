@@ -4,17 +4,25 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>ゴムdeびょーん - Modern Edition</title>
-<!-- Google Analytics 4 (GA4) 共通ローダー（../config.ini から測定IDを読み込み） -->
-<script src="../ga4.js"></script>
+<!-- 共通基盤モジュール（ストレージ・Audio/UI・GA4計測・多言語） -->
+<script src="../common/storage.js"></script>
+<script src="../common/audio-ui.js"></script>
+<script src="../ga-tracker.js"></script>
 <script src="../i18n.js"></script>
 <script>
-  GA4.init({
+  'use strict';
+  GaTracker.init({
+    gameName: 'gomu_de_byon',
+    config: {
+      page_title: 'ゴムdeびょーん - Modern Edition',
+      page_path: '/gdb/index.html'
+    },
     defaultParams: {
-      game_title: 'gomu_de_byon',
+      game_name: 'gomu_de_byon',
       language: I18N.getLang()
     }
   });
-  GA4.trackEvent('game_app_loaded', { game_name: 'gum_de_byon_modern' });
+  GaTracker.track('app_loaded', { game_name: 'gomu_de_byon' });
 </script>
 <style>
   :root {
@@ -439,22 +447,55 @@
 </div>
 
 <script>
+(() => {
+'use strict';
+
 // =========================================================
-//  Web Audio API サウンドエンジン
+//  Web Audio API サウンドエンジン（共通 PAudioUI バックエンド）
 // =========================================================
 class SoundEngine {
   constructor() {
-    this.ctx = null;
-    this.enabled = true;
+    this.controller =
+      window.PAudioUI && typeof window.PAudioUI.createSoundManager === 'function'
+        ? window.PAudioUI.createSoundManager({ gameId: 'gdb' })
+        : null;
+    this._fallbackCtx = null;
+    this._fallbackEnabled = true;
+  }
+
+  get ctx() {
+    return this.controller ? this.controller.getContext() : this._fallbackCtx;
+  }
+
+  get enabled() {
+    return this.controller ? this.controller.isEnabled() : this._fallbackEnabled;
+  }
+
+  set enabled(val) {
+    const next = Boolean(val);
+    if (this.controller) {
+      this.controller.setEnabled(next);
+    } else {
+      this._fallbackEnabled = next;
+    }
   }
 
   init() {
-    if (!this.ctx) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) this.ctx = new AudioCtx();
+    if (this.controller) {
+      return this.controller.unlock();
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume();
+    if (!this._fallbackEnabled) return null;
+    try {
+      if (!this._fallbackCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this._fallbackCtx = new AudioCtx();
+      }
+      if (this._fallbackCtx && this._fallbackCtx.state === 'suspended') {
+        this._fallbackCtx.resume().catch(() => {});
+      }
+      return this._fallbackCtx;
+    } catch (_err) {
+      return null;
     }
   }
 
@@ -578,10 +619,15 @@ const ANCHOR_SPEED = 42;
 const MAX_ROPE_RANGE = 680;
 const PIXELS_PER_METER = 18;
 
-// ゲーム状態
+// ゲーム状態（PStorage v1:gdb:best_altitude + 旧キー gum_byon_best 自動移行）
+const gdbStore = window.PStorage ? window.PStorage.namespace('gdb') : null;
 let gameState = 'TITLE'; // TITLE, PLAYING, GAMEOVER
-let bestAltitude = Number(localStorage.getItem('gum_byon_best') || 0);
+let bestAltitude = gdbStore
+  ? gdbStore.getNumber('best_altitude', 0, { legacyKeys: ['gum_byon_best'] })
+  : 0;
 bestDisplay.textContent = `${bestAltitude} m`;
+soundBtn.textContent = sound.enabled ? '🔊' : '🔇';
+soundBtn.setAttribute('aria-pressed', sound.enabled ? 'true' : 'false');
 
 let player = {};
 let anchor = {};
@@ -889,8 +935,17 @@ canvas.addEventListener('pointermove', (e) => {
   pointerPos.active = true;
 });
 
-// UIボタンイベント
-startBtn.addEventListener('click', () => {
+// UIボタンイベント（二重発火防止ガード付き）
+const bindGdbAction =
+  window.PAudioUI && typeof window.PAudioUI.bindAction === 'function'
+    ? window.PAudioUI.bindAction
+    : (el, fn) => el && el.addEventListener('click', fn);
+
+if (window.PAudioUI && typeof window.PAudioUI.bindPortalBackLinks === 'function') {
+  window.PAudioUI.bindPortalBackLinks('gomu_de_byon');
+}
+
+bindGdbAction(startBtn, () => {
   sound.init();
   titleOverlay.classList.add('hidden');
   resetGame();
@@ -899,10 +954,10 @@ startBtn.addEventListener('click', () => {
   player.squashX = 0.75;
   player.squashY = 1.3;
   sound.playBoing(1, false);
-  GA4.trackEvent('game_start', { mode: 'modern_vertical' });
+  GaTracker.track('game_start', { game_mode: 'modern_vertical', trigger: 'start' });
 });
 
-retryBtn.addEventListener('click', () => {
+bindGdbAction(retryBtn, () => {
   sound.init();
   gameOverOverlay.classList.add('hidden');
   resetGame();
@@ -911,22 +966,28 @@ retryBtn.addEventListener('click', () => {
   player.squashX = 0.75;
   player.squashY = 1.3;
   sound.playBoing(1, false);
-  GA4.trackEvent('game_start', { mode: 'modern_vertical_retry' });
+  GaTracker.track('game_start', { game_mode: 'modern_vertical', trigger: 'retry' });
 });
 
-restartBtn.addEventListener('click', () => {
+bindGdbAction(restartBtn, () => {
   if (gameState === 'TITLE') return;
   gameOverOverlay.classList.add('hidden');
   resetGame();
   gameState = 'PLAYING';
   player.vy = -17.5;
   sound.playBoing(1, false);
+  GaTracker.track('game_start', { game_mode: 'modern_vertical', trigger: 'restart' });
 });
 
-soundBtn.addEventListener('click', () => {
-  sound.enabled = !sound.enabled;
-  soundBtn.textContent = sound.enabled ? '🔊' : '🔇';
-});
+bindGdbAction(
+  soundBtn,
+  () => {
+    sound.enabled = !sound.enabled;
+    soundBtn.textContent = sound.enabled ? '🔊' : '🔇';
+    soundBtn.setAttribute('aria-pressed', sound.enabled ? 'true' : 'false');
+  },
+  { cooldownMs: 180 }
+);
 
 function updateComboUI() {
   if (combo >= 2) {
@@ -980,12 +1041,17 @@ function getSkyPalette(alt) {
 }
 
 function triggerGameOver() {
+  if (gameState === 'GAMEOVER') return;
   gameState = 'GAMEOVER';
   sound.playGameOver();
 
+  let isNewRecord = false;
   if (maxAltitude > bestAltitude) {
     bestAltitude = maxAltitude;
-    localStorage.setItem('gum_byon_best', String(bestAltitude));
+    isNewRecord = true;
+    if (gdbStore) {
+      gdbStore.setNumber('best_altitude', bestAltitude);
+    }
     bestDisplay.textContent = `${bestAltitude} m`;
   }
 
@@ -1010,10 +1076,12 @@ function triggerGameOver() {
   document.getElementById('resultComment').textContent = comment;
   gameOverOverlay.classList.remove('hidden');
 
-  GA4.trackEvent('game_over', {
+  GaTracker.track('game_over', {
+    score: maxAltitude,
     altitude: maxAltitude,
     best_altitude: bestAltitude,
-    max_combo: maxCombo
+    max_combo: maxCombo,
+    is_new_record: isNewRecord
   });
 }
 
@@ -1533,15 +1601,17 @@ const GDB_DICT = {
   }
 };
 
+// 初期セットアップ完了後に言語適用＆ループ開始
+resetGame();
+
 I18N.mountToggle('#gdbHudRight', { compact: true, prepend: true });
 I18N.onChange(() => {
   I18N.applyDom(GDB_DICT);
   areaBadge.textContent = getAreaInfo(maxAltitude || 0).name;
 }, true);
 
-// 初期セットアップ＆ループ開始
-resetGame();
 loop();
+})();
 </script>
 </body>
 </html>

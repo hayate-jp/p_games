@@ -8,12 +8,13 @@
   const ALL_DIGITS_MASK = 0x3fe; // Bits 1..9 set (0b11_1111_1110)
   const MAX_UNDO_STEPS = 250;
 
-  const STORAGE_KEYS = {
+  const LEGACY_STORAGE_KEYS = {
     records: 'sudoku_ai_records_v1',
-    prefs: 'sudoku_ai_prefs_v1',
-    portalLang: 'pgames_lang_v1',
-    portalLangSource: 'pgames_lang_source_v1'
+    prefs: 'sudoku_ai_prefs_v1'
   };
+  const sudokuStore = window.PStorage
+    ? window.PStorage.namespace('sudoku')
+    : null;
 
   const BOX_NAMES = {
     ja: [
@@ -313,178 +314,78 @@
   }
 
   /* ==========================================================================
-     2. Safe GA4 / config.ini / GaTracker Bridge
+     2. Unified GA4 Common Module Bridge (GaTracker)
      ========================================================================== */
 
-  const Analytics = (() => {
-    let initialized = false;
-    let fallbackConfigured = false;
-    const pendingEvents = [];
-
-    function parseIniMeasurementId(iniText) {
-      let section = '';
-      const lines = String(iniText || '').split(/\r?\n/);
-      for (const raw of lines) {
-        const line = raw.replace(/^\uFEFF/, '').trim();
-        if (!line || line.startsWith(';') || line.startsWith('#')) continue;
-        const secMatch = line.match(/^\[([^\]]+)\]$/);
-        if (secMatch) {
-          section = secMatch[1].trim().toLowerCase();
-          continue;
-        }
-        const eq = line.indexOf('=');
-        if (eq === -1) continue;
-        const key = line.slice(0, eq).trim().toLowerCase();
-        const val = line
-          .slice(eq + 1)
-          .split(/[;#]/)[0]
-          .trim()
-          .replace(/^['"]|['"]$/g, '');
-        if (
-          (!section || section === 'analytics' || section === 'ga4') &&
-          (key === 'ga4_measurement_id' || key === 'measurement_id' || key === 'ga4_id')
-        ) {
-          if (/^G-[A-Z0-9]{4,}$/i.test(val) && val.toUpperCase() !== 'G-XXXXXXXXXX') {
-            return val;
+  const Analytics = {
+    init(lang) {
+      if (window.GaTracker && typeof window.GaTracker.init === 'function') {
+        window.GaTracker.init({
+          gameName: 'sudoku',
+          configPaths: ['../config.ini'],
+          config: {
+            page_title: 'AI Step-Explained Sudoku',
+            page_path: '/sudoku/index.html'
+          },
+          defaultParams: {
+            game_name: 'sudoku',
+            language: lang
           }
-        }
+        });
       }
-      return null;
-    }
-
-    function ensureGtagStub() {
-      window.dataLayer = window.dataLayer || [];
-      if (typeof window.gtag !== 'function') {
-        window.gtag = function gtag() {
-          window.dataLayer.push(arguments);
-        };
+    },
+    track(eventName, params) {
+      if (window.GaTracker && typeof window.GaTracker.track === 'function') {
+        window.GaTracker.track(
+          eventName,
+          Object.assign({ game_name: 'sudoku' }, params || {})
+        );
       }
     }
-
-    async function initFallbackFromConfigIni() {
-      if (window.location && window.location.protocol === 'file:') {
-        initialized = true;
-        return;
-      }
-      try {
-        const res = await fetch('../config.ini', { cache: 'no-store' });
-        if (res.ok) {
-          const text = await res.text();
-          const measurementId = parseIniMeasurementId(text);
-          if (measurementId) {
-            ensureGtagStub();
-            const src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(measurementId);
-            if (!document.querySelector('script[src="' + src + '"]')) {
-              const script = document.createElement('script');
-              script.async = true;
-              script.src = src;
-              document.head.appendChild(script);
-            }
-            window.gtag('js', new Date());
-            window.gtag('config', measurementId, {
-              anonymize_ip: true,
-              page_title: 'AI Step-Explained Sudoku',
-              page_path: '/sudoku/index.html'
-            });
-            fallbackConfigured = true;
-          }
-        }
-      } catch (_err) {
-        // Offline, file://, or missing config.ini — continue safely without throwing
-      } finally {
-        initialized = true;
-        while (pendingEvents.length > 0) {
-          const item = pendingEvents.shift();
-          sendNow(item.name, item.params);
-        }
-      }
-    }
-
-    function sendNow(eventName, params) {
-      const payload = Object.assign({ game_name: 'sudoku' }, params || {});
-      try {
-        if (window.GaTracker) {
-          if (typeof window.GaTracker.trackEvent === 'function') {
-            window.GaTracker.trackEvent(eventName, payload);
-            return;
-          }
-          if (typeof window.GaTracker.track === 'function') {
-            window.GaTracker.track(eventName, payload);
-            return;
-          }
-        }
-        if (window.GA4 && typeof window.GA4.trackEvent === 'function') {
-          window.GA4.trackEvent(eventName, payload);
-          return;
-        }
-        if (fallbackConfigured && typeof window.gtag === 'function') {
-          window.gtag('event', eventName, payload);
-        }
-      } catch (_err) {
-        // Never allow analytics failure to interrupt gameplay
-      }
-    }
-
-    function init(lang) {
-      try {
-        if (window.GaTracker && typeof window.GaTracker.init === 'function') {
-          window.GaTracker.init({
-            configPaths: ['../config.ini'],
-            defaultParams: { game_name: 'sudoku', language: lang }
-          });
-          initialized = true;
-          return;
-        }
-        if (window.GA4 && typeof window.GA4.init === 'function') {
-          window.GA4.init({
-            configPath: '../config.ini',
-            defaultParams: { game_name: 'sudoku', language: lang }
-          });
-          initialized = true;
-          return;
-        }
-        initFallbackFromConfigIni();
-      } catch (_err) {
-        initialized = true;
-      }
-    }
-
-    function track(eventName, params) {
-      if (!eventName) return;
-      if (!initialized && !window.GaTracker && !window.GA4) {
-        if (pendingEvents.length < 40) {
-          pendingEvents.push({ name: eventName, params: params || {} });
-        }
-        return;
-      }
-      sendNow(eventName, params);
-    }
-
-    return { init, track };
-  })();
+  };
 
   /* ==========================================================================
-     3. Web Audio API Sound Synthesizer (Zero External Files)
+     3. Web Audio API Sound Synthesizer (Common PAudioUI Backend)
      ========================================================================== */
 
   class SoundEngine {
     constructor() {
-      this.ctx = null;
-      this.enabled = true;
+      this.controller =
+        window.PAudioUI && typeof window.PAudioUI.createSoundManager === 'function'
+          ? window.PAudioUI.createSoundManager({ gameId: 'sudoku' })
+          : null;
+      this._fallbackEnabled = true;
+      this._fallbackCtx = null;
+    }
+
+    get enabled() {
+      return this.controller ? this.controller.isEnabled() : this._fallbackEnabled;
+    }
+
+    set enabled(val) {
+      const next = Boolean(val);
+      if (this.controller) {
+        this.controller.setEnabled(next);
+      } else {
+        this._fallbackEnabled = next;
+      }
     }
 
     unlock() {
-      if (!this.enabled) return null;
+      if (this.controller) {
+        return this.controller.unlock();
+      }
+      if (!this._fallbackEnabled) return null;
       try {
-        if (!this.ctx) {
+        if (!this._fallbackCtx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (!AudioCtx) return null;
-          this.ctx = new AudioCtx();
+          this._fallbackCtx = new AudioCtx();
         }
-        if (this.ctx.state === 'suspended') {
-          this.ctx.resume().catch(() => {});
+        if (this._fallbackCtx.state === 'suspended') {
+          this._fallbackCtx.resume().catch(() => {});
         }
-        return this.ctx;
+        return this._fallbackCtx;
       } catch (_err) {
         return null;
       }
@@ -1619,9 +1520,15 @@
      6. Persistence & Language Helpers
      ========================================================================== */
 
-  function loadJsonStorage(key, fallback) {
+  function loadJsonStorage(slotName, legacyKey, fallback) {
+    if (sudokuStore) {
+      const loaded = sudokuStore.getJSON(slotName, fallback, {
+        legacyKeys: legacyKey ? [legacyKey] : []
+      });
+      return loaded && typeof loaded === 'object' ? loaded : fallback;
+    }
     try {
-      const raw = window.localStorage.getItem(key);
+      const raw = window.localStorage.getItem(legacyKey || slotName);
       if (!raw) return fallback;
       const parsed = JSON.parse(raw);
       return parsed && typeof parsed === 'object' ? parsed : fallback;
@@ -1630,52 +1537,22 @@
     }
   }
 
-  function saveJsonStorage(key, data) {
+  function saveJsonStorage(slotName, legacyKey, data) {
+    if (sudokuStore) {
+      sudokuStore.setJSON(slotName, data);
+      return;
+    }
     try {
-      window.localStorage.setItem(key, JSON.stringify(data));
+      window.localStorage.setItem(legacyKey || slotName, JSON.stringify(data));
     } catch (_err) {
       // Safe ignore in private/restricted storage environments
     }
   }
 
   function detectInitialLanguage() {
-    // 1. URL query (?lang=ja or ?lang=en)
-    try {
-      const search = (window.location && window.location.search) || '';
-      if (search && typeof URLSearchParams === 'function') {
-        const q = (new URLSearchParams(search).get('lang') || '').trim().toLowerCase();
-        if (q === 'en' || q.startsWith('en-')) return 'en';
-        if (q === 'ja' || q === 'jp' || q.startsWith('ja-')) return 'ja';
-      }
-    } catch (_err) {
-      // Ignore URL parse errors
+    if (window.I18N && typeof window.I18N.getLang === 'function') {
+      return window.I18N.getLang();
     }
-
-    // 2. Portal shared localStorage key (pgames_lang_v1)
-    try {
-      const saved = (window.localStorage.getItem(STORAGE_KEYS.portalLang) || '').trim().toLowerCase();
-      if (saved === 'en' || saved === 'ja') return saved;
-    } catch (_err) {
-      // Ignore restricted storage
-    }
-
-    // 3. Timezone / Browser preferred language
-    try {
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-      if (tz === 'Asia/Tokyo' || tz === 'Japan') return 'ja';
-    } catch (_err) {
-      // Fallback to navigator language
-    }
-
-    try {
-      const nav = window.navigator || {};
-      const langs = Array.isArray(nav.languages) && nav.languages.length > 0 ? nav.languages : [nav.language || ''];
-      if (langs.some((l) => String(l).toLowerCase().startsWith('ja'))) return 'ja';
-      if (langs.some((l) => String(l).toLowerCase().startsWith('en'))) return 'en';
-    } catch (_err) {
-      // Default to Japanese
-    }
-
     return 'ja';
   }
 
@@ -1701,10 +1578,10 @@
       soundEnabled: true,
       autoCleanMemo: true
     },
-    loadJsonStorage(STORAGE_KEYS.prefs, {})
+    loadJsonStorage('prefs', LEGACY_STORAGE_KEYS.prefs, {})
   );
 
-  const records = loadJsonStorage(STORAGE_KEYS.records, {});
+  const records = loadJsonStorage('records', LEGACY_STORAGE_KEYS.records, {});
 
   const state = {
     lang: detectInitialLanguage(),
@@ -1906,12 +1783,12 @@
       lastTimeSec: clearTimeSec
     };
     records[diffKey] = updated;
-    saveJsonStorage(STORAGE_KEYS.records, records);
+    saveJsonStorage('records', LEGACY_STORAGE_KEYS.records, records);
     return { updated, isNewRecord };
   }
 
   function savePreferences() {
-    saveJsonStorage(STORAGE_KEYS.prefs, {
+    saveJsonStorage('prefs', LEGACY_STORAGE_KEYS.prefs, {
       theme: document.body.dataset.theme || 'light',
       difficulty: state.difficulty,
       soundEnabled: sound.enabled,
@@ -2223,13 +2100,8 @@
       metaDesc.setAttribute('content', t('meta_desc'));
     }
 
-    if (persist) {
-      try {
-        window.localStorage.setItem(STORAGE_KEYS.portalLang, state.lang);
-        window.localStorage.setItem(STORAGE_KEYS.portalLangSource, 'manual');
-      } catch (_err) {
-        // Ignore storage write restrictions
-      }
+    if (persist && window.I18N && typeof window.I18N.setLang === 'function') {
+      window.I18N.setLang(state.lang, { manual: true });
     }
 
     // Translate all [data-i18n] nodes
@@ -2737,16 +2609,25 @@
       startNewGame(dom.difficultySelect.value);
     });
 
-    dom.newGameBtn.addEventListener('click', () => {
+    const bindBtn =
+      window.PAudioUI && typeof window.PAudioUI.bindAction === 'function'
+        ? window.PAudioUI.bindAction
+        : (el, fn) => el && el.addEventListener('click', fn);
+
+    bindBtn(dom.newGameBtn, () => {
       startNewGame(dom.difficultySelect.value);
     });
 
     if (dom.langToggleBtn) {
-      dom.langToggleBtn.addEventListener('click', () => {
-        const nextLang = state.lang === 'ja' ? 'en' : 'ja';
-        applyLanguage(nextLang, true);
-        sound.playModeToggle(nextLang === 'en');
-      });
+      bindBtn(
+        dom.langToggleBtn,
+        () => {
+          const nextLang = state.lang === 'ja' ? 'en' : 'ja';
+          applyLanguage(nextLang, true);
+          sound.playModeToggle(nextLang === 'en');
+        },
+        { cooldownMs: 180 }
+      );
     }
 
     for (const btn of dom.themeBtns) {
@@ -2755,14 +2636,18 @@
       });
     }
 
-    dom.soundToggleBtn.addEventListener('click', () => {
-      sound.enabled = !sound.enabled;
-      updateSoundButtonUI();
-      if (sound.enabled) sound.playModeToggle(true);
-      savePreferences();
-    });
+    bindBtn(
+      dom.soundToggleBtn,
+      () => {
+        sound.enabled = !sound.enabled;
+        updateSoundButtonUI();
+        if (sound.enabled) sound.playModeToggle(true);
+        savePreferences();
+      },
+      { cooldownMs: 180 }
+    );
 
-    dom.modalNextGameBtn.addEventListener('click', () => {
+    bindBtn(dom.modalNextGameBtn, () => {
       startNewGame(state.difficulty);
     });
 
@@ -2788,7 +2673,13 @@
   function initApp() {
     Analytics.init(state.lang);
 
-    sound.enabled = prefs.soundEnabled !== false;
+    if (window.PAudioUI && typeof window.PAudioUI.bindPortalBackLinks === 'function') {
+      window.PAudioUI.bindPortalBackLinks('sudoku');
+    }
+
+    if (prefs.soundEnabled === false && (!sudokuStore || sudokuStore.getString('sound_enabled', '') === '')) {
+      sound.enabled = false;
+    }
     updateSoundButtonUI();
 
     dom.autoCleanCheckbox.checked = state.autoCleanMemo;
@@ -2798,7 +2689,15 @@
     applyLanguage(state.lang, false);
     bindEvents();
 
-    Analytics.track('game_app_loaded', {
+    if (window.I18N && typeof window.I18N.onChange === 'function') {
+      window.I18N.onChange((newLang) => {
+        if (newLang && newLang !== state.lang) {
+          applyLanguage(newLang, false);
+        }
+      }, false);
+    }
+
+    Analytics.track('app_loaded', {
       initial_difficulty: state.difficulty,
       theme: document.body.dataset.theme,
       language: state.lang

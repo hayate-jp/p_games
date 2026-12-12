@@ -6,17 +6,21 @@
   <title>テトリス | ブラウザゲームコレクション</title>
   <meta name="description" content="SRS回転・ゴースト・ホールド・ネクスト表示・盤面スワイプ＆フリック操作対応のフレキシブルデザイン本格ブラウザテトリス。" />
 
-  <!-- Google Analytics 4 (GA4) 共通ローダー（../config.ini から測定IDを読み込み） -->
-  <script src="../ga4.js"></script>
+  <!-- 共通基盤モジュール（ストレージ・Audio/UI・GA4計測・多言語） -->
+  <script src="../common/storage.js"></script>
+  <script src="../common/audio-ui.js"></script>
+  <script src="../ga-tracker.js"></script>
   <script src="../i18n.js"></script>
   <script>
-    GA4.init({
+    'use strict';
+    GaTracker.init({
+      gameName: 'tetris',
       config: {
         page_title: 'テトリス',
         page_path: '/ttls/index.html'
       },
       defaultParams: {
-        game_title: 'tetris',
+        game_name: 'tetris',
         language: I18N.getLang()
       }
     });
@@ -1160,6 +1164,7 @@
       const DAS_MS = 145;
       const ARR_MS = 38;
       const SOFT_DROP_MS = 40;
+      const ttlsStore = window.PStorage ? window.PStorage.namespace('ttls') : null;
       const STORAGE_BEST_KEY = 'ttls_best_score_v1';
       const STORAGE_PAD_KEY = 'ttls_touch_pad_v1';
 
@@ -1247,20 +1252,39 @@
       // =========================================================================
       class SoundFX {
         constructor() {
-          this.ctx = null;
-          this.enabled = true;
+          this.controller =
+            window.PAudioUI && typeof window.PAudioUI.createSoundManager === 'function'
+              ? window.PAudioUI.createSoundManager({ gameId: 'ttls' })
+              : null;
+          this._fallbackCtx = null;
+          this._fallbackEnabled = true;
+        }
+
+        get enabled() {
+          return this.controller ? this.controller.isEnabled() : this._fallbackEnabled;
+        }
+
+        set enabled(val) {
+          const next = Boolean(val);
+          if (this.controller) this.controller.setEnabled(next);
+          else this._fallbackEnabled = next;
         }
 
         ensure() {
-          if (!this.enabled) return null;
-          if (!this.ctx) {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (AudioCtx) this.ctx = new AudioCtx();
+          if (this.controller) return this.controller.unlock();
+          if (!this._fallbackEnabled) return null;
+          try {
+            if (!this._fallbackCtx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) this._fallbackCtx = new AudioCtx();
+            }
+            if (this._fallbackCtx && this._fallbackCtx.state === 'suspended') {
+              this._fallbackCtx.resume().catch(() => {});
+            }
+            return this._fallbackCtx;
+          } catch (_err) {
+            return null;
           }
-          if (this.ctx && this.ctx.state === 'suspended') {
-            this.ctx.resume().catch(() => {});
-          }
-          return this.ctx;
         }
 
         tone(freq, duration, type = 'triangle', volume = 0.08, endFreq = null, delay = 0) {
@@ -1385,6 +1409,11 @@
       }
 
       function loadPadPreference() {
+        if (ttlsStore) {
+          const saved = ttlsStore.getString('touch_pad', '', { legacyKeys: [STORAGE_PAD_KEY] });
+          if (saved === 'on') return true;
+          if (saved === 'off') return false;
+        }
         try {
           const saved = localStorage.getItem(STORAGE_PAD_KEY);
           if (saved === 'on') return true;
@@ -1400,7 +1429,11 @@
         padBtn.classList.toggle('active', showTouchPad);
         padStateText.textContent = showTouchPad ? 'ON' : 'OFF';
         if (save) {
-          try { localStorage.setItem(STORAGE_PAD_KEY, showTouchPad ? 'on' : 'off'); } catch (_) {}
+          if (ttlsStore) {
+            ttlsStore.setString('touch_pad', showTouchPad ? 'on' : 'off');
+          } else {
+            try { localStorage.setItem(STORAGE_PAD_KEY, showTouchPad ? 'on' : 'off'); } catch (_) {}
+          }
         }
         fitBoard();
         requestAnimationFrame(fitBoard);
@@ -1560,6 +1593,9 @@
       }
 
       function loadBestScore() {
+        if (ttlsStore) {
+          return ttlsStore.getNumber('best_score', 0, { legacyKeys: [STORAGE_BEST_KEY] });
+        }
         try {
           return parseInt(localStorage.getItem(STORAGE_BEST_KEY) || '0', 10) || 0;
         } catch (_) {
@@ -1568,6 +1604,10 @@
       }
 
       function saveBestScore(val) {
+        if (ttlsStore) {
+          ttlsStore.setNumber('best_score', val);
+          return;
+        }
         try { localStorage.setItem(STORAGE_BEST_KEY, String(val)); } catch (_) {}
       }
 
@@ -1858,7 +1898,7 @@
           if (level > prevLevel) {
             sfx.levelUp();
             addPopup(`LEVEL ${level}!`, 'SPEED UP', '#c084fc', -34);
-            GA4.trackEvent('level_up', {
+            GaTracker.track('level_up', {
               level: level,
               lines: lines,
               score: score
@@ -1983,7 +2023,7 @@
         updateHUD();
         spawnPiece();
 
-        GA4.trackEvent('game_start', {
+        GaTracker.track('game_start', {
           trigger: source
         });
       }
@@ -2025,7 +2065,7 @@
         gameOverOverlay.classList.remove('hidden');
 
         const playTimeSec = Math.round((performance.now() - runStartTime) / 1000);
-        GA4.trackEvent('game_over', {
+        GaTracker.track('game_over', {
           score: score,
           best_score: bestScore,
           lines: lines,
@@ -2691,17 +2731,29 @@
         applyPadVisibility(true);
       });
 
-      startBtn.addEventListener('click', () => startGame('title_button'));
-      retryBtn.addEventListener('click', () => startGame('retry_button'));
-      resumeBtn.addEventListener('click', () => togglePause());
-      restartFromPauseBtn.addEventListener('click', () => startGame('pause_restart'));
-      pauseBtn.addEventListener('click', () => togglePause());
+      const bindTtlsAction =
+        window.PAudioUI && typeof window.PAudioUI.bindAction === 'function'
+          ? window.PAudioUI.bindAction
+          : (el, fn) => el && el.addEventListener('click', fn);
+      bindTtlsAction(startBtn, () => startGame('title_button'));
+      bindTtlsAction(retryBtn, () => startGame('retry_button'));
+      bindTtlsAction(resumeBtn, () => togglePause(), { cooldownMs: 200 });
+      bindTtlsAction(restartFromPauseBtn, () => startGame('pause_restart'));
+      bindTtlsAction(pauseBtn, () => togglePause(), { cooldownMs: 200 });
 
-      soundBtn.addEventListener('click', () => {
-        sfx.enabled = !sfx.enabled;
+      function syncSoundUI() {
         soundIcon.textContent = sfx.enabled ? '🔊' : '🔇';
         soundLabel.textContent = sfx.enabled ? 'ON' : 'OFF';
-      });
+        soundBtn.setAttribute('aria-pressed', sfx.enabled ? 'true' : 'false');
+      }
+      syncSoundUI();
+      bindTtlsAction(soundBtn, () => {
+        sfx.enabled = !sfx.enabled;
+        syncSoundUI();
+      }, { cooldownMs: 180 });
+      if (window.PAudioUI && typeof window.PAudioUI.bindPortalBackLinks === 'function') {
+        window.PAudioUI.bindPortalBackLinks('tetris');
+      }
 
       // 多言語辞書 ＆ 切替トグル
       const TTLS_DICT = {

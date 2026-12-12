@@ -6,17 +6,21 @@
   <title>AIサポート付き花札（こいこい） | ブラウザゲームコレクション</title>
   <meta name="description" content="リアルタイムAI最善手＆こいこい判断サポート付き！和モダンな花札『こいこい』をPC・スマホで無料プレイ。" />
 
-  <!-- Google Analytics 4 (GA4) 共通ローダー（../config.ini から測定IDを読み込み） -->
-  <script src="../ga4.js"></script>
+  <!-- 共通基盤モジュール（ストレージ・Audio/UI・GA4計測・多言語） -->
+  <script src="../common/storage.js"></script>
+  <script src="../common/audio-ui.js"></script>
+  <script src="../ga-tracker.js"></script>
   <script src="../i18n.js"></script>
   <script>
-    GA4.init({
+    'use strict';
+    GaTracker.init({
+      gameName: 'hanafuda',
       config: {
         page_title: 'AIサポート付き花札（こいこい）',
         page_path: '/hnfd/index.html'
       },
       defaultParams: {
-        game_title: 'hanafuda',
+        game_name: 'hanafuda',
         language: I18N.getLang()
       }
     });
@@ -2778,19 +2782,36 @@
       // =========================================================================
       class SoundFX {
         constructor() {
-          this.ctx = null;
-          this.enabled = true;
+          this.controller =
+            window.PAudioUI && typeof window.PAudioUI.createSoundManager === 'function'
+              ? window.PAudioUI.createSoundManager({ gameId: 'hnfd' })
+              : null;
+          this._fallbackCtx = null;
+          this._fallbackEnabled = true;
+        }
+        get enabled() {
+          return this.controller ? this.controller.isEnabled() : this._fallbackEnabled;
+        }
+        set enabled(val) {
+          const next = Boolean(val);
+          if (this.controller) this.controller.setEnabled(next);
+          else this._fallbackEnabled = next;
         }
         ensure() {
-          if (!this.enabled) return null;
-          if (!this.ctx) {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (AC) this.ctx = new AC();
+          if (this.controller) return this.controller.unlock();
+          if (!this._fallbackEnabled) return null;
+          try {
+            if (!this._fallbackCtx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) this._fallbackCtx = new AC();
+            }
+            if (this._fallbackCtx && this._fallbackCtx.state === 'suspended') {
+              this._fallbackCtx.resume().catch(() => {});
+            }
+            return this._fallbackCtx;
+          } catch (_err) {
+            return null;
           }
-          if (this.ctx && this.ctx.state === 'suspended') {
-            this.ctx.resume().catch(() => {});
-          }
-          return this.ctx;
         }
         tone(freq, dur, type = 'triangle', vol = 0.08, endFreq = null, delay = 0) {
           const ctx = this.ensure();
@@ -3682,7 +3703,7 @@
         koikoiModal.classList.add('hidden');
         resultModal.classList.add('hidden');
 
-        GA4.trackEvent('game_start', {
+        GaTracker.track('game_start', {
           trigger: source,
           rounds_total: game.roundsTotal,
           ai_level: game.aiLevel,
@@ -3738,7 +3759,7 @@
           `━━ Month ${game.roundNum} Start (Dealer: ${game.dealer === 'player' ? 'You' : 'CPU'}) ━━`
         ), 'yaku');
 
-        GA4.trackEvent('round_start', {
+        GaTracker.track('round_start', {
           round_num: game.roundNum,
           rounds_total: game.roundsTotal,
           dealer: game.dealer
@@ -3954,7 +3975,7 @@
             `★ ${actor === 'player' ? 'You' : 'CPU'} formed Yaku: ${yakuNames} (${evalRes.totalPoints} pts)`
           ), 'yaku');
 
-          GA4.trackEvent('hanafuda_yaku_formed', {
+          GaTracker.track('hanafuda_yaku_formed', {
             actor: actor,
             yaku_names: yakuNames,
             points: evalRes.totalPoints,
@@ -4140,7 +4161,7 @@
         const evalRes = evaluateYaku(game.playerCaptured);
         const rec = game.pendingKoikoiAdvice ? game.pendingKoikoiAdvice.decision : 'none';
 
-        GA4.trackEvent('hanafuda_koikoi_decision', {
+        GaTracker.track('hanafuda_koikoi_decision', {
           decision: decision,
           points: evalRes.totalPoints,
           ai_recommendation: rec,
@@ -4194,7 +4215,7 @@
           addLog(L(`🤝 第${game.roundNum}月：流局（引き分け）`, `🤝 Month ${game.roundNum}: Draw`), '');
         }
 
-        GA4.trackEvent('round_end', {
+        GaTracker.track('round_end', {
           round_num: game.roundNum,
           winner: isDraw ? 'draw' : winner,
           points: points,
@@ -4227,7 +4248,7 @@
           resultNextBtn.textContent = L('🔄 もう一度対局する', '🔄 Play Again');
 
           const playTimeSec = Math.round((performance.now() - game.matchStartTime) / 1000);
-          GA4.trackEvent('game_end', {
+          GaTracker.track('game_over', {
             winner: matchWinner,
             player_score: game.playerTotalScore,
             cpu_score: game.cpuTotalScore,
@@ -4354,7 +4375,7 @@
           if (!game.currentAdvice || !game.currentAdvice.handCard) return;
           const adv = game.currentAdvice;
           game.aiSupportUsedCount++;
-          GA4.trackEvent('ai_auto_move', {
+          GaTracker.track('ai_auto_move', {
             round_num: game.roundNum,
             turn_num: game.turnNum,
             support_mode: game.supportMode
@@ -4370,7 +4391,7 @@
         } else if (game.phase === 'PLAYER_CHOOSE_FIELD' || game.phase === 'PLAYER_CHOOSE_DRAW_FIELD') {
           if (!game.currentAdvice || !game.currentAdvice.fieldCard) return;
           game.aiSupportUsedCount++;
-          GA4.trackEvent('ai_auto_move', {
+          GaTracker.track('ai_auto_move', {
             round_num: game.roundNum,
             turn_num: game.turnNum,
             support_mode: game.supportMode
@@ -4666,7 +4687,7 @@
 
       aiSupportToggle.addEventListener('change', () => {
         game.aiSupportEnabled = aiSupportToggle.checked;
-        GA4.trackEvent('ai_support_toggle', {
+        GaTracker.track('ai_support_toggle', {
           enabled: game.aiSupportEnabled
         });
         renderAll();
@@ -4674,7 +4695,7 @@
 
       supportModeSelect.addEventListener('change', () => {
         game.supportMode = supportModeSelect.value;
-        GA4.trackEvent('ai_support_mode_change', {
+        GaTracker.track('ai_support_mode_change', {
           mode: game.supportMode
         });
         if (game.phase === 'PLAYER_HAND') {
@@ -4705,7 +4726,7 @@
       aiLevelSelect.addEventListener('change', () => {
         game.aiLevel = aiLevelSelect.value;
         cpuLevelLabel.textContent = getLevelName(game.aiLevel);
-        GA4.trackEvent('ai_level_change', {
+        GaTracker.track('ai_level_change', {
           ai_level: game.aiLevel
         });
       });
@@ -4714,19 +4735,27 @@
         startNewMatch('rounds_change');
       });
 
-      newMatchBtn.addEventListener('click', () => {
+      const bindHnfdAction =
+        window.PAudioUI && typeof window.PAudioUI.bindAction === 'function'
+          ? window.PAudioUI.bindAction
+          : (el, fn) => el && el.addEventListener('click', fn);
+
+      bindHnfdAction(newMatchBtn, () => {
         sfx.ensure();
         startNewMatch('new_match_btn');
       });
 
-      soundBtn.addEventListener('click', () => {
+      bindHnfdAction(soundBtn, () => {
         sfx.enabled = !sfx.enabled;
         syncSoundBtnText();
-      });
+      }, { cooldownMs: 180 });
+      if (window.PAudioUI && typeof window.PAudioUI.bindPortalBackLinks === 'function') {
+        window.PAudioUI.bindPortalBackLinks('hanafuda');
+      }
 
       guideBtn.addEventListener('click', () => {
         guideModal.classList.remove('hidden');
-        GA4.trackEvent('rules_opened', {
+        GaTracker.track('rules_opened', {
           round_num: game.roundNum
         });
       });
@@ -4753,8 +4782,13 @@
         }
       });
 
-      // 言語切替トグル配置 ＆ 言語変更時の即時再描画
+      // 初期起動後に言語切替トグル配置 ＆ 言語変更時の即時再描画を登録（空手札の先行描画を防止）
       I18N.mountToggle('#topActions', { compact: true });
+      I18N.applyDom(HNFD_DICT);
+      syncSoundBtnText();
+      cpuLevelLabel.textContent = getLevelName(game.aiLevel);
+      startNewMatch('page_load');
+
       I18N.onChange(() => {
         I18N.applyDom(HNFD_DICT);
         syncSoundBtnText();
@@ -4771,10 +4805,7 @@
           return;
         }
         renderAll();
-      }, true);
-
-      // 初期起動
-      startNewMatch('page_load');
+      }, false);
     })();
   </script>
 </body>

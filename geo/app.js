@@ -5,7 +5,8 @@
      1. Constants, Map Tiles & Bilingual Dictionary (JA / EN)
      ======================================================================== */
 
-  const STORAGE_KEY = 'geo_location_memos_v1';
+  const LEGACY_STORAGE_KEY = 'geo_location_memos_v1';
+  const geoStore = window.PStorage ? window.PStorage.namespace('geo') : null;
   const DEFAULT_CENTER = [35.681236, 139.767125]; // Tokyo Station
   const DEFAULT_ZOOM = 13;
 
@@ -125,85 +126,81 @@
   };
 
   /* ========================================================================
-     2. Safe GA4 / Analytics Bridge
+     2. Unified GA4 Common Module Bridge (GaTracker)
      ======================================================================== */
 
   function initAnalytics(lang) {
-    try {
-      if (window.GA4 && typeof window.GA4.init === 'function') {
-        window.GA4.init({
-          configPath: '../config.ini',
-          config: {
-            send_page_view: true,
-            page_title: 'Location Memo Map',
-            page_path: '/geo/index.html'
-          },
-          defaultParams: {
-            game_name: 'location_memo_map',
-            language: lang
-          }
-        });
-      }
-      if (window.GaTracker && typeof window.GaTracker.init === 'function') {
-        window.GaTracker.init({
-          configPaths: ['../config.ini'],
-          defaultParams: {
-            game_name: 'location_memo_map',
-            language: lang
-          }
-        });
-      }
-    } catch (err) {
-      // Safe no-op on file:// or offline environments
+    if (window.GaTracker && typeof window.GaTracker.init === 'function') {
+      window.GaTracker.init({
+        gameName: 'location_memo_map',
+        configPaths: ['../config.ini'],
+        config: {
+          send_page_view: true,
+          page_title: 'Location Memo Map',
+          page_path: '/geo/index.html'
+        },
+        defaultParams: {
+          game_name: 'location_memo_map',
+          language: lang
+        }
+      });
     }
   }
 
   function trackAnalytics(eventName, params) {
-    try {
-      const payload = Object.assign({ game_name: 'location_memo_map' }, params || {});
-      if (window.GA4 && typeof window.GA4.trackEvent === 'function') {
-        window.GA4.trackEvent(eventName, payload);
-        return;
-      }
-      if (window.GaTracker) {
-        if (typeof window.GaTracker.trackEvent === 'function') {
-          window.GaTracker.trackEvent(eventName, payload);
-          return;
-        }
-        if (typeof window.GaTracker.track === 'function') {
-          window.GaTracker.track(eventName, payload);
-          return;
-        }
-      }
-      if (typeof window.gtag === 'function') {
-        window.gtag('event', eventName, payload);
-      }
-    } catch (err) {
-      // Ignore analytics failures safely
+    if (window.GaTracker && typeof window.GaTracker.track === 'function') {
+      window.GaTracker.track(
+        eventName,
+        Object.assign({ game_name: 'location_memo_map' }, params || {})
+      );
     }
   }
 
   /* ========================================================================
-     3. Soft Web Audio API Sound Synthesizer
+     3. Soft Web Audio API Sound Synthesizer (Common PAudioUI Backend)
      ======================================================================== */
 
   class SoftAudio {
     constructor() {
-      this.ctx = null;
-      this.enabled = true;
+      this.controller =
+        window.PAudioUI && typeof window.PAudioUI.createSoundManager === 'function'
+          ? window.PAudioUI.createSoundManager({ gameId: 'geo' })
+          : null;
+      this._fallbackCtx = null;
+      this._fallbackEnabled = true;
+    }
+
+    get enabled() {
+      return this.controller ? this.controller.isEnabled() : this._fallbackEnabled;
+    }
+
+    set enabled(val) {
+      const next = Boolean(val);
+      if (this.controller) {
+        this.controller.setEnabled(next);
+      } else {
+        this._fallbackEnabled = next;
+      }
     }
 
     unlock() {
-      if (!this.enabled) return null;
-      if (!this.ctx) {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return null;
-        this.ctx = new AudioCtx();
+      if (this.controller) {
+        return this.controller.unlock();
       }
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
+      if (!this._fallbackEnabled) return null;
+      try {
+        if (!this._fallbackCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          this._fallbackCtx = new AudioCtx();
+        }
+        if (this._fallbackCtx.state === 'suspended') {
+          this._fallbackCtx.resume().catch(() => {});
+        }
+        return this._fallbackCtx;
+      } catch (_err) {
+        return null;
       }
-      return this.ctx;
     }
 
     playTone(freq, startOffset, duration, peakGain, type = 'sine') {
@@ -321,9 +318,28 @@
       this.accuracyCircle = null;
       this.savedMarkers = new Map();
 
+      if (geoStore) {
+        const savedTile = geoStore.getEnum('tile', ['osm', 'gsi_std', 'gsi_pale'], 'osm');
+        this.tileSelect.value = savedTile;
+      }
+      if (this.soundToggleBtn) {
+        this.soundToggleBtn.textContent = this.audio.enabled ? '🔊' : '🔇';
+        this.soundToggleBtn.setAttribute('aria-pressed', this.audio.enabled ? 'true' : 'false');
+      }
+
       this.applyLanguage(this.lang, false);
       this.initMap();
       this.bindEvents();
+      if (window.PAudioUI && typeof window.PAudioUI.bindPortalBackLinks === 'function') {
+        window.PAudioUI.bindPortalBackLinks('location_memo_map');
+      }
+      if (window.I18N && typeof window.I18N.onChange === 'function') {
+        window.I18N.onChange((newLang) => {
+          if (newLang && newLang !== this.lang) {
+            this.applyLanguage(newLang, false);
+          }
+        }, false);
+      }
       this.renderMemoList();
       this.renderSavedPins();
 
@@ -339,11 +355,8 @@
        ---------------------------------------------------------------------- */
 
     detectInitialLanguage() {
-      try {
-        const stored = localStorage.getItem('pgames_lang_v1');
-        if (stored === 'en' || stored === 'ja') return stored;
-      } catch (err) {
-        // Ignore storage errors
+      if (window.I18N && typeof window.I18N.getLang === 'function') {
+        return window.I18N.getLang();
       }
       const navLang = (navigator.language || navigator.userLanguage || '').toLowerCase();
       return navLang.startsWith('en') ? 'en' : 'ja';
@@ -354,7 +367,7 @@
       let text = dict[key] !== undefined ? dict[key] : key;
       if (vars) {
         for (const k of Object.keys(vars)) {
-          text = text.replace(`{${k}}`, String(vars[k]));
+          text = text.replace(new RegExp(`\\{${k}\\}`, 'g'), String(vars[k]));
         }
       }
       return text;
@@ -366,13 +379,8 @@
       document.body.dataset.lang = this.lang;
       document.title = this.t('page_title');
 
-      if (persist) {
-        try {
-          localStorage.setItem('pgames_lang_v1', this.lang);
-          localStorage.setItem('pgames_lang_source_v1', 'manual');
-        } catch (err) {
-          // Ignore storage errors
-        }
+      if (persist && window.I18N && typeof window.I18N.setLang === 'function') {
+        window.I18N.setLang(this.lang, { manual: true });
       }
 
       document.querySelectorAll('[data-i18n]').forEach((el) => {
@@ -470,23 +478,38 @@
 
       this.tileSelect.addEventListener('change', () => {
         const key = this.tileSelect.value;
+        if (geoStore) geoStore.setString('tile', key);
         this.setTileLayer(key);
         this.audio.playSoftClick();
         trackAnalytics('tile_changed', { tile: key, language: this.lang });
       });
 
-      this.langToggleBtn.addEventListener('click', () => {
-        this.applyLanguage(this.lang === 'ja' ? 'en' : 'ja', true);
-      });
+      const bindGeoAction =
+        window.PAudioUI && typeof window.PAudioUI.bindAction === 'function'
+          ? window.PAudioUI.bindAction
+          : (el, fn) => el && el.addEventListener('click', fn);
 
-      this.soundToggleBtn.addEventListener('click', () => {
-        this.audio.enabled = !this.audio.enabled;
-        this.soundToggleBtn.textContent = this.audio.enabled ? '🔊' : '🔇';
-        if (this.audio.enabled) {
-          this.audio.unlock();
-          this.audio.playSoftClick();
-        }
-      });
+      bindGeoAction(
+        this.langToggleBtn,
+        () => {
+          this.applyLanguage(this.lang === 'ja' ? 'en' : 'ja', true);
+        },
+        { cooldownMs: 180 }
+      );
+
+      bindGeoAction(
+        this.soundToggleBtn,
+        () => {
+          this.audio.enabled = !this.audio.enabled;
+          this.soundToggleBtn.textContent = this.audio.enabled ? '🔊' : '🔇';
+          this.soundToggleBtn.setAttribute('aria-pressed', this.audio.enabled ? 'true' : 'false');
+          if (this.audio.enabled) {
+            this.audio.unlock();
+            this.audio.playSoftClick();
+          }
+        },
+        { cooldownMs: 180 }
+      );
 
       this.exportJsonBtn.addEventListener('click', () => {
         this.audio.unlock();
@@ -789,25 +812,41 @@
        ---------------------------------------------------------------------- */
 
     loadMemos() {
+      const filterValid = (arr) =>
+        Array.isArray(arr)
+          ? arr.filter(
+              (m) =>
+                m &&
+                typeof m.id === 'string' &&
+                typeof m.lat === 'number' &&
+                typeof m.lng === 'number'
+            )
+          : [];
+
+      if (geoStore) {
+        const parsed = geoStore.getJSON('memos', [], {
+          legacyKeys: [LEGACY_STORAGE_KEY]
+        });
+        return filterValid(parsed);
+      }
+
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(LEGACY_STORAGE_KEY);
         if (!raw) return [];
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) return [];
-        return parsed.filter((m) => (
-          m && typeof m.id === 'string' &&
-          typeof m.lat === 'number' &&
-          typeof m.lng === 'number'
-        ));
-      } catch (err) {
+        return filterValid(JSON.parse(raw));
+      } catch (_err) {
         return [];
       }
     }
 
     persistMemos() {
+      if (geoStore) {
+        geoStore.setJSON('memos', this.memos);
+        return;
+      }
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.memos));
-      } catch (err) {
+        localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(this.memos));
+      } catch (_err) {
         // Ignore storage quota / private mode failures
       }
     }
