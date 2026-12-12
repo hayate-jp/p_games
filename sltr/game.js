@@ -1143,6 +1143,7 @@
       this.isAutoFinishing = false;
       this.autoFinishTimers = [];
       this.watchingCascade = false;
+      this.stockEmptyCooldownUntil = 0;
 
       // Persistent 52-card DOM & Visual State
       this.cardDomMap = new Map();
@@ -1337,14 +1338,11 @@
        ---------------------------------------------------------------------- */
 
     bindEvents() {
-      // Stock tap / keyboard
-      this.slotStock.addEventListener('click', () => {
-        this.sound.unlock();
-        this.handleStockClick();
-      });
+      // Stock keyboard access (pointer/touch is unified in onPointerDown so drawing the final card never triggers a follow-up click on #slot-stock)
       this.slotStock.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
+          this.sound.unlock();
           this.handleStockClick();
         }
       });
@@ -1473,6 +1471,7 @@
 
       this.isWon = false;
       this.isAutoFinishing = false;
+      this.stockEmptyCooldownUntil = 0;
       this.history = [];
       this.score = 0;
       this.moves = 0;
@@ -1607,8 +1606,25 @@
 
     updateStockBadge() {
       const count = this.state.stock.length;
+      const wasteCount = this.state.waste.length;
+      const isEmpty = count === 0;
+      const canRecycle = isEmpty && wasteCount > 0;
+      const isExhausted = isEmpty && wasteCount === 0;
+
       this.stockCountEl.textContent = String(count);
       this.stockCountEl.style.opacity = count > 0 ? '1' : '0';
+
+      this.slotStock.classList.toggle('is-empty', isEmpty);
+      this.slotStock.classList.toggle('can-recycle', canRecycle);
+      this.slotStock.classList.toggle('is-exhausted', isExhausted);
+      this.slotStock.setAttribute(
+        'aria-label',
+        !isEmpty
+          ? `山札を引く（残り${count}枚）`
+          : canRecycle
+            ? '山札は空です（タップで捨て札を山札に戻す）'
+            : '山札なし'
+      );
     }
 
     /* ----------------------------------------------------------------------
@@ -1650,6 +1666,7 @@
       this.state = snapshot.state;
       this.score = snapshot.score;
       this.moves = snapshot.moves;
+      this.stockEmptyCooldownUntil = 0;
 
       this.syncBoardVisuals({
         animate: true,
@@ -1681,6 +1698,7 @@
       this.state = snapshot.state;
       this.score = snapshot.score;
       this.moves = snapshot.moves;
+      this.stockEmptyCooldownUntil = 0;
 
       this.syncBoardVisuals({
         animate: true,
@@ -2019,6 +2037,7 @@
               this.cardLayer.appendChild(dom.el);
             }
             dom.el.classList.remove('is-flying');
+            dom.el.classList.toggle('is-face-down', f.endRotY > 90);
             const finalVis = {
               x: f.endX,
               y: f.endY,
@@ -2158,6 +2177,11 @@
           drawnCards.push(card);
         }
 
+        if (this.state.stock.length === 0) {
+          // Guard against accidental rapid-tap recycling while the final card lifts off to reveal the empty stock slot
+          this.stockEmptyCooldownUntil = performance.now() + 360;
+        }
+
         this.moves++;
         this.updateHud();
 
@@ -2197,6 +2221,7 @@
 
         this.afterLogicalStateChange(true);
       } else if (this.state.waste.length > 0) {
+        if (performance.now() < this.stockEmptyCooldownUntil) return;
         // Recycle Waste back into Stock in continuous parabolic arcs
         this.ensureTimerStarted();
         this.pushHistorySnapshot();
@@ -2425,7 +2450,14 @@
       if (this.isWon || this.isAutoFinishing) return;
 
       const cardEl = e.target.closest('.playing-card');
-      if (!cardEl) return;
+      if (!cardEl) {
+        if (e.target.closest('#slot-stock')) {
+          e.preventDefault();
+          this.sound.unlock();
+          this.handleStockClick();
+        }
+        return;
+      }
 
       this.sound.unlock();
       const cardId = cardEl.dataset.cardId;
@@ -2434,6 +2466,7 @@
 
       // Tapping a card on the Stock triggers draw
       if (loc.pile === 'stock') {
+        e.preventDefault();
         this.handleStockClick();
         return;
       }
@@ -2830,6 +2863,7 @@
             }
           }
           this.syncBoardVisuals({ animate: true, duration: 150, arcHeight: 24 });
+          this.updateStockBadge();
           const t = setTimeout(runStep, 65);
           this.autoFinishTimers.push(t);
           return;
