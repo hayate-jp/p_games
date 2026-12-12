@@ -203,6 +203,11 @@
       box-shadow: 0 10px 24px rgba(14, 165, 233, 0.4);
     }
 
+    .cta-btn.sudoku {
+      background: linear-gradient(135deg, #2563eb, #0d9488);
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.42);
+    }
+
     .cta-btn:hover {
       transform: translateY(-2px);
       filter: brightness(1.07);
@@ -356,6 +361,9 @@
         <a href="./geo/index.html" onclick="trackGameSelect('location_memo_map', 'header')" style="color:#7dd3fc;" data-i18n="nav_geo">
           現在地メモマップ →
         </a>
+        <a href="./sudoku/index.html" onclick="trackGameSelect('sudoku', 'header')" style="color:#93c5fd;" data-i18n="nav_sudoku">
+          数独 →
+        </a>
         <span id="langToggleHost"></span>
       </nav>
     </header>
@@ -411,6 +419,10 @@
         </a>
         <a href="./geo/index.html" onclick="trackGameSelect('location_memo_map', 'hero')" class="cta-btn geo">
           <span data-i18n="cta_geo">📍 現在地メモマップ</span>
+          <span>▶</span>
+        </a>
+        <a href="./sudoku/index.html" onclick="trackGameSelect('sudoku', 'hero')" class="cta-btn sudoku">
+          <span data-i18n="cta_sudoku">🔢 AI解説 数独</span>
           <span>▶</span>
         </a>
       </div>
@@ -575,13 +587,28 @@
         <div class="card-top">
           <div class="card-header-row">
             <span class="card-icon">📍🗺️</span>
-            <span class="genre-pill new" data-i18n="pill_geo">NEW! マップツール</span>
+            <span class="genre-pill" data-i18n="pill_geo">マップツール</span>
           </div>
           <h2 data-i18n="card_geo_title">現在地メモ記録マップ</h2>
           <p data-i18n="card_geo_desc">OpenStreetMap＆国土地理院タイル対応の自前マップ！現在地マーカーをタップするだけでその瞬間の日時・座標・メモをローカル保存＆ピン表示できます。</p>
         </div>
         <a href="./geo/index.html" onclick="trackGameSelect('location_memo_map', 'card')" class="card-link" style="color:#7dd3fc;">
           <span data-i18n="link_geo">▶ 現在地メモマップを開く</span>
+        </a>
+      </article>
+
+      <!-- 12. AI解説つき数独（ナンプレ） -->
+      <article class="card">
+        <div class="card-top">
+          <div class="card-header-row">
+            <span class="card-icon">🔢🧠</span>
+            <span class="genre-pill new" data-i18n="pill_sudoku">NEW! AI論理パズル</span>
+          </div>
+          <h2 data-i18n="card_sudoku_title">AI解説つき数独（ナンプレ）</h2>
+          <p data-i18n="card_sudoku_desc">一意解保証の4段階難易度×なぜその数字が入るのかを消去根拠と盤面ハイライトで解説するAIステップ解説搭載！候補メモ自動整理・3テーマ切替に対応。</p>
+        </div>
+        <a href="./sudoku/index.html" onclick="trackGameSelect('sudoku', 'card')" class="card-link" style="color:#93c5fd;">
+          <span data-i18n="link_sudoku">▶ AI解説つき数独をプレイする</span>
         </a>
       </article>
     </section>
@@ -598,8 +625,8 @@
     (() => {
       const DICT = {
         ja: {
-          _pageTitle: 'ブラウザゲームコレクション（ソリティア・オセロ・チェス・花札・テトリス・弾幕STG） | 公式サイト',
-          _metaDesc: 'リアル物理＆AIナビ付き『モダン・ソリティア』、AI最善手サポート付きオセロ・チェス・花札（こいこい）、和風弾幕STG、アクション＆パズルをPC・スマホで無料プレイ。',
+          _pageTitle: 'ブラウザゲームコレクション（AI解説数独・ソリティア・オセロ・チェス・花札・テトリス） | 公式サイト',
+          _metaDesc: '論理ステップを図解する『AI解説つき数独（ナンプレ）』、リアル物理『モダン・ソリティア』、AI最善手サポート付きオセロ・チェス・花札、弾幕STGをPC・スマホで無料プレイ。',
           logo_title: '🎮 ブラウザゲームコレクション',
           logo_badge: '無料・インストール不要',
           nav_reversi: 'オセロ →',
@@ -613,9 +640,10 @@
           nav_sltr: 'ソリティア →',
           nav_mns: 'マインスイーパー →',
           nav_geo: '現在地メモマップ →',
+          nav_sudoku: '数独 →',
           hero_tag: 'ボードゲーム × カード × アクション × パズル × STG × ブロック崩し × マップ',
           hero_h1: '思考と反射で楽しむ、<br />PC・スマホ対応ブラウザゲーム集',
-          hero_desc: '推理根拠を図解する「論理マインスイーパー」、リッチなカード物理の「モダン・ソリティア」、現在地をピン記録できる「現在地メモマップ」、AI最善手解説付き「オセロ」「チェス」「花札」まで無料で利用できます。',
+          hero_desc: 'なぜその数字が入るのかを論理解説する「AI解説つき数独」、推理根拠を図解する「論理マインスイーパー」、リアル物理「モダン・ソリティア」、AI最善手解説付き「オセロ」「チェス」「花札」まで無料で遊べます。',
           cta_reversi: '⚫⚪ オセロをプレイ',
           cta_chess: '♔ チェスをプレイ',
           cta_gdb: '🟢 ゴムdeびょーん',
@@ -627,6 +655,7 @@
           cta_sltr: '🃏 モダン・ソリティア',
           cta_mns: '💣 論理マインスイーパー',
           cta_geo: '📍 現在地メモマップ',
+          cta_sudoku: '🔢 AI解説 数独',
           sub_note: '登録不要・無料・PC / スマートフォン完全対応',
           section_title: '🕹️ 公開中のゲーム一覧',
           pill_reversi: 'AI戦略ボードゲーム',
@@ -669,15 +698,19 @@
           card_mns_title: 'AI論理ナビ付きマインスイーパー',
           card_mns_desc: '運ゲーを排除した論理検証済み盤面生成×推理根拠を文章とガイドラインで可視化するAI論理ナビ搭載！コード一括開放・日英切替・Web Audio効果音に対応。',
           link_mns: '▶ 論理マインスイーパーをプレイする',
-          pill_geo: 'NEW! マップツール',
+          pill_geo: 'マップツール',
           card_geo_title: '現在地メモ記録マップ',
           card_geo_desc: 'OpenStreetMap＆国土地理院タイル対応の自前マップ！現在地マーカーをタップするだけでその瞬間の日時・座標・メモをローカル保存＆ピン表示できます。',
           link_geo: '▶ 現在地メモマップを開く',
+          pill_sudoku: 'NEW! AI論理パズル',
+          card_sudoku_title: 'AI解説つき数独（ナンプレ）',
+          card_sudoku_desc: '一意解保証の4段階難易度×なぜその数字が入るのかを消去根拠と盤面ハイライトで解説するAIステップ解説搭載！候補メモ自動整理・3テーマ切替に対応。',
+          link_sudoku: '▶ AI解説つき数独をプレイする',
           footer_ga: '当サイトではアクセス状況の把握とサービス改善のため Google Analytics を利用しています（個人を特定する情報は収集しません）。'
         },
         en: {
-          _pageTitle: 'Browser Game Collection (Logic Minesweeper, Solitaire, Location Memo Map & More)',
-          _metaDesc: 'Play free browser games & map tools on PC & mobile: Location Memo Map, AI Logic Minesweeper, Modern Solitaire, Neon Chaos Breaker, Danmaku STG, AI Othello, Chess & Hanafuda.',
+          _pageTitle: 'Browser Game Collection (AI Sudoku, Logic Minesweeper, Solitaire & More)',
+          _metaDesc: 'Play free browser games & map tools on PC & mobile: AI Step-Explained Sudoku, Location Memo Map, AI Logic Minesweeper, Modern Solitaire, AI Othello, Chess & Hanafuda.',
           logo_title: '🎮 Browser Game Collection',
           logo_badge: 'Free • Instant Play',
           nav_reversi: 'Othello →',
@@ -691,9 +724,10 @@
           nav_sltr: 'Solitaire →',
           nav_mns: 'Minesweeper →',
           nav_geo: 'Memo Map →',
+          nav_sudoku: 'Sudoku →',
           hero_tag: 'Board × Card × Action × Puzzle × STG × Brick Breaker × Map Tool',
           hero_h1: 'Strategy & Reflex Browser Games<br />for PC and Mobile',
-          hero_desc: 'Enjoy Location Memo Map for instant GPS notes, AI Logic Minesweeper, Modern Solitaire, AI-guided Othello, Chess, Hanafuda, Touhou-style Danmaku STG, and Neon Chaos Breaker — free in your browser.',
+          hero_desc: 'Enjoy AI Step-Explained Sudoku, Location Memo Map, AI Logic Minesweeper, Modern Solitaire, AI-guided Othello, Chess, Hanafuda, Danmaku STG, and Neon Chaos Breaker — free in your browser.',
           cta_reversi: '⚫⚪ Play Othello',
           cta_chess: '♔ Play Chess',
           cta_gdb: '🟢 Elastic Bounce',
@@ -705,6 +739,7 @@
           cta_sltr: '🃏 Modern Solitaire',
           cta_mns: '💣 Logic Minesweeper',
           cta_geo: '📍 Location Memo Map',
+          cta_sudoku: '🔢 AI Step Sudoku',
           sub_note: 'No sign-up required • Free • Optimized for PC & Mobile',
           section_title: '🕹️ Featured Games',
           pill_reversi: 'AI Strategy Board',
@@ -747,10 +782,14 @@
           card_mns_title: 'AI Logic Minesweeper',
           card_mns_desc: 'No-guess logic-verified board generation × visual AI deduction advisor with SVG proof lines & bilingual explanations! Supports chording, long-press flags & Web Audio.',
           link_mns: '▶ Play Logic Minesweeper',
-          pill_geo: 'NEW! Map Utility',
+          pill_geo: 'Map Utility',
           card_geo_title: 'Location Memo Map',
           card_geo_desc: 'Interactive Leaflet map with OpenStreetMap & GSI Japan tiles! Tap your live GPS marker to record timestamped location memos with pins, local persistence & JSON export.',
           link_geo: '▶ Open Location Memo Map',
+          pill_sudoku: 'NEW! AI Logic Puzzle',
+          card_sudoku_title: 'AI Step-Explained Sudoku',
+          card_sudoku_desc: 'Unique-solution boards across 4 difficulty tiers × step-by-step AI deduction advisor with visual cell highlights, smart candidate memo tools & 3 themes.',
+          link_sudoku: '▶ Play AI Step Sudoku',
           footer_ga: 'This site uses Google Analytics to understand traffic and improve the experience (no personally identifiable information is collected).'
         }
       };

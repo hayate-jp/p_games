@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI解説つき数独（ナンプレ） | ブラウザゲームコレクション</title>
+  <meta name="description" content="一意解保証の盤面生成と、なぜその数字が入るのかを論理ステップと視覚ハイライトで丁寧に解説するAIステップ解説付き数独（ナンプレ）。" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body data-theme="light" data-lang="ja">
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="top-left">
+        <a href="../index.html" class="ui-btn back-link" id="portal-back-link" aria-label="ポータルトップへ戻る">
+          <span aria-hidden="true">←</span>
+          <span data-i18n="back_home">一覧へ</span>
+        </a>
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">９</span>
+          <div class="brand-text-wrap">
+            <h1 class="brand-title" data-i18n="app_title">AI解説 数独</h1>
+            <span class="brand-sub" data-i18n="app_subtitle">LOGIC STEP SUDOKU</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <label class="select-wrap" for="difficulty-select">
+          <span class="sr-only" data-i18n="difficulty_sr">難易度選択</span>
+          <select id="difficulty-select" class="ui-select" aria-label="難易度選択">
+            <option value="beginner" data-i18n="diff_opt_beginner">初級（やさしい）</option>
+            <option value="intermediate" data-i18n="diff_opt_intermediate">中級（標準）</option>
+            <option value="advanced" data-i18n="diff_opt_advanced">上級（手ごたえ）</option>
+            <option value="master" data-i18n="diff_opt_master">達人（高難度）</option>
+          </select>
+        </label>
+
+        <button id="new-game-btn" type="button" class="ui-btn primary-subtle-btn" data-i18n="new_game_btn">
+          新しい問題
+        </button>
+
+        <div class="theme-switcher" role="group" aria-label="テーマ切替">
+          <button type="button" class="theme-btn active" data-theme-value="light" data-i18n="theme_light_short" aria-pressed="true">明</button>
+          <button type="button" class="theme-btn" data-theme-value="dark" data-i18n="theme_dark_short" aria-pressed="false">暗</button>
+          <button type="button" class="theme-btn" data-theme-value="wafu" data-i18n="theme_wafu_short" aria-pressed="false">和</button>
+        </div>
+
+        <button id="lang-toggle-btn" type="button" class="ui-btn lang-btn" aria-label="言語切替 / Switch Language">
+          EN
+        </button>
+
+        <button id="sound-toggle-btn" type="button" class="ui-btn icon-btn" aria-label="サウンド切替" aria-pressed="true">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <section class="status-strip" aria-label="プレイ状況と記録">
+      <div class="stat-group">
+        <div class="stat-chip">
+          <span class="stat-label" data-i18n="stat_time">経過時間</span>
+          <strong id="timer-display" class="stat-value">00:00</strong>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label" data-i18n="stat_remaining">残りマス</span>
+          <strong id="remaining-display" class="stat-value">0</strong>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label" data-i18n="stat_best">最短記録</span>
+          <strong id="best-time-display" class="stat-value">--:--</strong>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label" data-i18n="stat_clears">クリア数</span>
+          <strong id="clear-count-display" class="stat-value">0回</strong>
+        </div>
+      </div>
+
+      <div class="status-right">
+        <span id="conflict-badge" class="status-pill warn hidden" role="status" data-i18n="badge_conflict">重複あり</span>
+        <span id="unique-badge" class="status-pill ok" data-i18n="badge_unique">一意解保証</span>
+      </div>
+    </section>
+
+    <main class="game-workspace">
+      <section class="board-column" aria-label="数独盤面エリア">
+        <div class="board-frame">
+          <div id="board-grid" class="board-grid" role="grid" aria-label="9×9 数独盤面"></div>
+        </div>
+
+        <div class="board-legend" aria-label="AIハイライト凡例">
+          <span class="legend-item"><i class="legend-dot target"></i><span data-i18n="legend_target">確定・注目マス</span></span>
+          <span class="legend-item"><i class="legend-dot eliminator"></i><span data-i18n="legend_eliminator">制約している数字</span></span>
+          <span class="legend-item"><i class="legend-dot unit"></i><span data-i18n="legend_unit">関連する行・列・ブロック</span></span>
+          <span class="legend-item"><i class="legend-dot candidate"></i><span data-i18n="legend_candidate">候補メモ注目</span></span>
+        </div>
+      </section>
+
+      <aside class="control-column" aria-label="操作パネルとAI解説">
+        <section id="ai-explain-panel" class="ai-explain-panel" aria-live="polite">
+          <div class="ai-panel-header">
+            <div class="ai-title-row">
+              <span class="ai-icon" aria-hidden="true">🧠</span>
+              <h2 class="ai-panel-title" data-i18n="ai_panel_title">AIステップ解説</h2>
+              <span id="ai-rule-badge" class="ai-rule-badge">待機中</span>
+            </div>
+            <button id="ai-clear-highlight-btn" type="button" class="text-link-btn hidden" data-i18n="ai_close_btn">
+              閉じる
+            </button>
+          </div>
+
+          <p id="ai-explain-text" class="ai-explain-text">
+            詰まったときは「AI解説（次の一手）」を押してください。なぜそのマスに数字が入るのか、消去根拠と盤面ハイライトで論理的に解説します。
+          </p>
+
+          <div class="ai-panel-actions">
+            <button id="ai-explain-btn" type="button" class="ui-btn ai-trigger-btn">
+              <span aria-hidden="true">✨</span>
+              <span data-i18n="ai_explain_btn">AI解説（次の一手）</span>
+            </button>
+            <button id="ai-apply-btn" type="button" class="ui-btn ai-apply-btn hidden">
+              この手を反映
+            </button>
+          </div>
+        </section>
+
+        <section class="tool-panel" aria-label="入力ツールと数字パッド">
+          <div class="action-toolbar">
+            <button id="undo-btn" type="button" class="tool-btn" disabled>
+              <span class="tool-icon" aria-hidden="true">↩</span>
+              <span class="tool-label" data-i18n="tool_undo">戻す</span>
+            </button>
+
+            <button id="memo-toggle-btn" type="button" class="tool-btn" aria-pressed="false">
+              <span class="tool-icon" aria-hidden="true">✎</span>
+              <span class="tool-label"><span data-i18n="tool_memo">メモ</span> <em id="memo-state-badge" class="mini-badge">OFF</em></span>
+            </button>
+
+            <button id="check-btn" type="button" class="tool-btn">
+              <span class="tool-icon" aria-hidden="true">✓</span>
+              <span class="tool-label" data-i18n="tool_check">入力チェック</span>
+            </button>
+
+            <button id="auto-memo-btn" type="button" class="tool-btn">
+              <span class="tool-icon" aria-hidden="true">⊞</span>
+              <span class="tool-label" data-i18n="tool_auto_memo">候補整理</span>
+            </button>
+          </div>
+
+          <div class="memo-option-row">
+            <label class="toggle-check">
+              <input id="auto-clean-memo-checkbox" type="checkbox" checked />
+              <span data-i18n="auto_clean_memo_label">数字確定時に関連行・列・ブロックの同じメモを自動消去</span>
+            </label>
+          </div>
+
+          <div id="number-pad" class="number-pad" role="group" aria-label="数字入力パッド">
+            <button type="button" class="num-key" data-num="1" aria-label="1">
+              <span class="num-main">1</span>
+              <span class="num-remain" data-remain-for="1">9</span>
+            </button>
+            <button type="button" class="num-key" data-num="2" aria-label="2">
+              <span class="num-main">2</span>
+              <span class="num-remain" data-remain-for="2">9</span>
+            </button>
+            <button type="button" class="num-key" data-num="3" aria-label="3">
+              <span class="num-main">3</span>
+              <span class="num-remain" data-remain-for="3">9</span>
+            </button>
+            <button type="button" class="num-key" data-num="4" aria-label="4">
+              <span class="num-main">4</span>
+              <span class="num-remain" data-remain-for="4">9</span>
+            </button>
+            <button type="button" class="num-key" data-num="5" aria-label="5">
+              <span class="num-main">5</span>
+              <span class="num-remain" data-remain-for="5">9</span>
+            </button>
+            <button type="button" class="num-key" data-num="6" aria-label="6">
+              <span class="num-main">6</span>
+              <span class="num-remain" data-remain-for="6">9</span>
+            </button>
+            <button type="button" class="num-key" data-num="7" aria-label="7">
+              <span class="num-main">7</span>
+              <span class="num-remain" data-remain-for="7">9</span>
+            </button>
+            <button type="button" class="num-key" data-num="8" aria-label="8">
+              <span class="num-main">8</span>
+              <span class="num-remain" data-remain-for="8">9</span>
+            </button>
+            <button type="button" class="num-key" data-num="9" aria-label="9">
+              <span class="num-main">9</span>
+              <span class="num-remain" data-remain-for="9">9</span>
+            </button>
+            <button type="button" class="num-key erase-key" data-action="erase" aria-label="Erase">
+              <span class="erase-icon" aria-hidden="true">⌫</span>
+              <span class="erase-text" data-i18n="pad_erase">消去</span>
+            </button>
+          </div>
+
+          <p class="keyboard-hint" data-i18n="keyboard_hint">
+            キーボード操作: 数字キー 1〜9 で入力 ／ M でメモ切替 ／ Backspace・Delete で消去 ／ 矢印キーで移動
+          </p>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <div id="clear-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="clear-modal-title">
+    <div class="modal-card">
+      <div class="modal-trophy" aria-hidden="true">🏆</div>
+      <span id="clear-new-record-badge" class="record-ribbon hidden" data-i18n="modal_new_record">NEW BEST RECORD!</span>
+      <h2 id="clear-modal-title" class="modal-title" data-i18n="modal_title">数独クリア！</h2>
+      <p id="clear-modal-subtitle" class="modal-subtitle" data-i18n="modal_subtitle">すべてのマスを論理的に解き明かしました。</p>
+
+      <div class="modal-stats-grid">
+        <div class="modal-stat-item">
+          <span class="modal-stat-label" data-i18n="modal_stat_diff">難易度</span>
+          <strong id="clear-stat-difficulty" class="modal-stat-val">初級</strong>
+        </div>
+        <div class="modal-stat-item">
+          <span class="modal-stat-label" data-i18n="modal_stat_time">クリアタイム</span>
+          <strong id="clear-stat-time" class="modal-stat-val">00:00</strong>
+        </div>
+        <div class="modal-stat-item">
+          <span class="modal-stat-label" data-i18n="modal_stat_best">最短記録</span>
+          <strong id="clear-stat-best" class="modal-stat-val">00:00</strong>
+        </div>
+        <div class="modal-stat-item">
+          <span class="modal-stat-label" data-i18n="modal_stat_count">通算クリア数</span>
+          <strong id="clear-stat-count" class="modal-stat-val">1回</strong>
+        </div>
+        <div class="modal-stat-item">
+          <span class="modal-stat-label" data-i18n="modal_stat_ai">AI解説利用</span>
+          <strong id="clear-stat-ai" class="modal-stat-val">0回</strong>
+        </div>
+        <div class="modal-stat-item">
+          <span class="modal-stat-label" data-i18n="modal_stat_mistakes">誤入力検知</span>
+          <strong id="clear-stat-mistakes" class="modal-stat-val">0回</strong>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="modal-next-game-btn" type="button" class="ui-btn primary-btn" data-i18n="modal_next_btn">新しい問題に挑戦</button>
+        <button id="modal-close-btn" type="button" class="ui-btn" data-i18n="modal_close_btn">盤面を振り返る</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../ga-tracker.js"></script>
+  <script src="./game.js" defer></script>
+</body>
+</html>
