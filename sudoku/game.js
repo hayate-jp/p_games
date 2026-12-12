@@ -7,6 +7,7 @@
 
   const ALL_DIGITS_MASK = 0x3fe; // Bits 1..9 set (0b11_1111_1110)
   const MAX_UNDO_STEPS = 250;
+  const IME_SENTINEL = '\u200b';
 
   const LEGACY_STORAGE_KEYS = {
     records: 'sudoku_ai_records_v1',
@@ -103,7 +104,8 @@
       pad_erase_aria: 'マスの入力を消去',
       pad_remain: '残{n}',
       pad_done: '完',
-      keyboard_hint: 'キーボード操作: 数字キー 1〜9 で入力 ／ M でメモ切替 ／ Backspace・Delete で消去 ／ 矢印キーで移動',
+      ime_input_aria: '{coord} 数字入力',
+      keyboard_hint: 'セルをクリックするとIME（テンキー）で直接入力できます ／ M でメモ切替 ／ Backspace・Delete で消去 ／ 矢印キーで移動',
       cell_aria_given: '{coord} {val} (固定)',
       cell_aria_user: '{coord} {val} (入力済)',
       cell_aria_empty: '{coord} 空きマス',
@@ -195,7 +197,8 @@
       pad_erase_aria: 'Erase selected cell',
       pad_remain: '{n} left',
       pad_done: '✓',
-      keyboard_hint: 'Keyboard: 1–9 to enter / M to toggle Notes / Backspace or Delete to erase / Arrow keys to move',
+      ime_input_aria: '{coord} Number Input',
+      keyboard_hint: 'Click/tap any cell to type via IME or keypad / M to toggle Notes / Backspace or Delete to erase / Arrow keys to move',
       cell_aria_given: '{coord}, {val} (Given)',
       cell_aria_user: '{coord}, {val} (Entered)',
       cell_aria_empty: '{coord}, Empty',
@@ -1606,7 +1609,9 @@
     isPaused: false,
     isCleared: false,
     aiUsedCount: 0,
-    mistakesCount: 0
+    mistakesCount: 0,
+    imeComposing: false,
+    imeTargetIdx: -1
   };
 
   function t(key, vars) {
@@ -1624,7 +1629,9 @@
   const dom = {
     portalBackLink: document.getElementById('portal-back-link'),
     boardGrid: document.getElementById('board-grid'),
+    cellImeInput: document.getElementById('cell-ime-input'),
     numberPad: document.getElementById('number-pad'),
+    actionToolbar: document.querySelector('.action-toolbar'),
     memoToggleBtn: document.getElementById('memo-toggle-btn'),
     memoStateBadge: document.getElementById('memo-state-badge'),
     aiExplainBtn: document.getElementById('ai-explain-btn'),
@@ -2077,6 +2084,7 @@
     }
 
     state.justEnteredIdx = -1;
+    syncImeInputPosition();
   }
 
   function renderAll() {
@@ -2165,15 +2173,69 @@
   }
 
   /* ==========================================================================
-     10. Player Actions (Input, Memo, Erase, Check, Auto-Memo, AI Guide)
+     10. Cell-Anchored IME Input & Player Actions
      ========================================================================== */
 
-  function selectCell(idx, focusDom = false) {
+  function normalizeImeChars(raw) {
+    return String(raw || '')
+      .replace(/\u200b/g, '')
+      .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+      .replace(/[ｍＭ]/g, 'm')
+      .trim();
+  }
+
+  function syncImeInputPosition() {
+    if (!dom.cellImeInput) return;
+    const idx = state.selectedIdx >= 0 ? state.selectedIdx : 0;
+    dom.cellImeInput.dataset.row = String(CELL_ROW[idx]);
+    dom.cellImeInput.dataset.col = String(CELL_COL[idx]);
+    dom.cellImeInput.setAttribute('aria-label', t('ime_input_aria', { coord: coordText(idx, state.lang) }));
+  }
+
+  function resetImeInputBuffer() {
+    if (!dom.cellImeInput || state.imeComposing) return;
+    dom.cellImeInput.value = IME_SENTINEL;
+    try {
+      dom.cellImeInput.setSelectionRange(1, 1);
+    } catch (_err) {
+      // Ignore selection range errors on non-focused inputs
+    }
+  }
+
+  function focusCellIme() {
+    if (!dom.cellImeInput || state.isCleared) return;
+    syncImeInputPosition();
+    if (!state.imeComposing && dom.cellImeInput.value !== IME_SENTINEL) {
+      resetImeInputBuffer();
+    }
+    try {
+      dom.cellImeInput.focus({ preventScroll: true });
+    } catch (_err) {
+      dom.cellImeInput.focus();
+    }
+  }
+
+  function processImeCommittedText(cleanedText, targetCellIdx = -1) {
+    if (!cleanedText) return;
+    if (targetCellIdx >= 0 && targetCellIdx < 81) {
+      state.selectedIdx = targetCellIdx;
+    }
+    const lastChar = cleanedText[cleanedText.length - 1];
+    if (lastChar >= '1' && lastChar <= '9') {
+      handleNumberInput(Number(lastChar));
+    } else if (lastChar === '0') {
+      handleEraseCell();
+    } else if (lastChar.toLowerCase() === 'm') {
+      toggleMemoMode();
+    }
+  }
+
+  function selectCell(idx, focusIme = false) {
     if (idx < 0 || idx >= 81) return;
     state.selectedIdx = idx;
     renderBoard();
-    if (focusDom && cellRefs[idx]) {
-      cellRefs[idx].cellEl.focus({ preventScroll: true });
+    if (focusIme) {
+      focusCellIme();
     }
   }
 
@@ -2512,6 +2574,7 @@
   }
 
   function bindEvents() {
+    // Clicking any cell selects it and focuses the cell-anchored input to show IME
     dom.boardGrid.addEventListener('click', (e) => {
       const cellEl = e.target.closest('.sudoku-cell');
       if (!cellEl) return;
@@ -2520,6 +2583,68 @@
         selectCell(idx, true);
       }
     });
+
+    // Direct tap/focus on the cell-anchored IME overlay keeps selection & buffer ready
+    if (dom.cellImeInput) {
+      dom.cellImeInput.addEventListener('focus', () => {
+        if (!state.imeComposing) {
+          resetImeInputBuffer();
+        }
+        renderBoard();
+      });
+
+      dom.cellImeInput.addEventListener('click', () => {
+        focusCellIme();
+      });
+
+      dom.cellImeInput.addEventListener('compositionstart', () => {
+        state.imeComposing = true;
+        state.imeTargetIdx = state.selectedIdx;
+        dom.cellImeInput.classList.add('is-composing');
+      });
+
+      dom.cellImeInput.addEventListener('compositionend', (e) => {
+        const targetIdx = state.imeTargetIdx >= 0 ? state.imeTargetIdx : state.selectedIdx;
+        state.imeComposing = false;
+        state.imeTargetIdx = -1;
+        dom.cellImeInput.classList.remove('is-composing');
+
+        const cleaned = normalizeImeChars(e.data || dom.cellImeInput.value);
+        processImeCommittedText(cleaned, targetIdx);
+        resetImeInputBuffer();
+        syncImeInputPosition();
+      });
+
+      dom.cellImeInput.addEventListener('input', (e) => {
+        if (state.imeComposing || e.isComposing) return;
+
+        const rawVal = dom.cellImeInput.value;
+        const inputType = e.inputType || '';
+
+        if (inputType.startsWith('deleteContent') || rawVal === '') {
+          handleEraseCell();
+          resetImeInputBuffer();
+          return;
+        }
+
+        const cleaned = normalizeImeChars(rawVal);
+        if (cleaned.length > 0) {
+          processImeCommittedText(cleaned, state.selectedIdx);
+        }
+        resetImeInputBuffer();
+      });
+    }
+
+    // Keep IME focus intact when pressing top number pad or quick toolbar buttons with mouse
+    const preventFocusLoss = (e) => {
+      if (e.target.closest('button')) {
+        e.preventDefault();
+      }
+    };
+    dom.numberPad.addEventListener('mousedown', preventFocusLoss);
+    if (dom.actionToolbar) {
+      dom.actionToolbar.addEventListener('mousedown', preventFocusLoss);
+    }
 
     dom.numberPad.addEventListener('click', (e) => {
       const keyBtn = e.target.closest('.num-key');
@@ -2535,6 +2660,8 @@
     });
 
     document.addEventListener('keydown', (e) => {
+      if (e.isComposing || state.imeComposing || e.keyCode === 229) return;
+
       if (e.key === 'Escape') {
         if (!dom.clearModal.classList.contains('hidden')) {
           dom.clearModal.classList.add('hidden');
@@ -2547,8 +2674,9 @@
         }
       }
 
+      const isImeTarget = dom.cellImeInput && e.target === dom.cellImeInput;
       const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
-      if (tag === 'select' || tag === 'input' || tag === 'textarea') return;
+      if (!isImeTarget && (tag === 'select' || tag === 'input' || tag === 'textarea')) return;
       if (!dom.clearModal.classList.contains('hidden')) return;
 
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
@@ -2560,6 +2688,7 @@
       if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'm') {
         e.preventDefault();
         toggleMemoMode();
+        resetImeInputBuffer();
         return;
       }
 
@@ -2572,19 +2701,22 @@
         if (e.key === 'ArrowDown') r = (r + 1) % 9;
         if (e.key === 'ArrowLeft') c = (c + 8) % 9;
         if (e.key === 'ArrowRight') c = (c + 1) % 9;
-        selectCell(r * 9 + c, true);
+        const keepIme = document.activeElement === dom.cellImeInput;
+        selectCell(r * 9 + c, keepIme);
         return;
       }
 
       if (/^[1-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         handleNumberInput(Number(e.key));
+        resetImeInputBuffer();
         return;
       }
 
       if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
         e.preventDefault();
         handleEraseCell();
+        resetImeInputBuffer();
       }
     });
 
@@ -2686,6 +2818,7 @@
     applyTheme(prefs.theme);
 
     buildBoardDom();
+    resetImeInputBuffer();
     applyLanguage(state.lang, false);
     bindEvents();
 
