@@ -232,6 +232,12 @@ body {
   gap: 6px;
 }
 
+.hud-stats,
+.top-controls {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
 .brand-title {
   display: inline-flex;
   align-items: center;
@@ -1229,6 +1235,16 @@ body {
     gap: 5px;
   }
 
+  .top-left,
+  .hud-stats,
+  .top-controls {
+    gap: 4px;
+  }
+
+  .top-controls {
+    width: 100%;
+  }
+
   .brand-text,
   .btn-label {
     display: none;
@@ -1275,6 +1291,18 @@ body {
   .advisor-bar {
     min-height: 30px;
     padding: 4px 8px;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .advisor-actions {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .action-pill {
+    padding: 4px 9px;
+    font-size: 0.7rem;
   }
 
   .advisor-text {

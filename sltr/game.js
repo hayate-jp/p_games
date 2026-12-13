@@ -1707,6 +1707,8 @@
 
     undo() {
       if (this.history.length === 0 || this.isAutoFinishing) return;
+      this.clearAutoFinishTimers();
+      this.cancelDrag(false);
       this.clearHintHighlights();
 
       const snapshot = this.history.pop();
@@ -1728,6 +1730,8 @@
 
     rewindToLastValidTurn() {
       if (this.history.length === 0 || this.isAutoFinishing) return;
+      this.clearAutoFinishTimers();
+      this.cancelDrag(false);
       this.clearHintHighlights();
 
       // Walk back until we find a state that has a direct productive move (preferring earlier decision points)
@@ -1930,6 +1934,7 @@
       const angleChanged = Math.abs(target.angle - start.angle) > 0.25;
 
       if (dist < 0.8 && !rotChanged && !angleChanged && Math.abs(start.scale - target.scale) < 0.005) {
+        this.activeFlights.delete(cardId);
         this.visualState.set(cardId, Object.assign({}, target));
         if (dom.el.parentElement !== this.cardLayer) {
           this.cardLayer.appendChild(dom.el);
@@ -2030,6 +2035,11 @@
             }
           });
         } else {
+          this.activeFlights.delete(card.id);
+          if (dom.el.parentElement !== this.cardLayer) {
+            this.cardLayer.appendChild(dom.el);
+          }
+          dom.el.classList.remove('is-flying', 'is-dragging');
           dom.el.classList.toggle('is-face-down', !card.faceUp);
           this.visualState.set(card.id, Object.assign({}, tgt));
           this.applyCardTransform(card.id, tgt);
@@ -2354,14 +2364,32 @@
       return null;
     }
 
+    canExtractCards(from) {
+      if (!from) return false;
+      if (from.pile === 'waste') {
+        return this.state.waste.length > 0;
+      }
+      if (from.pile === 'foundation') {
+        const pile = this.state.foundations[from.index];
+        return Boolean(pile && pile.length > 0);
+      }
+      if (from.pile === 'tableau') {
+        const col = this.state.tableau[from.index];
+        return Boolean(col && from.cardIndex >= 0 && from.cardIndex < col.length);
+      }
+      return false;
+    }
+
     executeMove(from, to, options = {}) {
-      const movedCards = this.extractCards(from);
-      if (!movedCards || movedCards.length === 0) return false;
+      if (!this.canExtractCards(from)) return false;
 
       if (!options.skipHistory) {
         this.ensureTimerStarted();
         this.pushHistorySnapshot();
       }
+
+      const movedCards = this.extractCards(from);
+      if (!movedCards || movedCards.length === 0) return false;
 
       // Generate fresh organic jitter for destination pile
       for (const c of movedCards) {
