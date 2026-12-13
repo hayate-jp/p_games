@@ -81,6 +81,90 @@
     }
   };
 
+  function initVersionBar() {
+    const revEl = document.getElementById('versionRev');
+    const commitEl = document.getElementById('versionCommit');
+    const updatedEl = document.getElementById('versionUpdated');
+    if (!revEl || !commitEl || !updatedEl) return;
+
+    const info = window.PGamesVersion || {};
+    const revLabel = typeof info.rev === 'number' ? 'Ver. r' + info.rev : 'Ver. dev';
+    const repo = info.repo || '';
+    const branch = info.branch || 'main';
+
+    const applyView = (commitShort, commitFull, updatedAt, sourceLabel) => {
+      revEl.textContent = revLabel;
+      if (commitShort) {
+        commitEl.textContent = 'git:' + commitShort;
+        commitEl.hidden = false;
+        if (repo && commitFull && commitFull !== 'initial') {
+          commitEl.href = 'https://github.com/' + repo + '/commit/' + commitFull;
+        } else if (repo) {
+          commitEl.href = 'https://github.com/' + repo + '/commits/' + branch;
+        } else {
+          commitEl.removeAttribute('href');
+        }
+        commitEl.title = (commitFull ? 'Commit: ' + commitFull : 'Commit: ' + commitShort) +
+          (sourceLabel ? ' (' + sourceLabel + ')' : '');
+      }
+      updatedEl.textContent = updatedAt ? 'Updated ' + updatedAt : '';
+    };
+
+    // 1. version.js の静的情報で即座に初期表示
+    applyView(info.commit || '', info.commit || '', info.updatedAt || '', 'local');
+
+    // 2. 公開リポジトリの最新GitコミットをGitHub APIから非同期取得（10分キャッシュ）
+    if (!repo || typeof window.fetch !== 'function') return;
+
+    const CACHE_KEY = 'pgames_git_rev_cache_v1';
+    const CACHE_TTL_MS = 10 * 60 * 1000;
+
+    try {
+      const cachedRaw = window.sessionStorage && window.sessionStorage.getItem(CACHE_KEY);
+      if (cachedRaw) {
+        const cached = JSON.parse(cachedRaw);
+        if (cached && cached.repo === repo && cached.branch === branch && (Date.now() - cached.ts) < CACHE_TTL_MS) {
+          applyView(cached.shortSha, cached.fullSha, cached.date || info.updatedAt || '', 'GitHub');
+          return;
+        }
+      }
+    } catch (_err) {
+      // sessionStorage 不可環境は無視
+    }
+
+    const apiUrl = 'https://api.github.com/repos/' + repo + '/commits/' + encodeURIComponent(branch);
+    window.fetch(apiUrl, { headers: { Accept: 'application/vnd.github+json' } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data || !data.sha) return;
+        const fullSha = String(data.sha);
+        const shortSha = fullSha.slice(0, 7);
+        const rawDate = data.commit && data.commit.committer && data.commit.committer.date
+          ? String(data.commit.committer.date).slice(0, 10)
+          : (info.updatedAt || '');
+        applyView(shortSha, fullSha, rawDate, 'GitHub latest');
+        try {
+          if (window.sessionStorage) {
+            window.sessionStorage.setItem(CACHE_KEY, JSON.stringify({
+              repo,
+              branch,
+              shortSha,
+              fullSha,
+              date: rawDate,
+              ts: Date.now()
+            }));
+          }
+        } catch (_err) {
+          // 保存失敗は無視
+        }
+      })
+      .catch(() => {
+        // オフライン・API制限時は version.js の静的フォールバック表示を維持
+      });
+  }
+
+  initVersionBar();
+
   if (!catalog) {
     I18N.mountToggle('#langToggleHost');
     I18N.onChange(() => I18N.applyDom(DICT), true);

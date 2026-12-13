@@ -1,0 +1,46 @@
+#!/bin/sh
+# コミット時に version.js のリビジョン連番・基準コミット・更新日を自動更新するフック
+# 有効化: git config core.hooksPath .githooks
+
+set -eu
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+VERSION_FILE="$REPO_ROOT/version.js"
+
+# 現在のコミット数 + 1 を今回のリビジョン番号とする
+if git rev-parse --verify HEAD >/dev/null 2>&1; then
+  CURRENT_COUNT="$(git rev-list --count HEAD)"
+  NEXT_REV=$((CURRENT_COUNT + 1))
+  PARENT_COMMIT="$(git rev-parse --short HEAD)"
+else
+  NEXT_REV=1
+  PARENT_COMMIT="initial"
+fi
+
+UPDATED_AT="$(date +%Y-%m-%d)"
+
+BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo main)"
+if [ "$BRANCH" = "HEAD" ] || [ -z "$BRANCH" ]; then
+  BRANCH="main"
+fi
+
+# origin URL から owner/repo を抽出（取得できなければデフォルト値）
+ORIGIN_URL="$(git remote get-url origin 2>/dev/null || echo "")"
+REPO_SLUG="$(printf '%s' "$ORIGIN_URL" | sed -E 's#^(https?://github\.com/|git@github\.com:)##; s#\.git$##')"
+case "$REPO_SLUG" in
+  */*) ;;
+  *) REPO_SLUG="hayate-jp/p_games" ;;
+esac
+
+cat > "$VERSION_FILE" <<EOF
+// このファイルは .githooks/pre-commit によりコミット時に自動更新されます
+window.PGamesVersion = {
+  rev: ${NEXT_REV},
+  commit: '${PARENT_COMMIT}',
+  updatedAt: '${UPDATED_AT}',
+  repo: '${REPO_SLUG}',
+  branch: '${BRANCH}'
+};
+EOF
+
+git add "$VERSION_FILE"

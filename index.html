@@ -12,9 +12,19 @@
   <script src="./i18n.js"></script>
   <script src="./common/audio-ui.js"></script>
   <script src="./games-catalog.js"></script>
+  <script src="./version.js"></script>
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
+  <!-- 画面最上部バージョンバー（Gitリビジョン・最新コミット表示） -->
+  <div id="versionBar" class="version-bar" role="status" aria-label="バージョン情報">
+    <div class="version-bar-inner">
+      <span id="versionRev" class="version-pill">Ver. r--</span>
+      <a id="versionCommit" class="version-commit-link" target="_blank" rel="noopener noreferrer" hidden></a>
+      <span id="versionUpdated" class="version-updated"></span>
+    </div>
+  </div>
+
   <div class="container">
     <header>
       <div class="logo">

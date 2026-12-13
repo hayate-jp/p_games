@@ -12,10 +12,60 @@ body {
   align-items: center;
 }
 
+/* 画面最上部バージョンバー */
+.version-bar {
+  width: 100%;
+  background: rgba(15, 23, 42, 0.92);
+  border-bottom: 1px solid rgba(51, 65, 85, 0.75);
+  font-size: 0.74rem;
+  color: #94a3b8;
+  line-height: 1.4;
+}
+
+.version-bar-inner {
+  width: 100%;
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 5px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+
+.version-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 700;
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.version-commit-link {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #cbd5e1;
+  text-decoration: none;
+  border-bottom: 1px dotted rgba(148, 163, 184, 0.55);
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.version-commit-link:hover {
+  color: #38bdf8;
+  border-bottom-color: #38bdf8;
+}
+
+.version-updated {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #94a3b8;
+}
+
 .container {
   width: 100%;
   max-width: 1060px;
-  padding: 24px 16px 56px;
+  padding: 18px 16px 56px;
 }
 
 /* ヘッダー */
@@ -614,6 +664,11 @@ footer {
 }
 
 @media (max-width: 640px) {
+  .version-bar-inner {
+    justify-content: center;
+    padding: 5px 12px;
+    font-size: 0.7rem;
+  }
   .container {
     padding: 16px 12px 44px;
   }
