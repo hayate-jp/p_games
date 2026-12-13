@@ -1,5 +1,12 @@
 (() => {
   'use strict';
+
+  const catalog = window.PGamesCatalog;
+  const portalStore =
+    window.PStorage && typeof window.PStorage.namespace === 'function'
+      ? window.PStorage.namespace('portal')
+      : null;
+
   GaTracker.init({
     gameName: 'portal',
     defaultParams: {
@@ -11,199 +18,492 @@
   document.addEventListener('click', (e) => {
     const link = e.target && e.target.closest ? e.target.closest('a[data-track-game]') : null;
     if (!link) return;
-    GaTracker.track('select_game', {
+    const params = {
       game_name: link.getAttribute('data-track-game'),
       source_area: link.getAttribute('data-track-area') || 'unknown',
       language: I18N.getLang()
-    });
+    };
+    const catId = link.getAttribute('data-track-category');
+    const subId = link.getAttribute('data-track-subcategory');
+    if (catId) params.category_id = catId;
+    if (subId) params.subcategory_id = subId;
+    GaTracker.track('select_game', params);
   });
-})();
 
-(() => {
-  'use strict';
   const DICT = {
     ja: {
-      _pageTitle: 'ブラウザゲームコレクション（AI解説数独・ソリティア・オセロ・チェス・花札・テトリス） | 公式サイト',
-      _metaDesc: '論理ステップを図解する『AI解説つき数独（ナンプレ）』、リアル物理『モダン・ソリティア』、AI最善手サポート付きオセロ・チェス・花札、弾幕STGをPC・スマホで無料プレイ。',
+      _pageTitle: 'ブラウザゲームコレクション | ジャンル別カタログ（思考ボード・AI論理パズル・物理マージ・アクション・STG）',
+      _metaDesc: '思考ボード＆カード、AI論理パズル、物理マージ＆ブロック崩し、アクション＆弾幕STG、マップツールまでジャンル別に探せるPC・スマホ対応ブラウザゲーム集。',
       logo_title: '🎮 ブラウザゲームコレクション',
       logo_badge: '無料・インストール不要',
-      nav_reversi: 'オセロ →',
-      nav_chess: 'チェス →',
-      nav_gdb: 'ゴムdeびょーん →',
-      nav_crs: 'チャリ走 →',
-      nav_ttls: 'テトリス →',
-      nav_hnfd: '花札 →',
-      nav_stg: '花月夜STG →',
-      nav_nbk: 'ネオン崩し →',
-      nav_sltr: 'ソリティア →',
-      nav_mns: 'マインスイーパー →',
-      nav_geo: '現在地メモマップ →',
-      nav_sudoku: '数独 →',
-      nav_planet_merge: '惑星マージ →',
-      hero_tag: 'ボードゲーム × カード × アクション × パズル × STG × ブロック崩し × マップ',
+      hero_tag: '思考ボード × AI論理パズル × 物理マージ × アクション＆STG',
       hero_h1: '思考と反射で楽しむ、<br />PC・スマホ対応ブラウザゲーム集',
-      hero_desc: 'なぜその数字が入るのかを論理解説する「AI解説つき数独」、推理根拠を図解する「論理マインスイーパー」、リアル物理「モダン・ソリティア」、AI最善手解説付き「オセロ」「チェス」「花札」まで無料で遊べます。',
-      cta_reversi: '⚫⚪ オセロをプレイ',
-      cta_chess: '♔ チェスをプレイ',
-      cta_gdb: '🟢 ゴムdeびょーん',
-      cta_crs: '🚲 チャリ走',
-      cta_ttls: '🧱 テトリス',
-      cta_hnfd: '🎴 花札（こいこい）',
-      cta_stg: '🌸 幻想弾幕・花月夜',
-      cta_nbk: '⚡ ネオン・カオス崩し',
-      cta_sltr: '🃏 モダン・ソリティア',
-      cta_mns: '💣 論理マインスイーパー',
-      cta_geo: '📍 現在地メモマップ',
-      cta_sudoku: '🔢 AI解説 数独',
-      cta_planet_merge: '🪐 惑星マージパズル',
+      hero_desc: '最善手・推理根拠を解説するAIサポート付きゲームから、物理マージ・ブロック崩し・弾幕STG・実用マップツールまで、遊び方のジャンル別にすぐ無料でプレイできます。',
       sub_note: '登録不要・無料・PC / スマートフォン完全対応',
-      section_title: '🕹️ 公開中のゲーム一覧',
-      pill_reversi: 'AI戦略ボードゲーム',
-      card_reversi_title: 'オセロ（リバーシ）',
-      card_reversi_desc: '10,000局の自己対戦学習済みAIと「相手をパスさせる」「角確保」「低開放度」など4つの戦略サポートモード・戦術理由解説を搭載しています。',
-      link_reversi: '▶ オセロをプレイする',
-      pill_chess: '戦略ボードゲーム',
-      card_chess_title: 'チェス（Chess）',
-      card_chess_desc: '奥深い盤面戦略と読み合いを楽しめる本格チェス。PCのワイド画面でもスマートフォンの縦画面でも快適にブラウザ対局が可能です。',
-      link_chess: '▶ チェスをプレイする',
-      pill_gdb: 'アクション',
-      card_gdb_title: 'ゴムdeびょーん',
-      card_gdb_desc: 'ゴムの弾力と反発を活かしてびょーんと飛び跳ねる爽快アクションゲーム！PCのマウス操作でもスマホのタッチ操作でも直感的に楽しめます。',
-      link_gdb: '▶ ゴムdeびょーんをプレイする',
-      pill_crs: 'ランアクション',
-      card_crs_title: 'チャリ走',
-      card_crs_desc: '自転車で疾走しながらタイミングよくジャンプして障害物や谷を飛び越える爽快ランアクション！どこまで走り抜けられるか記録に挑戦しよう。',
-      link_crs: '▶ チャリ走をプレイする',
-      pill_ttls: '落ちものパズル',
-      card_ttls_title: 'テトリス（TETRIS NEO）',
-      card_ttls_desc: 'SRS回転・ゴースト・ホールド・T-Spin＆コンボ対応の本格テトリス！PCキーボードはもちろん、スマホ盤面の直接スワイプ・フリック操作にも対応しています。',
-      link_ttls: '▶ テトリスをプレイする',
-      pill_hnfd: 'AI戦術カードゲーム',
-      card_hnfd_title: '花札（こいこい）',
-      card_hnfd_desc: '昔ながらの48枚札で楽しむ本格「こいこい」！リアルタイムAI最善手ハイライト・4つの戦術方針・こいこい/あがり判断解説・リーチ警戒モニターを搭載しています。',
-      link_hnfd: '▶ 花札をプレイする',
-      pill_stg: '和風弾幕STG',
-      card_stg_title: '幻想弾幕・花月夜',
-      card_stg_desc: '5人の和風ちびキャラから選んで挑むエンドレス・ボスラッシュ型縦型弾幕STG！低速集中・グレイズ・喰らいボム・Wave間の3択霊力強化に対応。',
-      link_stg: '▶ 幻想弾幕・花月夜をプレイする',
-      pill_nbk: 'インフレ崩し',
-      card_nbk_title: 'NEON CHAOS BREAKER',
-      card_nbk_desc: '王道パドル操作×クリア毎の自動OVERDRIVE強化×賢いAUTO追尾AI！120球マルチボール・貫通ブレイズ・ツインレーザー・残り3個ホーミング搭載。',
-      link_nbk: '▶ ネオン・カオス崩しをプレイする',
-      pill_sltr: 'トランプ・パズル',
-      card_sltr_title: 'モダン・ソリティア（クロンダイク）',
-      card_sltr_desc: 'リアルな手積み未整列感×放物線3Dフリップ×慣性ドラッグ物理！クリア保証配牌・AI最善手ナビ・手詰まり巻き戻し・3テーマ切替＆勝利の滝演出を搭載。',
-      link_sltr: '▶ モダン・ソリティアをプレイする',
-      pill_mns: 'AI論理パズル',
-      card_mns_title: 'AI論理ナビ付きマインスイーパー',
-      card_mns_desc: '運ゲーを排除した論理検証済み盤面生成×推理根拠を文章とガイドラインで可視化するAI論理ナビ搭載！コード一括開放・日英切替・Web Audio効果音に対応。',
-      link_mns: '▶ 論理マインスイーパーをプレイする',
-      pill_geo: 'マップツール',
-      card_geo_title: '現在地メモ記録マップ',
-      card_geo_desc: 'OpenStreetMap＆国土地理院タイル対応の自前マップ！現在地マーカーをタップするだけでその瞬間の日時・座標・メモをローカル保存＆ピン表示できます。',
-      link_geo: '▶ 現在地メモマップを開く',
-      pill_sudoku: 'AI論理パズル',
-      card_sudoku_title: 'AI解説つき数独（ナンプレ）',
-      card_sudoku_desc: '一意解保証の4段階難易度×なぜその数字が入るのかを消去根拠と盤面ハイライトで解説するAIステップ解説搭載！候補メモ自動整理・3テーマ切替に対応。',
-      link_sudoku: '▶ AI解説つき数独をプレイする',
-      pill_planet_merge: 'NEW! 物理マージパズル',
-      card_planet_merge_title: '惑星マージパズル',
-      card_planet_merge_desc: '隕石から太陽まで10段階の天体を合体させる物理パズル！太陽同士の合体でブラックホール吸引が発生し、Gravityシェイクで盤面を揺さぶって大連鎖を狙えます（時間制限なし）。',
-      link_planet_merge: '▶ 惑星マージパズルをプレイする',
+      filter_all: 'すべて',
+      filter_ai_only: '🤖 AIアシスト対応のみ',
+      filter_show_planned: '💡 企画中を表示',
+      stat_live_games: '公開中ゲーム',
+      stat_ai_games: 'AIアシスト搭載',
+      stat_tools: '実用ツール',
+      stat_planned: '企画アイデア',
+      unit_titles: '本',
+      badge_ai: '🤖 AIアシスト',
+      badge_planned: '企画中 / Coming Soon',
+      badge_tool: '非ゲーム・ツール',
+      empty_msg: '選択中のフィルタ条件に一致するタイトルがありません。',
+      empty_reset: 'フィルタをリセット',
       footer_ga: '当サイトではアクセス状況の把握とサービス改善のため Google Analytics を利用しています（個人を特定する情報は収集しません）。'
     },
     en: {
-      _pageTitle: 'Browser Game Collection (AI Sudoku, Logic Minesweeper, Solitaire & More)',
-      _metaDesc: 'Play free browser games & map tools on PC & mobile: AI Step-Explained Sudoku, Location Memo Map, AI Logic Minesweeper, Modern Solitaire, AI Othello, Chess & Hanafuda.',
+      _pageTitle: 'Browser Game Collection | Categorized Catalog (Board, AI Puzzles, Physics, Action & STG)',
+      _metaDesc: 'Browse free PC & mobile browser games by genre: Strategy Board & Card, AI Logic Puzzles, Physics Merge & Brick Breaker, Action & Danmaku STG, plus Map Utility.',
       logo_title: '🎮 Browser Game Collection',
       logo_badge: 'Free • Instant Play',
-      nav_reversi: 'Othello →',
-      nav_chess: 'Chess →',
-      nav_gdb: 'Elastic Bounce →',
-      nav_crs: 'Chari-So →',
-      nav_ttls: 'Tetris →',
-      nav_hnfd: 'Hanafuda →',
-      nav_stg: 'Danmaku STG →',
-      nav_nbk: 'Neon Breaker →',
-      nav_sltr: 'Solitaire →',
-      nav_mns: 'Minesweeper →',
-      nav_geo: 'Memo Map →',
-      nav_sudoku: 'Sudoku →',
-      nav_planet_merge: 'Planet Merge →',
-      hero_tag: 'Board × Card × Action × Puzzle × STG × Brick Breaker × Map Tool',
+      hero_tag: 'Board & Card × AI Logic Puzzles × Physics Merge × Action & STG',
       hero_h1: 'Strategy & Reflex Browser Games<br />for PC and Mobile',
-      hero_desc: 'Enjoy AI Step-Explained Sudoku, Location Memo Map, AI Logic Minesweeper, Modern Solitaire, AI-guided Othello, Chess, Hanafuda, Danmaku STG, and Neon Chaos Breaker — free in your browser.',
-      cta_reversi: '⚫⚪ Play Othello',
-      cta_chess: '♔ Play Chess',
-      cta_gdb: '🟢 Elastic Bounce',
-      cta_crs: '🚲 Chari-So DX',
-      cta_ttls: '🧱 Tetris NEO',
-      cta_hnfd: '🎴 Hanafuda (Koi-Koi)',
-      cta_stg: '🌸 Kagetsuya Danmaku',
-      cta_nbk: '⚡ Neon Chaos Breaker',
-      cta_sltr: '🃏 Modern Solitaire',
-      cta_mns: '💣 Logic Minesweeper',
-      cta_geo: '📍 Location Memo Map',
-      cta_sudoku: '🔢 AI Step Sudoku',
-      cta_planet_merge: '🪐 Planet Merge',
+      hero_desc: 'Explore by genre — from AI-guided board, card & logic puzzles to physics merge, overdrive brick breaker, bullet-hell STG, and a standalone GPS memo map.',
       sub_note: 'No sign-up required • Free • Optimized for PC & Mobile',
-      section_title: '🕹️ Featured Games',
-      pill_reversi: 'AI Strategy Board',
-      card_reversi_title: 'Othello (Reversi)',
-      card_reversi_desc: 'Trained through 10,000 self-play games with 4 tactical AI advisor modes (Force Pass, Corner Control, Low Mobility, Balanced) and real-time explanations.',
-      link_reversi: '▶ Play Othello',
-      pill_chess: 'Strategy Board',
-      card_chess_title: 'Chess (AI Master)',
-      card_chess_desc: 'Classic chess with AI tactical hints, move explanations, and full responsive layout for desktop and mobile play.',
-      link_chess: '▶ Play Chess',
-      pill_gdb: 'Physics Action',
-      card_gdb_title: 'Gomu de Byon (Elastic Bounce)',
-      card_gdb_desc: 'Draw elastic rubber bands to bounce and launch your character higher! Intuitive mouse and touch controls.',
-      link_gdb: '▶ Play Elastic Bounce',
-      pill_crs: 'Endless Runner',
-      card_crs_title: 'Chari-So DX (Bike Runner)',
-      card_crs_desc: 'Dash at full speed on your bike, time your double jumps over gaps and obstacles, and aim for a new distance record!',
-      link_crs: '▶ Play Chari-So DX',
-      pill_ttls: 'Falling-Block Puzzle',
-      card_ttls_title: 'Tetris (TETRIS NEO)',
-      card_ttls_desc: 'Authentic SRS rotation, Ghost, Hold, T-Spin & Combo scoring with keyboard controls and direct board swipe/flick gestures.',
-      link_ttls: '▶ Play Tetris NEO',
-      pill_hnfd: 'AI Card Game',
-      card_hnfd_title: 'Hanafuda (Koi-Koi)',
-      card_hnfd_desc: 'Traditional 48-card Japanese Hanafuda Koi-Koi with realistic card animations, real-time AI move & Koi-Koi decision support, and Yaku radar.',
-      link_hnfd: '▶ Play Hanafuda',
-      pill_stg: 'Bullet Hell STG',
-      card_stg_title: 'Kagetsuya Danmaku',
-      card_stg_desc: 'Endless Touhou-style Japanese boss rush with 5 chibi heroines! Features Focus shots, Graze-to-Bomb loop, Deathbomb saves, and 3-choice roguelite upgrades.',
-      link_stg: '▶ Play Kagetsuya Danmaku',
-      pill_nbk: 'Overdrive Breaker',
-      card_nbk_title: 'NEON CHAOS BREAKER',
-      card_nbk_desc: 'Classic paddle arcade × Auto OVERDRIVE upgrades × Smart AUTO-track AI! Unleash 120 balls, blaze pierce fireballs, twin paddle lasers & finish homing.',
-      link_nbk: '▶ Play Neon Chaos Breaker',
-      pill_sltr: 'Card Puzzle',
-      card_sltr_title: 'Modern Solitaire (Klondike)',
-      card_sltr_desc: 'Tactile organic card stacking × parabolic 3D flips × inertia drag physics! Includes guaranteed solvable deals, AI best-move advisor, 3 themes & classic victory cascade.',
-      link_sltr: '▶ Play Modern Solitaire',
-      pill_mns: 'AI Logic Puzzle',
-      card_mns_title: 'AI Logic Minesweeper',
-      card_mns_desc: 'No-guess logic-verified board generation × visual AI deduction advisor with SVG proof lines & bilingual explanations! Supports chording, long-press flags & Web Audio.',
-      link_mns: '▶ Play Logic Minesweeper',
-      pill_geo: 'Map Utility',
-      card_geo_title: 'Location Memo Map',
-      card_geo_desc: 'Interactive Leaflet map with OpenStreetMap & GSI Japan tiles! Tap your live GPS marker to record timestamped location memos with pins, local persistence & JSON export.',
-      link_geo: '▶ Open Location Memo Map',
-      pill_sudoku: 'AI Logic Puzzle',
-      card_sudoku_title: 'AI Step-Explained Sudoku',
-      card_sudoku_desc: 'Unique-solution boards across 4 difficulty tiers × step-by-step AI deduction advisor with visual cell highlights, smart candidate memo tools & 3 themes.',
-      link_sudoku: '▶ Play AI Step Sudoku',
-      pill_planet_merge: 'NEW! Physics Merge',
-      card_planet_merge_title: 'Planet Merge Puzzle',
-      card_planet_merge_desc: 'Relaxed 10-stage physics merge puzzle with no time limit! Merge two Suns to unleash Black Hole suction and trigger Gravity Shake to spark massive chains.',
-      link_planet_merge: '▶ Play Planet Merge',
+      filter_all: 'All',
+      filter_ai_only: '🤖 AI Assist Only',
+      filter_show_planned: '💡 Show Planned',
+      stat_live_games: 'Live Games',
+      stat_ai_games: 'AI-Assisted',
+      stat_tools: 'Utilities',
+      stat_planned: 'Planned Ideas',
+      unit_titles: '',
+      badge_ai: '🤖 AI Assist',
+      badge_planned: 'Coming Soon',
+      badge_tool: 'Non-Game Utility',
+      empty_msg: 'No titles match the current filter combination.',
+      empty_reset: 'Reset Filters',
       footer_ga: 'This site uses Google Analytics to understand traffic and improve the experience (no personally identifiable information is collected).'
     }
   };
 
+  if (!catalog) {
+    I18N.mountToggle('#langToggleHost');
+    I18N.onChange(() => I18N.applyDom(DICT), true);
+    return;
+  }
+
+  const validCategoryIds = ['all'].concat(catalog.CATEGORIES.map((c) => c.id));
+  const state = {
+    categoryId: portalStore
+      ? portalStore.getEnum('filter_category', validCategoryIds, 'all')
+      : 'all',
+    onlyAi: portalStore ? portalStore.getBoolean('filter_ai_only', false) : false,
+    showPlanned: portalStore ? portalStore.getBoolean('filter_show_planned', false) : false
+  };
+
+  const dom = {
+    headerCategoryNav: document.getElementById('headerCategoryNav'),
+    heroStats: document.getElementById('heroStats'),
+    heroQuickLaunch: document.getElementById('heroQuickLaunch'),
+    categoryTabs: document.getElementById('categoryTabs'),
+    toggleAiOnly: document.getElementById('toggleAiOnly'),
+    toggleShowPlanned: document.getElementById('toggleShowPlanned'),
+    togglePlannedLabel: document.getElementById('togglePlannedLabel'),
+    catalogHierarchy: document.getElementById('catalogHierarchy')
+  };
+
+  function langKey() {
+    return I18N.getLang() === 'en' ? 'en' : 'ja';
+  }
+
+  function dictVal(key) {
+    const l = langKey();
+    return (DICT[l] && DICT[l][key]) || key;
+  }
+
+  function formatCount(n) {
+    const unit = dictVal('unit_titles');
+    return unit ? `${n}${unit}` : String(n);
+  }
+
+  function persistState() {
+    if (!portalStore) return;
+    portalStore.setString('filter_category', state.categoryId);
+    portalStore.setBoolean('filter_ai_only', state.onlyAi);
+    portalStore.setBoolean('filter_show_planned', state.showPlanned);
+  }
+
+  function trackFilter(action, value) {
+    GaTracker.track('portal_filter_change', {
+      filter_action: action,
+      filter_value: String(value),
+      category_id: state.categoryId,
+      only_ai: state.onlyAi,
+      show_planned: state.showPlanned,
+      language: I18N.getLang()
+    });
+  }
+
+  function countForCategory(catId) {
+    return catalog.ITEMS.filter((item) => {
+      if (catId !== 'all' && item.categoryId !== catId) return false;
+      if (!state.showPlanned && item.status !== 'live') return false;
+      if (state.onlyAi && !item.aiAssist) return false;
+      return true;
+    }).length;
+  }
+
+  function renderHeaderNav() {
+    if (!dom.headerCategoryNav) return;
+    const l = langKey();
+    dom.headerCategoryNav.textContent = '';
+
+    catalog.CATEGORIES.forEach((cat) => {
+      const a = document.createElement('a');
+      a.className = 'header-cat-link';
+      a.href = `#cat-${cat.id}`;
+      a.textContent = `${cat.icon} ${cat[l].shortName}`;
+      a.addEventListener('click', (ev) => {
+        if (state.categoryId !== 'all' && state.categoryId !== cat.id) {
+          ev.preventDefault();
+          state.categoryId = cat.id;
+          persistState();
+          renderAll();
+          const target = document.getElementById(`cat-${cat.id}`);
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+      dom.headerCategoryNav.appendChild(a);
+    });
+  }
+
+  function renderHeroStats() {
+    if (!dom.heroStats) return;
+    const stats = catalog.getStats();
+    dom.heroStats.textContent = '';
+
+    const chips = [
+      { icon: '🕹️', label: dictVal('stat_live_games'), val: formatCount(stats.liveGames) },
+      { icon: '🤖', label: dictVal('stat_ai_games'), val: formatCount(stats.aiSupported) },
+      { icon: '🛠️', label: dictVal('stat_tools'), val: formatCount(stats.liveTools) },
+      { icon: '💡', label: dictVal('stat_planned'), val: formatCount(stats.planned) }
+    ];
+
+    chips.forEach((c) => {
+      const span = document.createElement('span');
+      span.className = 'stat-chip';
+      const iconText = document.createTextNode(`${c.icon} ${c.label}: `);
+      const strong = document.createElement('strong');
+      strong.textContent = c.val;
+      span.appendChild(iconText);
+      span.appendChild(strong);
+      dom.heroStats.appendChild(span);
+    });
+  }
+
+  function renderHeroQuickLaunch() {
+    if (!dom.heroQuickLaunch) return;
+    const l = langKey();
+    dom.heroQuickLaunch.textContent = '';
+
+    catalog.ITEMS.forEach((item) => {
+      if (item.status !== 'live' || !item.href) return;
+      const a = document.createElement('a');
+      a.href = item.href;
+      a.className = `cta-btn ${item.ctaClass || ''}`.trim();
+      a.setAttribute('data-track-game', item.trackGame || item.id);
+      a.setAttribute('data-track-area', 'hero');
+      a.setAttribute('data-track-category', item.categoryId);
+      a.setAttribute('data-track-subcategory', item.subcategoryId);
+
+      const labelSpan = document.createElement('span');
+      labelSpan.textContent = item[l].ctaLabel || item[l].shortTitle;
+      const arrowSpan = document.createElement('span');
+      arrowSpan.textContent = '▶';
+      arrowSpan.setAttribute('aria-hidden', 'true');
+
+      a.appendChild(labelSpan);
+      a.appendChild(arrowSpan);
+      dom.heroQuickLaunch.appendChild(a);
+    });
+  }
+
+  function renderCategoryTabs() {
+    if (!dom.categoryTabs) return;
+    const l = langKey();
+    dom.categoryTabs.textContent = '';
+
+    const tabs = [{ id: 'all', icon: '📚', label: dictVal('filter_all') }].concat(
+      catalog.CATEGORIES.map((c) => ({
+        id: c.id,
+        icon: c.icon,
+        label: c[l].shortName
+      }))
+    );
+
+    tabs.forEach((t) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cat-tab' + (state.categoryId === t.id ? ' is-active' : '');
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', state.categoryId === t.id ? 'true' : 'false');
+
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = `${t.icon} ${t.label}`;
+      const countSpan = document.createElement('span');
+      countSpan.className = 'cat-tab-count';
+      countSpan.textContent = String(countForCategory(t.id));
+
+      btn.appendChild(nameSpan);
+      btn.appendChild(countSpan);
+
+      btn.addEventListener('click', () => {
+        if (state.categoryId === t.id) return;
+        state.categoryId = t.id;
+        persistState();
+        trackFilter('category', t.id);
+        renderTabsAndHierarchy();
+      });
+
+      dom.categoryTabs.appendChild(btn);
+    });
+  }
+
+  function syncToggleButtons() {
+    const stats = catalog.getStats();
+    if (dom.toggleAiOnly) {
+      dom.toggleAiOnly.classList.toggle('is-active', state.onlyAi);
+      dom.toggleAiOnly.setAttribute('aria-pressed', state.onlyAi ? 'true' : 'false');
+    }
+    if (dom.toggleShowPlanned) {
+      dom.toggleShowPlanned.classList.toggle('is-active', state.showPlanned);
+      dom.toggleShowPlanned.setAttribute('aria-pressed', state.showPlanned ? 'true' : 'false');
+    }
+    if (dom.togglePlannedLabel) {
+      dom.togglePlannedLabel.textContent = `${dictVal('filter_show_planned')} (${stats.planned})`;
+    }
+  }
+
+  function createCardElement(item, l) {
+    const loc = item[l];
+    const isPlanned = item.status !== 'live';
+
+    const article = document.createElement('article');
+    article.className = 'card' + (isPlanned ? ' is-planned' : '');
+
+    const cardTop = document.createElement('div');
+    cardTop.className = 'card-top';
+
+    const headerRow = document.createElement('div');
+    headerRow.className = 'card-header-row';
+
+    const iconSpan = document.createElement('span');
+    iconSpan.className = 'card-icon';
+    iconSpan.textContent = item.icon;
+    headerRow.appendChild(iconSpan);
+
+    const badges = document.createElement('div');
+    badges.className = 'card-badges';
+
+    if (isPlanned) {
+      const plannedBadge = document.createElement('span');
+      plannedBadge.className = 'genre-pill planned';
+      plannedBadge.textContent = dictVal('badge_planned');
+      badges.appendChild(plannedBadge);
+    } else {
+      if (item.kind === 'tool') {
+        const toolBadge = document.createElement('span');
+        toolBadge.className = 'genre-pill tool';
+        toolBadge.textContent = dictVal('badge_tool');
+        badges.appendChild(toolBadge);
+      } else {
+        const pill = document.createElement('span');
+        pill.className = 'genre-pill' + (item.isNew ? ' new' : '');
+        pill.textContent = loc.pill;
+        badges.appendChild(pill);
+      }
+      if (item.aiAssist) {
+        const aiBadge = document.createElement('span');
+        aiBadge.className = 'genre-pill ai';
+        aiBadge.textContent = dictVal('badge_ai');
+        badges.appendChild(aiBadge);
+      }
+    }
+
+    headerRow.appendChild(badges);
+    cardTop.appendChild(headerRow);
+
+    const h3 = document.createElement('h3');
+    h3.textContent = loc.title;
+    cardTop.appendChild(h3);
+
+    const p = document.createElement('p');
+    p.textContent = loc.desc;
+    cardTop.appendChild(p);
+
+    if (Array.isArray(loc.tags) && loc.tags.length > 0) {
+      const tagRow = document.createElement('div');
+      tagRow.className = 'card-tags';
+      loc.tags.forEach((tagText) => {
+        const t = document.createElement('span');
+        t.className = 'card-tag';
+        t.textContent = tagText;
+        tagRow.appendChild(t);
+      });
+      cardTop.appendChild(tagRow);
+    }
+
+    article.appendChild(cardTop);
+
+    if (!isPlanned && item.href) {
+      const a = document.createElement('a');
+      a.href = item.href;
+      a.className = 'card-link';
+      a.style.color = item.accent || '#7dd3fc';
+      a.setAttribute('data-track-game', item.trackGame || item.id);
+      a.setAttribute('data-track-area', 'card');
+      a.setAttribute('data-track-category', item.categoryId);
+      a.setAttribute('data-track-subcategory', item.subcategoryId);
+      a.textContent = loc.linkLabel;
+      article.appendChild(a);
+    } else {
+      const span = document.createElement('span');
+      span.className = 'card-link is-planned';
+      span.setAttribute('aria-disabled', 'true');
+      span.textContent = `⏳ ${loc.linkLabel}`;
+      article.appendChild(span);
+    }
+
+    return article;
+  }
+
+  function renderHierarchy() {
+    if (!dom.catalogHierarchy) return;
+    const l = langKey();
+    dom.catalogHierarchy.textContent = '';
+
+    const groups = catalog.buildHierarchy({
+      categoryId: state.categoryId,
+      includePlanned: state.showPlanned,
+      onlyAi: state.onlyAi
+    });
+
+    if (groups.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-state';
+      const msg = document.createElement('p');
+      msg.textContent = dictVal('empty_msg');
+      const resetBtn = document.createElement('button');
+      resetBtn.type = 'button';
+      resetBtn.textContent = dictVal('empty_reset');
+      resetBtn.addEventListener('click', () => {
+        state.categoryId = 'all';
+        state.onlyAi = false;
+        persistState();
+        trackFilter('reset', 'all');
+        renderTabsAndHierarchy();
+      });
+      empty.appendChild(msg);
+      empty.appendChild(resetBtn);
+      dom.catalogHierarchy.appendChild(empty);
+      return;
+    }
+
+    groups.forEach((group) => {
+      const cat = group.category;
+      const section = document.createElement('section');
+      section.className = 'category-section';
+      section.id = `cat-${cat.id}`;
+      section.style.setProperty('--cat-accent', cat.accent);
+
+      const catHeader = document.createElement('div');
+      catHeader.className = 'category-header';
+
+      const titleRow = document.createElement('div');
+      titleRow.className = 'category-title-row';
+
+      const h2 = document.createElement('h2');
+      h2.className = 'category-title';
+      h2.textContent = `${cat.icon} ${cat[l].name}`;
+
+      const countPill = document.createElement('span');
+      countPill.className = 'category-count-pill';
+      countPill.textContent = formatCount(group.count);
+
+      titleRow.appendChild(h2);
+      titleRow.appendChild(countPill);
+
+      const desc = document.createElement('p');
+      desc.className = 'category-desc';
+      desc.textContent = cat[l].description;
+
+      catHeader.appendChild(titleRow);
+      catHeader.appendChild(desc);
+      section.appendChild(catHeader);
+
+      const subList = document.createElement('div');
+      subList.className = 'subcategory-list';
+
+      group.subGroups.forEach((sg) => {
+        const subBlock = document.createElement('div');
+        subBlock.className = 'subcategory-block';
+
+        const subHeader = document.createElement('div');
+        subHeader.className = 'subcategory-header';
+
+        const subH3 = document.createElement('h3');
+        subH3.className = 'subcategory-title';
+        subH3.textContent = sg.subcategory[l].name;
+
+        const subTrait = document.createElement('span');
+        subTrait.className = 'subcategory-trait';
+        subTrait.textContent = sg.subcategory[l].trait;
+
+        subHeader.appendChild(subH3);
+        subHeader.appendChild(subTrait);
+        subBlock.appendChild(subHeader);
+
+        const grid = document.createElement('div');
+        grid.className = 'features';
+        sg.items.forEach((item) => {
+          grid.appendChild(createCardElement(item, l));
+        });
+        subBlock.appendChild(grid);
+        subList.appendChild(subBlock);
+      });
+
+      section.appendChild(subList);
+      dom.catalogHierarchy.appendChild(section);
+    });
+  }
+
+  function renderTabsAndHierarchy() {
+    syncToggleButtons();
+    renderCategoryTabs();
+    renderHierarchy();
+  }
+
+  function renderAll() {
+    I18N.applyDom(DICT);
+    renderHeaderNav();
+    renderHeroStats();
+    renderHeroQuickLaunch();
+    renderTabsAndHierarchy();
+  }
+
+  if (dom.toggleAiOnly) {
+    dom.toggleAiOnly.addEventListener('click', () => {
+      state.onlyAi = !state.onlyAi;
+      persistState();
+      trackFilter('ai_only', state.onlyAi);
+      renderTabsAndHierarchy();
+    });
+  }
+
+  if (dom.toggleShowPlanned) {
+    dom.toggleShowPlanned.addEventListener('click', () => {
+      state.showPlanned = !state.showPlanned;
+      persistState();
+      trackFilter('show_planned', state.showPlanned);
+      renderTabsAndHierarchy();
+    });
+  }
+
   I18N.mountToggle('#langToggleHost');
-  I18N.onChange(() => I18N.applyDom(DICT), true);
+  I18N.onChange(() => renderAll(), true);
 })();
