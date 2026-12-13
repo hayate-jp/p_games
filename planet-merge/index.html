@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>惑星マージパズル | ブラックホール吸引 × Gravityシェイク</title>
+  <meta name="description" content="隕石から太陽まで10段階の天体を合体させる物理マージパズル！太陽同士の合体でブラックホール吸引が発生、Gravityシェイクで連鎖を狙おう。時間制限なし・PC/スマホ対応。" />
+
+  <!-- 共通基盤モジュール（ストレージ・Audio/UI・GA4計測・多言語） -->
+  <script src="../common/storage.js"></script>
+  <script src="../common/audio-ui.js"></script>
+  <script src="../ga-tracker.js"></script>
+  <script src="../i18n.js"></script>
+
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- 上部共通バー -->
+    <header class="top-bar">
+      <div class="top-left">
+        <a href="../index.html" class="top-btn back-link" aria-label="ポータルトップへ戻る">
+          <span>←</span>
+          <span data-i18n="back_top">TOP</span>
+        </a>
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">🪐</span>
+          <div class="brand-text">
+            <h1 class="brand-title" data-i18n="app_title">惑星マージパズル</h1>
+            <span class="brand-sub" data-i18n="app_sub">PLANET MERGE • BLACK HOLE × GRAVITY SHAKE</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" id="soundBtn" class="top-btn icon-btn active" aria-label="サウンド切替" aria-pressed="true">🔊</button>
+        <button type="button" id="restartBtn" class="top-btn" data-i18n="btn_restart">↻ やり直す</button>
+        <span id="langHost"></span>
+      </div>
+    </header>
+
+    <!-- モバイル用コンパクトHUD -->
+    <section class="mobile-hud" aria-label="ゲームステータス">
+      <div class="m-stat">
+        <span class="m-lbl">SCORE</span>
+        <strong class="m-val" id="mScoreVal">0</strong>
+      </div>
+      <div class="m-stat">
+        <span class="m-lbl">BEST</span>
+        <strong class="m-val gold" id="mBestVal">0</strong>
+      </div>
+      <div class="m-stat">
+        <span class="m-lbl">CHAIN</span>
+        <strong class="m-val cyan" id="mChainVal">0</strong>
+      </div>
+      <div class="m-next-chip">
+        <span class="m-lbl">NEXT</span>
+        <canvas id="mobileNextCanvas" width="44" height="44" aria-label="次の天体"></canvas>
+      </div>
+    </section>
+
+    <!-- メインレイアウト -->
+    <main class="game-layout">
+      <!-- 左サイドパネル（スコア・NEXT・Gravityシェイク） -->
+      <aside class="side-col side-left">
+        <section class="panel-card score-card">
+          <div class="card-head">
+            <span data-i18n="panel_score">SCORE &amp; RECORD</span>
+            <span class="pill-badge" data-i18n="badge_no_limit">時間制限なし</span>
+          </div>
+          <div class="score-main" id="scoreVal">0</div>
+          <div class="stat-grid">
+            <div class="stat-box">
+              <span class="stat-lbl">BEST</span>
+              <strong class="stat-val gold" id="bestVal">0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-lbl" data-i18n="lbl_max_chain">MAX CHAIN</span>
+              <strong class="stat-val cyan" id="maxChainVal">0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-lbl" data-i18n="lbl_max_tier">到達天体</span>
+              <strong class="stat-val violet" id="maxTierVal">隕石</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-lbl" data-i18n="lbl_blackhole">BH発生</span>
+              <strong class="stat-val amber" id="bhCountVal">0</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-card next-card">
+          <div class="card-head">
+            <span>NEXT</span>
+            <span class="next-name" id="nextNameVal">隕石</span>
+          </div>
+          <div class="next-preview-wrap">
+            <canvas id="nextCanvas" width="110" height="110" aria-label="次に落ちる天体"></canvas>
+          </div>
+        </section>
+
+        <section class="panel-card gimmick-card">
+          <div class="card-head">
+            <span data-i18n="lbl_gravity_shake">GRAVITY SHAKE</span>
+            <span class="gauge-pct" id="shakePctVal">100%</span>
+          </div>
+          <div class="gauge-track" aria-hidden="true">
+            <div class="gauge-fill" id="shakeGaugeFill" style="width: 100%;"></div>
+          </div>
+          <button type="button" id="shakeBtn" class="shake-btn ready">
+            <span class="shake-icon" aria-hidden="true">🌌</span>
+            <span data-i18n="btn_shake_ready">Gravityシェイク発動</span>
+            <kbd class="key-cap">S</kbd>
+          </button>
+          <p class="gimmick-note" data-i18n="shake_desc">
+            合体＆連鎖でゲージ蓄積！盤面を揺さぶり、引っかかった天体を落として連鎖を狙えます。
+          </p>
+        </section>
+      </aside>
+
+      <!-- 中央ゲームキャンバス -->
+      <section class="stage-col" aria-label="惑星マージ盤面">
+        <div class="canvas-frame" id="canvasFrame">
+          <canvas id="gameCanvas" width="420" height="620"></canvas>
+
+          <!-- タイトルオーバーレイ -->
+          <div class="overlay" id="titleOverlay">
+            <div class="modal-card">
+              <span class="modal-kicker" data-i18n="title_kicker">PHYSICS PLANET MERGE • NO TIME LIMIT</span>
+              <h2 class="modal-title" data-i18n="title_heading">惑星マージパズル</h2>
+              <p class="modal-desc" data-i18n="title_desc">
+                同じ天体をぶつけて進化させよう！制限時間は一切なし。自分のペースで宇宙最大の天体「太陽」とその先を目指そう。
+              </p>
+
+              <div class="feature-grid">
+                <div class="feature-item">
+                  <strong data-i18n="feat_bh_title">🕳️ ブラックホール吸引</strong>
+                  <span data-i18n="feat_bh_desc">太陽×太陽の合体で発生！周囲の天体を吸い込み高得点＆大逆転</span>
+                </div>
+                <div class="feature-item">
+                  <strong data-i18n="feat_shake_title">🌌 Gravityシェイク</strong>
+                  <span data-i18n="feat_shake_desc">ゲージ満タンでコンテナを揺さぶり、詰まった天体から連鎖を誘発</span>
+                </div>
+              </div>
+
+              <button type="button" id="startBtn" class="primary-btn" data-i18n="btn_start">🪐 プレイ開始</button>
+              <div class="best-strip" id="titleBestStrip">BEST: 0</div>
+            </div>
+          </div>
+
+          <!-- ゲームオーバーオーバーレイ -->
+          <div class="overlay hidden" id="gameOverOverlay" role="dialog" aria-modal="true" aria-labelledby="overTitle">
+            <div class="modal-card">
+              <span class="modal-kicker danger">ORBIT OVERFLOW</span>
+              <h2 class="modal-title" id="overTitle" data-i18n="over_title">GAME OVER</h2>
+              <div class="new-record-badge hidden" id="newRecordBadge" data-i18n="new_record">🏆 NEW BEST SCORE!</div>
+
+              <div class="result-grid">
+                <div class="result-cell">
+                  <span class="res-lbl">SCORE</span>
+                  <strong class="res-val" id="finalScoreVal">0</strong>
+                </div>
+                <div class="result-cell">
+                  <span class="res-lbl">BEST</span>
+                  <strong class="res-val gold" id="finalBestVal">0</strong>
+                </div>
+                <div class="result-cell">
+                  <span class="res-lbl" data-i18n="lbl_max_chain">MAX CHAIN</span>
+                  <strong class="res-val cyan" id="finalChainVal">0</strong>
+                </div>
+                <div class="result-cell">
+                  <span class="res-lbl" data-i18n="lbl_max_tier">到達天体</span>
+                  <strong class="res-val violet" id="finalTierVal">隕石</strong>
+                </div>
+              </div>
+
+              <button type="button" id="retryBtn" class="primary-btn" data-i18n="btn_retry">↻ もう一度プレイ</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- モバイル用Gravityシェイクボタンバー -->
+        <div class="mobile-action-bar">
+          <button type="button" id="mobileShakeBtn" class="shake-btn ready">
+            <span class="shake-icon" aria-hidden="true">🌌</span>
+            <span id="mobileShakeLabel" data-i18n="btn_shake_ready">Gravityシェイク発動</span>
+            <span class="mobile-pct" id="mobileShakePct">100%</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 右サイドパネル（進化チャート・操作ガイド） -->
+      <aside class="side-col side-right">
+        <section class="panel-card evo-card">
+          <div class="card-head">
+            <span data-i18n="panel_evo">EVOLUTION CHAIN</span>
+            <span class="evo-sub">10 STAGES</span>
+          </div>
+          <div class="evo-list" id="evoList" aria-label="天体進化一覧"></div>
+          <div class="bh-callout">
+            <span class="bh-dot" aria-hidden="true"></span>
+            <span data-i18n="bh_formula">太陽 + 太陽 → ブラックホール吸引発動！</span>
+          </div>
+        </section>
+
+        <section class="panel-card controls-card">
+          <div class="card-head">
+            <span data-i18n="panel_controls">CONTROLS</span>
+          </div>
+          <div class="key-guide">
+            <div class="key-row">
+              <span data-i18n="ctrl_pointer">マウス / タッチ</span>
+              <span data-i18n="ctrl_pointer_val">移動して離すと投下</span>
+            </div>
+            <div class="key-row">
+              <span data-i18n="ctrl_move">左右移動</span>
+              <span><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd></span>
+            </div>
+            <div class="key-row">
+              <span data-i18n="ctrl_drop">天体を投下</span>
+              <span><kbd>Space</kbd> / <kbd>↓</kbd></span>
+            </div>
+            <div class="key-row">
+              <span data-i18n="ctrl_shake">Gravityシェイク</span>
+              <span><kbd>S</kbd> / <kbd>Shift</kbd></span>
+            </div>
+            <div class="key-row">
+              <span data-i18n="ctrl_mute">サウンド切替</span>
+              <span><kbd>M</kbd></span>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script src="./game.js" defer></script>
+</body>
+</html>

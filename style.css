@@ -180,6 +180,11 @@ header {
   box-shadow: 0 10px 24px rgba(37, 99, 235, 0.42);
 }
 
+.cta-btn.planet-merge {
+  background: linear-gradient(135deg, #6366f1, #a855f7);
+  box-shadow: 0 10px 24px rgba(139, 92, 246, 0.44);
+}
+
 .cta-btn:hover {
   transform: translateY(-2px);
   filter: brightness(1.07);
