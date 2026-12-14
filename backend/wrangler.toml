@@ -22,8 +22,9 @@ ALLOWED_ORIGINS = "https://hayate-jp.github.io"
 # 同一クライアント（client_hash）＋同一ゲームからの連続POSTを制限する秒数
 RATE_LIMIT_SECONDS = "5"
 
-# client_hash 生成用のソルト（本番時は `npx wrangler secret put HASH_SALT` での設定を推奨）
-HASH_SALT = "p-games-default-salt-change-me"
+# client_hash 生成用のソルトは Cloudflare 側のシークレット（HASH_SALT）として設定済みです。
+# 再設定する場合は `npx wrangler secret put HASH_SALT` を実行してください。
+# HASH_SALT = "p-games-default-salt-change-me"
 
 [[d1_databases]]
 binding = "DB"
