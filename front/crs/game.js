@@ -5,7 +5,7 @@
     config: {
       send_page_view: true,
       page_title: 'チャリ走DX',
-      page_path: '/crs/index.html'
+      page_path: '/front/crs/index.html'
     },
     defaultParams: {
       game_name: 'chari_so',

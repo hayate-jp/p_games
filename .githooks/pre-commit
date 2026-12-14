@@ -1,11 +1,11 @@
 #!/bin/sh
-# コミット時に version.js のリビジョン連番・基準コミット・更新日を自動更新するフック
+# コミット時に front/version.js のリビジョン連番・基準コミット・更新日を自動更新するフック
 # 有効化: git config core.hooksPath .githooks
 
 set -eu
 
 REPO_ROOT="$(git rev-parse --show-toplevel)"
-VERSION_FILE="$REPO_ROOT/version.js"
+VERSION_FILE="$REPO_ROOT/front/version.js"
 
 # 現在のコミット数 + 1 を今回のリビジョン番号とする
 if git rev-parse --verify HEAD >/dev/null 2>&1; then

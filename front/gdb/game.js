@@ -4,7 +4,7 @@
     gameName: 'gomu_de_byon',
     config: {
       page_title: 'ゴムdeびょーん - Modern Edition',
-      page_path: '/gdb/index.html'
+      page_path: '/front/gdb/index.html'
     },
     defaultParams: {
       game_name: 'gomu_de_byon',

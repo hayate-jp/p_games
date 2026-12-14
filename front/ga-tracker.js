@@ -1,7 +1,7 @@
 /**
  * Google Analytics 4 (GA4) 共通ローダー ＆ イベント計測モジュール (ga-tracker.js)
  *
- * - ルートの config.ini から測定IDを非同期読込し、gtag.js を一度だけ動的注入する。
+ * - front/config.ini から測定IDを非同期読込し、gtag.js を一度だけ動的注入する。
  * - file:// 直開き・config.ini 未配置・通信エラー・広告ブロッカー環境でも例外を外へ漏らさず
  *   Dry-Run ログへフォールバックしてゲーム進行を一切妨げない。
  * - 初期化完了前のイベントキューイングと、game_name / language パラメータの一貫した正規化を提供する。

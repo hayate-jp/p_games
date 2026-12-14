@@ -20,7 +20,7 @@
           configPaths: ['../config.ini'],
           config: {
             page_title: 'Planet Merge Puzzle',
-            page_path: '/planet-merge/index.html'
+            page_path: '/front/planet-merge/index.html'
           },
           defaultParams: {
             game_name: GAME_ID

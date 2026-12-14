@@ -124,7 +124,7 @@
         config: {
           send_page_view: true,
           page_title: 'AI Logic Minesweeper',
-          page_path: '/mns/index.html'
+          page_path: '/front/mns/index.html'
         },
         defaultParams: {
           game_name: 'minesweeper',

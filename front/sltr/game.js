@@ -66,7 +66,7 @@
         config: {
           send_page_view: true,
           page_title: 'モダン・ソリティア（クロンダイク）',
-          page_path: '/sltr/index.html'
+          page_path: '/front/sltr/index.html'
         },
         defaultParams: {
           game_name: 'solitaire'

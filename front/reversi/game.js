@@ -4,7 +4,7 @@
     gameName: 'reversi',
     config: {
       page_title: 'オセロ（リバーシ）',
-      page_path: '/reversi/index.html'
+      page_path: '/front/reversi/index.html'
     },
     defaultParams: {
       game_name: 'reversi',

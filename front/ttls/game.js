@@ -4,7 +4,7 @@
     gameName: 'tetris',
     config: {
       page_title: 'テトリス',
-      page_path: '/ttls/index.html'
+      page_path: '/front/ttls/index.html'
     },
     defaultParams: {
       game_name: 'tetris',

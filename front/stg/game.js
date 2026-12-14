@@ -7,7 +7,7 @@
       config: {
         send_page_view: true,
         page_title: '幻想弾幕・花月夜',
-        page_path: '/stg/index.html',
+        page_path: '/front/stg/index.html',
         app_name: 'KagetsuyaDanmaku_STG'
       },
       defaultParams: {

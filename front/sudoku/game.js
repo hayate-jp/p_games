@@ -328,7 +328,7 @@
           configPaths: ['../config.ini'],
           config: {
             page_title: 'AI Step-Explained Sudoku',
-            page_path: '/sudoku/index.html'
+            page_path: '/front/sudoku/index.html'
           },
           defaultParams: {
             game_name: 'sudoku',

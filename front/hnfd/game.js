@@ -4,7 +4,7 @@
     gameName: 'hanafuda',
     config: {
       page_title: 'AIサポート付き花札（こいこい）',
-      page_path: '/hnfd/index.html'
+      page_path: '/front/hnfd/index.html'
     },
     defaultParams: {
       game_name: 'hanafuda',

@@ -137,7 +137,7 @@
         config: {
           send_page_view: true,
           page_title: 'Location Memo Map',
-          page_path: '/geo/index.html'
+          page_path: '/front/geo/index.html'
         },
         defaultParams: {
           game_name: 'location_memo_map',

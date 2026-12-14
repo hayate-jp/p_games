@@ -7,7 +7,7 @@
       config: {
         send_page_view: true,
         page_title: 'NEON CHAOS BREAKER',
-        page_path: '/nbk/index.html',
+        page_path: '/front/nbk/index.html',
         app_name: 'NeonChaosBreaker_Paddle'
       },
       defaultParams: {

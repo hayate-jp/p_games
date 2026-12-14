@@ -4,7 +4,7 @@
     gameName: 'chess',
     config: {
       page_title: 'AIマスターチェス',
-      page_path: '/chess/index.html'
+      page_path: '/front/chess/index.html'
     },
     defaultParams: {
       game_name: 'chess',
