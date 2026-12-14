@@ -2649,6 +2649,18 @@
         ai_support_used_count: game.aiSupportUsedCount,
         play_time_sec: playTimeSec
       });
+      if (window.ScoreAPI) {
+        window.ScoreAPI.recordAndNotify({
+          gameId: 'hnfd',
+          score: game.playerTotalScore,
+          order: 'desc',
+          meta: {
+            result: matchWinner,
+            cpuScore: game.cpuTotalScore,
+            level: game.aiLevel
+          }
+        });
+      }
     } else {
       resultModalBadge.textContent = `MONTH ${game.roundNum} / ${game.roundsTotal}`;
       resultModalTitle.textContent = winner === 'player'

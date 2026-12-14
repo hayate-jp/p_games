@@ -3060,6 +3060,18 @@
         moves: this.moves,
         time_sec: this.elapsedSec
       });
+      if (window.ScoreAPI) {
+        window.ScoreAPI.recordAndNotify({
+          gameId: 'sltr',
+          score: this.score,
+          order: 'desc',
+          meta: {
+            mode: 'draw_' + this.drawCount,
+            moves: this.moves,
+            timeSec: this.elapsedSec
+          }
+        });
+      }
 
       // Start classic bouncing card waterfall on #victory-canvas
       const fRects = this.slotFoundations.map((el) => el.getBoundingClientRect());

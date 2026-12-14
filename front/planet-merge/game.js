@@ -747,6 +747,18 @@
       drops: state.dropCount,
       is_new_record: isNewRecord
     });
+    if (window.ScoreAPI && state.score > 0) {
+      window.ScoreAPI.recordAndNotify({
+        gameId: 'planet_merge',
+        score: state.score,
+        order: 'desc',
+        meta: {
+          maxChain: state.maxChain,
+          maxTier: state.maxTier,
+          blackHoles: state.blackHoleCount
+        }
+      });
+    }
   }
 
   /* ==========================================================================

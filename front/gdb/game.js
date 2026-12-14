@@ -650,6 +650,17 @@ function triggerGameOver() {
     max_combo: maxCombo,
     is_new_record: isNewRecord
   });
+  if (window.ScoreAPI && maxAltitude > 0) {
+    window.ScoreAPI.recordAndNotify({
+      gameId: 'gdb',
+      score: maxAltitude,
+      order: 'desc',
+      meta: {
+        maxCombo: maxCombo,
+        rank: rank
+      }
+    });
+  }
 }
 
 function update() {

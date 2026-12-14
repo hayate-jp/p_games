@@ -1093,13 +1093,26 @@ function handleGameOver() {
     updateStatusBanner(CL('終局：引き分け', 'Game Over: Draw'), 'amber');
   }
 
+  const totalMoves = game.history().length;
   GaTracker.track('game_over', {
     game_mode: getNormalizedGameMode(),
     ai_depth: getCurrentAiDepth(),
     result: result,
     end_reason: endReason,
-    total_moves: game.history().length
+    total_moves: totalMoves
   });
+  if (window.ScoreAPI && endReason === 'checkmate' && totalMoves >= 2) {
+    window.ScoreAPI.recordAndNotify({
+      gameId: 'chess',
+      score: totalMoves,
+      order: 'asc',
+      meta: {
+        mode: getNormalizedGameMode(),
+        result: result,
+        level: getCurrentAiDepth()
+      }
+    });
+  }
 
   modal.classList.remove('hidden');
 }

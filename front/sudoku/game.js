@@ -2501,6 +2501,18 @@
       is_best_record: isNewRecord,
       language: state.lang
     });
+    if (window.ScoreAPI && state.elapsedSec >= 10) {
+      window.ScoreAPI.recordAndNotify({
+        gameId: 'sudoku',
+        score: state.elapsedSec,
+        order: 'asc',
+        meta: {
+          difficulty: state.difficulty,
+          aiUsed: state.aiUsedCount,
+          mistakes: state.mistakesCount
+        }
+      });
+    }
   }
 
   function startNewGame(diffKey) {

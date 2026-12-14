@@ -1650,6 +1650,17 @@
         ai_nav_used: this.navUsedCount,
         language: this.lang
       });
+      if (window.ScoreAPI && this.elapsedSec >= 1) {
+        window.ScoreAPI.recordAndNotify({
+          gameId: 'mns',
+          score: this.elapsedSec,
+          order: 'asc',
+          meta: {
+            difficulty: this.difficulty,
+            aiNavUsed: this.navUsedCount
+          }
+        });
+      }
 
       this.populateModal('win');
       setTimeout(() => {

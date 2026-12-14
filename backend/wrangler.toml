@@ -1,0 +1,31 @@
+# Cloudflare Workers + D1 設定ファイル (/backend/wrangler.toml)
+#
+# セットアップ手順:
+# 1. cd backend
+# 2. npx wrangler login
+# 3. npx wrangler d1 create p_games_scores
+#    -> 出力された database_id を下の database_id に貼り付けてください
+# 4. npx wrangler d1 execute p_games_scores --local --file=./schema.sql
+#    npx wrangler d1 execute p_games_scores --remote --file=./schema.sql
+# 5. npx wrangler deploy
+
+name = "p-games-score-api"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# 許可するオリジン（カンマ区切り）。
+# 本番公開サイト（GitHub Pages）のオリジンに限定しています。
+# ローカル検証時にブラウザから直接テストする場合は ",http://localhost:8080,http://127.0.0.1:8080" 等を追加してください。
+ALLOWED_ORIGINS = "https://hayate-jp.github.io"
+
+# 同一クライアント（client_hash）＋同一ゲームからの連続POSTを制限する秒数
+RATE_LIMIT_SECONDS = "5"
+
+# client_hash 生成用のソルト（本番時は `npx wrangler secret put HASH_SALT` での設定を推奨）
+HASH_SALT = "p-games-default-salt-change-me"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "p_games_scores"
+database_id = "37ea32ee-a1f9-42ed-b693-85568fcd4f9d"

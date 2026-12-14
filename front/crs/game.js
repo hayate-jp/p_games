@@ -461,6 +461,17 @@
       is_new_record: isNewRecord,
       failure_reason: lastGameOverReasonKey
     });
+    if (window.ScoreAPI && finalMeters > 0) {
+      window.ScoreAPI.recordAndNotify({
+        gameId: 'crs',
+        score: finalMeters,
+        order: 'desc',
+        meta: {
+          gameMode: gameMode,
+          jumps: totalJumpsInRun
+        }
+      });
+    }
   }
 
   function update(dtFactor) {

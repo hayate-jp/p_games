@@ -4290,6 +4290,18 @@
       max_graze: state.graze,
       is_new_best: isNewBest
     });
+    if (window.ScoreAPI && state.score > 0) {
+      window.ScoreAPI.recordAndNotify({
+        gameId: 'stg',
+        score: state.score,
+        order: 'desc',
+        meta: {
+          character: ch.id,
+          wave: state.wave,
+          graze: state.graze
+        }
+      });
+    }
   }
 
   function returnToTitle() {

@@ -942,6 +942,18 @@
       tetris_count: tetrisCount,
       play_time_sec: playTimeSec
     });
+    if (window.ScoreAPI && score > 0) {
+      window.ScoreAPI.recordAndNotify({
+        gameId: 'ttls',
+        score: score,
+        order: 'desc',
+        meta: {
+          lines: lines,
+          level: level,
+          maxCombo: maxCombo + 1
+        }
+      });
+    }
   }
 
   // =========================================================================

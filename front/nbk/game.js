@@ -2805,6 +2805,18 @@
       auto_used: state.autoUsedThisRun,
       is_new_best: isNewBest
     });
+    if (window.ScoreAPI && state.score > 0) {
+      window.ScoreAPI.recordAndNotify({
+        gameId: 'nbk',
+        score: state.score,
+        order: 'desc',
+        meta: {
+          difficulty: d.id,
+          stage: state.stage,
+          maxCombo: state.maxCombo
+        }
+      });
+    }
   }
 
   // PCキーボード操作

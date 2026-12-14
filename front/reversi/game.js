@@ -1003,6 +1003,18 @@ function updateTurnState() {
       cpu_level: cpuLevelSelect.value,
       support_mode: supportModeSelect.value
     });
+    if (window.ScoreAPI) {
+      window.ScoreAPI.recordAndNotify({
+        gameId: "reversi",
+        score: black,
+        order: "desc",
+        meta: {
+          result: resultLabel,
+          cpuScore: white,
+          level: Number(cpuLevelSelect.value) || 0
+        }
+      });
+    }
     render();
     return;
   }

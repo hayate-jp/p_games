@@ -1,0 +1,15 @@
+{
+  "name": "p-games-score-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloudflare Workers + D1 shared high-score and ranking API for Browser Game Collection",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:init:local": "wrangler d1 execute p_games_scores --local --file=./schema.sql",
+    "db:init:remote": "wrangler d1 execute p_games_scores --remote --file=./schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

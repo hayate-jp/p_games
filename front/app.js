@@ -51,6 +51,8 @@
       badge_ai: '🤖 AIアシスト',
       badge_planned: '企画中 / Coming Soon',
       badge_tool: '非ゲーム・ツール',
+      ranking_btn: '🏆 ランキング',
+      best_prefix: '自己ベスト',
       empty_msg: '選択中のフィルタ条件に一致するタイトルがありません。',
       empty_reset: 'フィルタをリセット',
       footer_ga: '当サイトではアクセス状況の把握とサービス改善のため Google Analytics を利用しています（個人を特定する情報は収集しません）。'
@@ -75,6 +77,8 @@
       badge_ai: '🤖 AI Assist',
       badge_planned: 'Coming Soon',
       badge_tool: 'Non-Game Utility',
+      ranking_btn: '🏆 Ranking',
+      best_prefix: 'Best',
       empty_msg: 'No titles match the current filter combination.',
       empty_reset: 'Reset Filters',
       footer_ga: 'This site uses Google Analytics to understand traffic and improve the experience (no personally identifiable information is collected).'
@@ -432,9 +436,22 @@
       cardTop.appendChild(tagRow);
     }
 
+    if (!isPlanned && item.kind === 'game' && window.ScoreAPI) {
+      const localBest = window.ScoreAPI.getLocalBest(item.id);
+      if (localBest !== null) {
+        const bestRow = document.createElement('div');
+        bestRow.className = 'card-best-pill';
+        bestRow.textContent = `🏅 ${dictVal('best_prefix')}: ${window.ScoreAPI.formatScore(item.id, localBest)}`;
+        cardTop.appendChild(bestRow);
+      }
+    }
+
     article.appendChild(cardTop);
 
     if (!isPlanned && item.href) {
+      const actions = document.createElement('div');
+      actions.className = 'card-actions';
+
       const a = document.createElement('a');
       a.href = item.href;
       a.className = 'card-link';
@@ -444,7 +461,20 @@
       a.setAttribute('data-track-category', item.categoryId);
       a.setAttribute('data-track-subcategory', item.subcategoryId);
       a.textContent = loc.linkLabel;
-      article.appendChild(a);
+      actions.appendChild(a);
+
+      if (item.kind === 'game' && window.ScoreAPI) {
+        const rankBtn = document.createElement('button');
+        rankBtn.type = 'button';
+        rankBtn.className = 'card-rank-btn';
+        rankBtn.textContent = dictVal('ranking_btn');
+        rankBtn.addEventListener('click', () => {
+          window.ScoreAPI.openRankingModal(item.id, { title: loc.title });
+        });
+        actions.appendChild(rankBtn);
+      }
+
+      article.appendChild(actions);
     } else {
       const span = document.createElement('span');
       span.className = 'card-link is-planned';
