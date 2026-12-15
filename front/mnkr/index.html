@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>マンカラ（Mancala / Kalah）</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body data-lang="ja">
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-brand">
+        <a href="../index.html" class="portal-link" id="portal-link" data-i18n="portal_back">← ポータルへ戻る</a>
+        <div class="title-group">
+          <h1 class="app-title" data-i18n="app_title">マンカラ</h1>
+          <span class="app-subtitle" data-i18n="app_subtitle">Kalah ボードゲーム</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="sound-toggle-btn" class="icon-btn" aria-pressed="true" data-i18n-aria="sound_aria">
+          <span class="btn-icon" aria-hidden="true">🔊</span>
+          <span class="btn-label" id="sound-toggle-label" data-i18n="sound_on">効果音 ON</span>
+        </button>
+        <button type="button" id="rules-toggle-btn" class="icon-btn" aria-expanded="false" aria-controls="rules-panel">
+          <span class="btn-icon" aria-hidden="true">📖</span>
+          <span class="btn-label" data-i18n="rules_btn">ルール</span>
+        </button>
+        <button type="button" id="lang-toggle-btn" class="lang-btn" aria-label="Switch language">
+          EN / 日本語
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <section class="control-bar" aria-label="Game controls">
+        <div class="control-group">
+          <label for="mode-select" class="control-label" data-i18n="mode_label">対戦モード</label>
+          <select id="mode-select" class="control-select">
+            <option value="cpu" data-i18n="mode_cpu">1人プレイ（vs CPU）</option>
+            <option value="pvp" data-i18n="mode_pvp">2人対戦（ローカル）</option>
+          </select>
+        </div>
+
+        <div class="control-group" id="difficulty-group">
+          <label for="difficulty-select" class="control-label" data-i18n="difficulty_label">CPU強さ</label>
+          <select id="difficulty-select" class="control-select">
+            <option value="easy" data-i18n="diff_easy">初級</option>
+            <option value="medium" selected data-i18n="diff_medium">中級</option>
+            <option value="hard" data-i18n="diff_hard">上級</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="stones-select" class="control-label" data-i18n="stones_label">初期石数</label>
+          <select id="stones-select" class="control-select">
+            <option value="3" data-i18n="stones_3">3個（短め）</option>
+            <option value="4" selected data-i18n="stones_4">4個（標準）</option>
+            <option value="5" data-i18n="stones_5">5個（長め）</option>
+            <option value="6" data-i18n="stones_6">6個（上級）</option>
+          </select>
+        </div>
+
+        <div class="rule-toggles">
+          <label class="toggle-chip">
+            <input type="checkbox" id="extra-turn-toggle" checked>
+            <span data-i18n="rule_extra_turn">追加ターン</span>
+          </label>
+          <label class="toggle-chip">
+            <input type="checkbox" id="capture-toggle" checked>
+            <span data-i18n="rule_capture">横取り</span>
+          </label>
+          <label class="toggle-chip">
+            <input type="checkbox" id="fast-anim-toggle">
+            <span data-i18n="fast_anim">高速演出</span>
+          </label>
+        </div>
+
+        <div class="control-buttons">
+          <button type="button" id="ai-hint-btn" class="hint-btn" aria-pressed="false">
+            <span class="btn-icon" aria-hidden="true">💡</span>
+            <span id="ai-hint-btn-label" data-i18n="ai_hint_off">AIおすすめ手: OFF</span>
+          </button>
+          <button type="button" id="reset-btn" class="reset-btn" data-i18n="reset_btn">リセット</button>
+        </div>
+      </section>
+
+      <section class="status-strip" aria-live="polite">
+        <div class="score-pill score-top" id="score-pill-top">
+          <span class="score-dot top-dot" aria-hidden="true"></span>
+          <span class="score-name" id="top-player-name" data-i18n="player_cpu">CPU</span>
+          <strong class="score-value" id="top-score-value">0</strong>
+        </div>
+
+        <div class="turn-center">
+          <div id="turn-indicator" class="turn-indicator" role="status">あなたの番</div>
+          <div id="event-banner" class="event-banner" aria-live="assertive"></div>
+        </div>
+
+        <div class="score-pill score-bottom" id="score-pill-bottom">
+          <span class="score-dot bottom-dot" aria-hidden="true"></span>
+          <span class="score-name" id="bottom-player-name" data-i18n="player_you">あなた</span>
+          <strong class="score-value" id="bottom-score-value">0</strong>
+        </div>
+      </section>
+
+      <section class="board-stage" aria-label="Mancala board">
+        <div class="board-direction-hint top-direction" id="top-direction-hint" data-i18n="dir_top">
+          ← 上側（反時計回りに種まき）
+        </div>
+
+        <div id="board-container" class="board-container" data-turn="0">
+          <div id="store-left" class="store store-left" data-store="1" aria-label="Top player store">
+            <div class="store-header">
+              <span class="store-owner" id="store-left-owner" data-i18n="player_cpu">CPU</span>
+              <span class="count-badge store-count" id="store-left-count">0</span>
+            </div>
+            <div class="seeds-layer store-seeds" id="store-left-seeds" aria-hidden="true"></div>
+          </div>
+
+          <div class="pits-grid">
+            <div id="player-top-row" class="pit-row pit-row-top" data-player="1" aria-label="Top player pits"></div>
+            <div class="board-divider" aria-hidden="true">
+              <span class="divider-ornament"></span>
+            </div>
+            <div id="player-bottom-row" class="pit-row pit-row-bottom" data-player="0" aria-label="Bottom player pits"></div>
+          </div>
+
+          <div id="store-right" class="store store-right" data-store="0" aria-label="Bottom player store">
+            <div class="store-header">
+              <span class="store-owner" id="store-right-owner" data-i18n="player_you">あなた</span>
+              <span class="count-badge store-count" id="store-right-count">0</span>
+            </div>
+            <div class="seeds-layer store-seeds" id="store-right-seeds" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <div class="board-direction-hint bottom-direction" id="bottom-direction-hint" data-i18n="dir_bottom">
+          下側（反時計回りに種まき） →
+        </div>
+      </section>
+
+      <section id="ai-hint-panel" class="ai-hint-panel hidden" aria-live="polite">
+        <div class="hint-panel-header">
+          <span class="hint-badge" data-i18n="ai_hint_title">AIおすすめ手ガイド</span>
+          <span class="hint-move-tag" id="ai-hint-move"></span>
+        </div>
+        <p class="hint-reason" id="ai-hint-reason"></p>
+        <p class="hint-sub" id="ai-hint-sub"></p>
+      </section>
+
+      <section id="rules-panel" class="rules-panel hidden" aria-label="Rules">
+        <div class="rules-header">
+          <h2 class="rules-title" data-i18n="rules_title">マンカラ（カラハ方式）のルール</h2>
+          <button type="button" id="rules-close-btn" class="text-close-btn" data-i18n="close_btn">閉じる</button>
+        </div>
+        <ul class="rules-list">
+          <li data-i18n="rule_item_1">自分の側のポケットを1つ選ぶと、中の石をすべて取り出し、反時計回りに1個ずつ隣のポケットや自分のゴール（右端／上側は左端）へまきます。</li>
+          <li data-i18n="rule_item_2">相手のゴールはスキップして進みます。</li>
+          <li data-i18n="rule_item_3">【追加ターン】最後の石が自分のゴールにちょうど入ると、もう一度自分の番になります。</li>
+          <li data-i18n="rule_item_4">【横取り】最後の石が自分の側の「空のポケット」に入り、向かい側の相手ポケットに石がある場合、自分の最後の石と向かい側の石をすべて自分のゴールへ獲得できます。</li>
+          <li data-i18n="rule_item_5">どちらかの側の6ポケットがすべて空になると終了です。残っている石はすべてその側の持ち主のゴールへ入り、石が多い方の勝ちです。</li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span id="move-counter-label" class="footer-stat"></span>
+      <span class="footer-tip" data-i18n="footer_tip">演出中に盤面をタップすると種まきを早送りできます</span>
+    </footer>
+  </div>
+
+  <div id="gameover-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-trophy" id="modal-trophy" aria-hidden="true">🏆</div>
+      <h2 id="modal-title" class="modal-title"></h2>
+      <p id="modal-subtitle" class="modal-subtitle"></p>
+
+      <div class="modal-scores">
+        <div class="modal-score-box">
+          <span class="modal-score-label" id="modal-bottom-label"></span>
+          <strong class="modal-score-num" id="modal-bottom-score">0</strong>
+        </div>
+        <div class="modal-score-vs">VS</div>
+        <div class="modal-score-box">
+          <span class="modal-score-label" id="modal-top-label"></span>
+          <strong class="modal-score-num" id="modal-top-score">0</strong>
+        </div>
+      </div>
+
+      <div class="modal-stats" id="modal-stats"></div>
+
+      <div class="modal-actions">
+        <button type="button" id="modal-replay-btn" class="primary-btn" data-i18n="play_again">もう一度遊ぶ</button>
+        <button type="button" id="modal-close-btn" class="secondary-btn" data-i18n="view_board">盤面を見る</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../common/storage.js" defer></script>
+  <script src="../ga-tracker.js" defer></script>
+  <script src="../score-api.js" defer></script>
+  <script src="./game.js" defer></script>
+</body>
+</html>

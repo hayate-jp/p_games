@@ -11,6 +11,7 @@
 const GAME_RULES = Object.freeze({
   reversi: { defaultOrder: 'desc', min: 0, max: 64 },
   chess: { defaultOrder: 'asc', min: 2, max: 500 },
+  mnkr: { defaultOrder: 'desc', min: 0, max: 72 },
   hnfd: { defaultOrder: 'desc', min: 0, max: 5000 },
   sltr: { defaultOrder: 'desc', min: 0, max: 100000 },
   sudoku: { defaultOrder: 'asc', min: 10, max: 86400 },
@@ -24,7 +25,8 @@ const GAME_RULES = Object.freeze({
 });
 
 const GAME_ID_ALIAS = Object.freeze({
-  'planet-merge': 'planet_merge'
+  'planet-merge': 'planet_merge',
+  mancala: 'mnkr'
 });
 
 const MAX_BODY_BYTES = 4096;

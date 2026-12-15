@@ -26,6 +26,7 @@
   const GAME_META = Object.freeze({
     reversi: { order: 'desc', unitJa: '枚', unitEn: 'discs', labelJa: 'オセロ', labelEn: 'Othello' },
     chess: { order: 'asc', unitJa: '手', unitEn: 'moves', labelJa: 'チェス', labelEn: 'Chess' },
+    mnkr: { order: 'desc', unitJa: '個', unitEn: 'stones', labelJa: 'マンカラ', labelEn: 'Mancala' },
     hnfd: { order: 'desc', unitJa: '文', unitEn: 'pts', labelJa: '花札', labelEn: 'Hanafuda' },
     sltr: { order: 'desc', unitJa: 'pt', unitEn: 'pts', labelJa: 'ソリティア', labelEn: 'Solitaire' },
     sudoku: { order: 'asc', unitJa: '秒', unitEn: 's', labelJa: '数独', labelEn: 'Sudoku', format: 'time' },
@@ -39,7 +40,8 @@
   });
 
   const GAME_ALIAS = Object.freeze({
-    'planet-merge': 'planet_merge'
+    'planet-merge': 'planet_merge',
+    mancala: 'mnkr'
   });
 
   const store =

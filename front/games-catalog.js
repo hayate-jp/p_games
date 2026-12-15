@@ -218,6 +218,39 @@
       }
     },
     {
+      id: 'mnkr',
+      trackGame: 'mancala',
+      href: './mnkr/index.html',
+      status: 'live',
+      kind: 'game',
+      categoryId: 'strategy_board_card',
+      subcategoryId: 'turn_board',
+      icon: '🪵🪨',
+      accent: '#f2be54',
+      ctaClass: 'mnkr',
+      aiAssist: true,
+      tempo: 'think',
+      isNew: true,
+      ja: {
+        title: 'マンカラ（Mancala / Kalah）',
+        shortTitle: 'マンカラ',
+        pill: '古典戦略ボードゲーム',
+        desc: '石を反時計回りにまいてゴールへ集める世界最古級の戦略ボードゲーム。追加ターン・横取り・初期石数切替、AIおすすめ手解説、CPU対戦＆2人対戦に対応。',
+        ctaLabel: '🪵 マンカラ',
+        linkLabel: '▶ マンカラをプレイする',
+        tags: ['AIおすすめ手解説', '追加ターン＆横取り', 'CPU / 2P対戦']
+      },
+      en: {
+        title: 'Mancala (Kalah)',
+        shortTitle: 'Mancala',
+        pill: 'Classic Strategy Board',
+        desc: 'Ancient stone-sowing strategy board game featuring Extra Turns, Captures, configurable stone counts, AI move advisor explanations, CPU levels, and 2P local play.',
+        ctaLabel: '🪵 Mancala',
+        linkLabel: '▶ Play Mancala',
+        tags: ['AI Move Guide', 'Extra Turn & Capture', '1P CPU / 2P']
+      }
+    },
+    {
       id: 'hnfd',
       trackGame: 'hanafuda',
       href: './hnfd/index.html',
