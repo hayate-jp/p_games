@@ -32,7 +32,7 @@
       stones_6: '6個（上級）',
       rule_extra_turn: '追加ターン',
       rule_capture: '横取り',
-      fast_anim: '高速演出',
+      speed_label: '石の速度',
       ai_hint_on: 'AIおすすめ手: ON',
       ai_hint_off: 'AIおすすめ手: OFF',
       reset_btn: 'リセット',
@@ -117,7 +117,7 @@
       stones_6: '6 (Master)',
       rule_extra_turn: 'Extra Turn',
       rule_capture: 'Capture',
-      fast_anim: 'Fast Sow',
+      speed_label: 'Stone Speed',
       ai_hint_on: 'AI Hint: ON',
       ai_hint_off: 'AI Hint: OFF',
       reset_btn: 'Reset',
@@ -412,7 +412,7 @@
       extraTurn: true,
       capture: true
     },
-    fastAnim: false,
+    speedPercent: 100,
     aiHintEnabled: false,
     board: new Array(14).fill(0),
     currentPlayer: 0, // 0 = bottom (You / P1), 1 = top (CPU / P2)
@@ -457,7 +457,8 @@
     stonesSelect: document.getElementById('stones-select'),
     extraTurnToggle: document.getElementById('extra-turn-toggle'),
     captureToggle: document.getElementById('capture-toggle'),
-    fastAnimToggle: document.getElementById('fast-anim-toggle'),
+    speedSlider: document.getElementById('speed-slider'),
+    speedValue: document.getElementById('speed-value'),
     langToggleBtn: document.getElementById('lang-toggle-btn'),
     soundToggleBtn: document.getElementById('sound-toggle-btn'),
     soundToggleLabel: document.getElementById('sound-toggle-label'),
@@ -833,6 +834,78 @@
     return best ? best.pit : validPits[0];
   }
 
+  /* -------------------- Speed & Placement Animation Helpers -------------------- */
+  function clampSpeedPercent(val) {
+    const num = Number(val);
+    if (!Number.isFinite(num)) return 100;
+    return Math.max(10, Math.min(100, Math.round(num)));
+  }
+
+  function scaleMs(baseMs, maxCapMs) {
+    const ratio = clampSpeedPercent(state.speedPercent) / 100;
+    const scaled = Math.round(baseMs / ratio);
+    return maxCapMs ? Math.min(maxCapMs, scaled) : scaled;
+  }
+
+  function applySpeedUI(percent, persist) {
+    state.speedPercent = clampSpeedPercent(percent);
+    if (dom.speedSlider) {
+      dom.speedSlider.value = String(state.speedPercent);
+      dom.speedSlider.setAttribute('aria-valuenow', String(state.speedPercent));
+    }
+    if (dom.speedValue) {
+      dom.speedValue.textContent = state.speedPercent + '%';
+    }
+    const placeSec = Math.min(0.75, Math.max(0.26, 0.32 / Math.sqrt(state.speedPercent / 100)));
+    if (dom.boardContainer) {
+      dom.boardContainer.style.setProperty('--place-dur', placeSec.toFixed(2) + 's');
+    }
+    if (persist) {
+      try {
+        window.localStorage.setItem('mnkr_speed_percent', String(state.speedPercent));
+      } catch (_err) {
+        // Ignore storage errors
+      }
+    }
+  }
+
+  function loadSavedSpeed() {
+    try {
+      const saved = window.localStorage.getItem('mnkr_speed_percent');
+      if (saved !== null) {
+        return clampSpeedPercent(saved);
+      }
+    } catch (_err) {
+      // Ignore storage errors
+    }
+    return 100;
+  }
+
+  function triggerPlaceEffect(boardIdx) {
+    const slotEl = getSlotElementByBoardIndex(boardIdx);
+    if (!slotEl) return;
+
+    pulseSlot(boardIdx, 'sowing-pulse');
+
+    const badge = slotEl.querySelector('.count-badge');
+    if (badge) {
+      badge.classList.remove('count-pop');
+      void badge.offsetWidth;
+      badge.classList.add('count-pop');
+    }
+
+    const ripple = document.createElement('span');
+    ripple.className = 'place-ripple';
+    ripple.setAttribute('aria-hidden', 'true');
+    slotEl.appendChild(ripple);
+    const cleanupMs = state.fastForward ? 260 : Math.min(820, scaleMs(380, 800));
+    setTimeout(function () {
+      if (ripple.parentNode) {
+        ripple.parentNode.removeChild(ripple);
+      }
+    }, cleanupMs);
+  }
+
   /* -------------------- DOM Construction & Seed Rendering -------------------- */
   let animLayerEl = null;
   let handBadgeEl = null;
@@ -947,16 +1020,18 @@
     });
   }
 
-  async function flySeedVolley(flights, durationMs, gen) {
-    if (!flights.length || state.fastForward) return;
+  async function flySeedVolley(flights, baseDurationMs, gen) {
+    if (!flights.length) return;
     const tasks = [];
+    const flightDur = state.fastForward ? 60 : scaleMs(baseDurationMs, 1400);
+    const stepStagger = state.fastForward ? 12 : scaleMs(42, 160);
     for (let i = 0; i < flights.length; i++) {
       const f = flights[i];
-      const stagger = i * (state.fastAnim ? 22 : 42);
+      const stagger = i * stepStagger;
       tasks.push(
         waitMs(stagger).then(function () {
           if (state.gameGeneration !== gen) return;
-          return flySeed(f.from, f.to, f.color, durationMs, 58, gen);
+          return flySeed(f.from, f.to, f.color, flightDur, 58, gen);
         })
       );
     }
@@ -1347,7 +1422,7 @@
     renderBoard();
     showHandBadge(startIdx, stones);
 
-    const pickupPause = state.fastForward ? 18 : (state.fastAnim ? 85 : 210);
+    const pickupPause = state.fastForward ? 24 : scaleMs(210, 750);
     await waitMs(pickupPause);
     if (state.gameGeneration !== gen) return;
 
@@ -1361,13 +1436,9 @@
       idx = (idx + 1) % 14;
       if (idx === skipStore) continue;
 
-      if (state.fastForward) {
-        await waitMs(22);
-      } else {
-        const flightMs = state.fastAnim ? 105 : 235;
-        showHandBadge(idx, stones);
-        await flySeed(prevIdx, idx, startIdx + step, flightMs, 0, gen);
-      }
+      const flightMs = state.fastForward ? 45 : scaleMs(235);
+      showHandBadge(idx, stones);
+      await flySeed(prevIdx, idx, startIdx + step, flightMs, 0, gen);
       if (state.gameGeneration !== gen) return;
 
       state.board[idx] += 1;
@@ -1376,11 +1447,12 @@
       SoundEngine.playSow(step);
       step += 1;
       renderBoard();
-      pulseSlot(idx, 'sowing-pulse');
+      triggerPlaceEffect(idx);
       prevIdx = idx;
 
-      if (!state.fastForward && stones > 0) {
-        await waitMs(state.fastAnim ? 22 : 50);
+      if (stones > 0) {
+        const beatMs = state.fastForward ? 16 : scaleMs(50, 320);
+        await waitMs(beatMs);
       }
     }
 
@@ -1398,7 +1470,7 @@
         const capturedTotal = state.board[oppIdx] + 1;
         pulseSlot(lastIndex, 'captured-flash');
         pulseSlot(oppIdx, 'captured-flash');
-        await waitMs(state.fastForward ? 50 : (state.fastAnim ? 110 : 220));
+        await waitMs(state.fastForward ? 50 : scaleMs(220, 650));
         if (state.gameGeneration !== gen) return;
 
         const volleyCount = Math.min(8, capturedTotal);
@@ -1415,7 +1487,7 @@
         state.board[oppIdx] = 0;
         renderBoard();
 
-        await flySeedVolley(volley, state.fastAnim ? 180 : 340, gen);
+        await flySeedVolley(volley, 340, gen);
         if (state.gameGeneration !== gen) return;
 
         state.board[myStore] += capturedTotal;
@@ -1424,6 +1496,7 @@
 
         SoundEngine.playCapture();
         renderBoard();
+        triggerPlaceEffect(myStore);
         pulseSlot(myStore, 'captured-flash');
 
         showBanner(
@@ -1442,7 +1515,7 @@
 
     // Check game end condition
     if (isSideEmpty(state.board, 0) || isSideEmpty(state.board, 1)) {
-      await waitMs(state.fastForward ? 60 : 240);
+      await waitMs(state.fastForward ? 60 : scaleMs(240, 650));
       if (state.gameGeneration !== gen) return;
 
       const sweepFlights = [];
@@ -1472,7 +1545,7 @@
 
       if (sweepFlights.length > 0) {
         renderBoard();
-        await flySeedVolley(sweepFlights, state.fastAnim ? 180 : 340, gen);
+        await flySeedVolley(sweepFlights, 340, gen);
         if (state.gameGeneration !== gen) return;
       }
 
@@ -1483,6 +1556,7 @@
       state.gameOver = true;
       state.isAnimating = false;
       if (swept > 0) {
+        triggerPlaceEffect(sweptBottom > 0 ? STORE_BOTTOM : STORE_TOP);
         pulseSlot(sweptBottom > 0 ? STORE_BOTTOM : STORE_TOP, 'captured-flash');
         showBanner(t('banner_sweep'), 'extra');
       }
@@ -1531,7 +1605,7 @@
       state.cpuTimerId = null;
     }
     const gen = state.gameGeneration;
-    const thinkMs = state.fastAnim ? 240 : 520;
+    const thinkMs = scaleMs(500, 1200);
     state.cpuTimerId = setTimeout(function () {
       state.cpuTimerId = null;
       if (state.gameGeneration !== gen || state.gameOver || state.currentPlayer !== 1) return;
@@ -1713,9 +1787,11 @@
       refreshAiHint(false);
     });
 
-    dom.fastAnimToggle.addEventListener('change', function () {
-      state.fastAnim = dom.fastAnimToggle.checked;
-    });
+    if (dom.speedSlider) {
+      dom.speedSlider.addEventListener('input', function () {
+        applySpeedUI(dom.speedSlider.value, true);
+      });
+    }
 
     dom.aiHintBtn.addEventListener('click', function () {
       state.aiHintEnabled = !state.aiHintEnabled;
@@ -1771,6 +1847,7 @@
     Analytics.init(state.lang);
     buildPitElements();
     bindEvents();
+    applySpeedUI(loadSavedSpeed(), false);
     applyLanguage(state.lang);
     resetGame(false);
 

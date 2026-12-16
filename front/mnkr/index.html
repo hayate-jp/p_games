@@ -70,10 +70,11 @@
             <input type="checkbox" id="capture-toggle" checked>
             <span data-i18n="rule_capture">横取り</span>
           </label>
-          <label class="toggle-chip">
-            <input type="checkbox" id="fast-anim-toggle">
-            <span data-i18n="fast_anim">高速演出</span>
-          </label>
+          <div class="speed-control" id="speed-control">
+            <label for="speed-slider" class="control-label" data-i18n="speed_label">石の速度</label>
+            <input type="range" id="speed-slider" class="speed-slider" min="10" max="100" step="5" value="100" aria-valuemin="10" aria-valuemax="100" aria-valuenow="100">
+            <span id="speed-value" class="speed-value">100%</span>
+          </div>
         </div>
 
         <div class="control-buttons">

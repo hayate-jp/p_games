@@ -258,6 +258,32 @@ input {
   cursor: pointer;
 }
 
+.speed-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(255, 240, 218, 0.06);
+  border: 1px solid var(--border-subtle);
+}
+
+.speed-slider {
+  width: 96px;
+  accent-color: var(--accent-gold);
+  cursor: pointer;
+  margin: 0;
+}
+
+.speed-value {
+  min-width: 38px;
+  text-align: right;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--accent-gold);
+  font-variant-numeric: tabular-nums;
+}
+
 .control-buttons {
   display: flex;
   align-items: center;
@@ -509,7 +535,26 @@ input {
 }
 
 .seed-drop-in {
-  animation: seedDrop 0.26s cubic-bezier(0.22, 1.35, 0.36, 1);
+  animation: seedDrop var(--place-dur, 0.34s) cubic-bezier(0.22, 1.38, 0.36, 1);
+}
+
+.place-ripple {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 72%;
+  height: 72%;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 224, 138, 0.88);
+  box-shadow: 0 0 12px rgba(242, 190, 84, 0.55);
+  transform: translate(-50%, -50%) scale(0.35);
+  pointer-events: none;
+  z-index: 6;
+  animation: placeRipple var(--place-dur, 0.38s) ease-out forwards;
+}
+
+.count-pop {
+  animation: countPop 0.28s cubic-bezier(0.22, 1.4, 0.36, 1);
 }
 
 @keyframes pickupGlow {
@@ -526,16 +571,42 @@ input {
 
 @keyframes seedDrop {
   0% {
-    transform: translate(-50%, -95%) scale(1.45) rotate(var(--seed-rot, 0deg));
-    opacity: 0.5;
+    transform: translate(-50%, -115%) scale(1.55) rotate(var(--seed-rot, 0deg));
+    filter: brightness(1.55);
+    opacity: 0.45;
   }
-  70% {
-    transform: translate(-50%, -44%) scale(0.92) rotate(var(--seed-rot, 0deg));
+  65% {
+    transform: translate(-50%, -42%) scale(0.9) rotate(var(--seed-rot, 0deg));
+    filter: brightness(1.18);
     opacity: 1;
   }
   100% {
     transform: translate(-50%, -50%) scale(1) rotate(var(--seed-rot, 0deg));
+    filter: brightness(1);
     opacity: 1;
+  }
+}
+
+@keyframes placeRipple {
+  0% {
+    transform: translate(-50%, -50%) scale(0.32);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.18);
+    opacity: 0;
+  }
+}
+
+@keyframes countPop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1);
   }
 }
 
@@ -1156,6 +1227,20 @@ input {
     min-width: 0;
     width: 100%;
     font-size: 0.82rem;
+  }
+
+  .rule-toggles {
+    width: 100%;
+  }
+
+  .speed-control {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+
+  .speed-slider {
+    flex: 1;
+    min-width: 80px;
   }
 
   .control-buttons {
