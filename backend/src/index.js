@@ -1,8 +1,13 @@
 /**
- * Browser Game Collection — 共有ハイスコア＆ランキング API (Cloudflare Workers + D1)
+ * Browser Game Collection — 共有ハイスコア＆ランキング＆ユーザー認証 API (Cloudflare Workers + D1)
  *
  * エンドポイント:
  *   - GET     /api/health
+ *   - POST    /api/auth/register
+ *   - POST    /api/auth/login
+ *   - POST    /api/auth/logout
+ *   - GET     /api/auth/me
+ *   - GET     /api/me/scores?gameId=<optional>&limit=<1..100>
  *   - GET     /api/scores?gameId=<id>&order=<desc|asc>&limit=<1..50>
  *   - POST    /api/scores
  *   - OPTIONS /api/*
@@ -34,10 +39,26 @@ const MAX_META_BYTES = 512;
 const MAX_PLAYER_NAME_LEN = 16;
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;
+const DEFAULT_MY_SCORES_LIMIT = 30;
+const MAX_MY_SCORES_LIMIT = 100;
 const DEFAULT_RATE_LIMIT_SECONDS = 5;
+
+// ユーザー認証・パスワードハッシュ設定（Web Crypto API PBKDF2-SHA256）
+const PBKDF2_ITERATIONS = 100000; // Cloudflare Workers Web Crypto API 上限
+const SALT_BYTES = 16;
+const HASH_BITS = 256;
+const SESSION_TOKEN_BYTES = 32;
+const SESSION_TTL_DAYS = 30;
+const LOGIN_ID_MIN_LEN = 3;
+const LOGIN_ID_MAX_LEN = 24;
+const PASSWORD_MIN_LEN = 8;
+const PASSWORD_MAX_LEN = 128;
+const AUTH_WINDOW_MS = 60 * 1000;
+const AUTH_MAX_ATTEMPTS = 12;
 
 // Worker インスタンス内の簡易レート制限キャッシュ（D1チェックと併用）
 const memoryThrottle = new Map();
+const authThrottle = new Map();
 
 function normalizeGameId(raw) {
   if (typeof raw !== 'string') return '';
@@ -52,10 +73,10 @@ function normalizeOrder(raw, fallback) {
   return fallback === 'asc' ? 'asc' : 'desc';
 }
 
-function clampLimit(raw) {
-  const num = Number.parseInt(String(raw ?? DEFAULT_LIMIT), 10);
-  if (!Number.isFinite(num)) return DEFAULT_LIMIT;
-  return Math.max(1, Math.min(MAX_LIMIT, num));
+function clampLimit(raw, defaultVal = DEFAULT_LIMIT, maxVal = MAX_LIMIT) {
+  const num = Number.parseInt(String(raw ?? defaultVal), 10);
+  if (!Number.isFinite(num)) return defaultVal;
+  return Math.max(1, Math.min(maxVal, num));
 }
 
 function sanitizePlayerName(raw) {
@@ -66,6 +87,19 @@ function sanitizePlayerName(raw) {
     .trim()
     .slice(0, MAX_PLAYER_NAME_LEN);
   return cleaned || 'Player';
+}
+
+function normalizeLoginId(raw) {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim().toLowerCase();
+  if (
+    trimmed.length < LOGIN_ID_MIN_LEN ||
+    trimmed.length > LOGIN_ID_MAX_LEN ||
+    !/^[a-z0-9_-]+$/.test(trimmed)
+  ) {
+    return '';
+  }
+  return trimmed;
 }
 
 function sanitizeMeta(raw) {
@@ -103,6 +137,102 @@ function safeParseMeta(metaJson) {
   }
 }
 
+function bytesToHex(bytes) {
+  let hex = '';
+  for (let i = 0; i < bytes.length; i++) {
+    hex += bytes[i].toString(16).padStart(2, '0');
+  }
+  return hex;
+}
+
+function hexToBytes(hex) {
+  if (typeof hex !== 'string' || hex.length === 0 || hex.length % 2 !== 0) {
+    return null;
+  }
+  const len = hex.length / 2;
+  const out = new Uint8Array(len);
+  for (let i = 0; i < len; i++) {
+    const byteVal = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+    if (!Number.isFinite(byteVal)) return null;
+    out[i] = byteVal;
+  }
+  return out;
+}
+
+function generateRandomHex(byteLength) {
+  const bytes = new Uint8Array(byteLength);
+  crypto.getRandomValues(bytes);
+  return bytesToHex(bytes);
+}
+
+async function sha256Hex(text) {
+  const data = new TextEncoder().encode(String(text));
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return bytesToHex(new Uint8Array(digest));
+}
+
+function constantTimeEqual(a, b) {
+  if (!(a instanceof Uint8Array) || !(b instanceof Uint8Array) || a.length !== b.length) {
+    return false;
+  }
+  if (crypto.subtle && typeof crypto.subtle.timingSafeEqual === 'function') {
+    return crypto.subtle.timingSafeEqual(a, b);
+  }
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a[i] ^ b[i];
+  }
+  return diff === 0;
+}
+
+async function derivePasswordHashBytes(password, saltBytes, iterations) {
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  const derivedBits = await crypto.subtle.deriveBits(
+    {
+      name: 'PBKDF2',
+      salt: saltBytes,
+      iterations: iterations,
+      hash: 'SHA-256'
+    },
+    keyMaterial,
+    HASH_BITS
+  );
+  return new Uint8Array(derivedBits);
+}
+
+async function hashPassword(password) {
+  const saltBytes = new Uint8Array(SALT_BYTES);
+  crypto.getRandomValues(saltBytes);
+  const hashBytes = await derivePasswordHashBytes(password, saltBytes, PBKDF2_ITERATIONS);
+  return {
+    saltHex: bytesToHex(saltBytes),
+    hashHex: bytesToHex(hashBytes),
+    iterations: PBKDF2_ITERATIONS
+  };
+}
+
+async function verifyPassword(password, storedHashHex, storedSaltHex, storedIterations) {
+  const saltBytes = hexToBytes(storedSaltHex);
+  const storedHashBytes = hexToBytes(storedHashHex);
+  if (!saltBytes || !storedHashBytes) return false;
+  const iterations = Math.max(
+    10000,
+    Math.min(PBKDF2_ITERATIONS, Number(storedIterations) || PBKDF2_ITERATIONS)
+  );
+  const derivedBytes = await derivePasswordHashBytes(password, saltBytes, iterations);
+  return constantTimeEqual(derivedBytes, storedHashBytes);
+}
+
+function formatSqliteUtc(date) {
+  return date.toISOString().replace('T', ' ').slice(0, 19);
+}
+
 /**
  * CORS ヘッダー構築
  * - ALLOWED_ORIGINS 未設定または "*" の場合は全オリジンを許可（開発・検証向け）
@@ -118,7 +248,7 @@ function resolveCors(request, env) {
       headers: {
         'Access-Control-Allow-Origin': '*',
         'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
         'Access-Control-Max-Age': '86400'
       }
     };
@@ -135,7 +265,7 @@ function resolveCors(request, env) {
     headers: {
       'Access-Control-Allow-Origin': isAllowedOrigin && origin ? origin : allowList[0],
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
       'Access-Control-Max-Age': '86400',
       Vary: 'Origin'
     }
@@ -156,6 +286,37 @@ function jsonResponse(payload, status, corsHeaders, extraHeaders) {
   });
 }
 
+async function readJsonBody(request, corsHeaders) {
+  const contentLength = Number.parseInt(request.headers.get('Content-Length') || '0', 10);
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+    return { errorResponse: jsonResponse({ ok: false, error: 'Payload too large.' }, 413, corsHeaders) };
+  }
+
+  let rawText = '';
+  try {
+    rawText = await request.text();
+  } catch (_err) {
+    return { errorResponse: jsonResponse({ ok: false, error: 'Failed to read request body.' }, 400, corsHeaders) };
+  }
+
+  if (rawText.length > MAX_BODY_BYTES) {
+    return { errorResponse: jsonResponse({ ok: false, error: 'Payload too large.' }, 413, corsHeaders) };
+  }
+
+  let body;
+  try {
+    body = JSON.parse(rawText);
+  } catch (_err) {
+    return { errorResponse: jsonResponse({ ok: false, error: 'Invalid JSON body.' }, 400, corsHeaders) };
+  }
+
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { errorResponse: jsonResponse({ ok: false, error: 'JSON object body required.' }, 400, corsHeaders) };
+  }
+
+  return { body };
+}
+
 async function computeClientHash(request, env) {
   const ip =
     request.headers.get('CF-Connecting-IP') ||
@@ -163,14 +324,8 @@ async function computeClientHash(request, env) {
     'unknown';
   const ua = (request.headers.get('User-Agent') || '').slice(0, 80);
   const salt = String(env.HASH_SALT || 'p-games-default-salt');
-  const data = new TextEncoder().encode(`${salt}:${ip}:${ua}`);
-  const digest = await crypto.subtle.digest('SHA-256', data);
-  const bytes = new Uint8Array(digest);
-  let hex = '';
-  for (let i = 0; i < 16; i++) {
-    hex += bytes[i].toString(16).padStart(2, '0');
-  }
-  return hex;
+  const fullHex = await sha256Hex(`${salt}:${ip}:${ua}`);
+  return fullHex.slice(0, 32);
 }
 
 function parseSqliteUtcMs(sqliteDateStr) {
@@ -180,6 +335,28 @@ function parseSqliteUtcMs(sqliteDateStr) {
     : sqliteDateStr.replace(' ', 'T') + 'Z';
   const ms = Date.parse(iso);
   return Number.isFinite(ms) ? ms : 0;
+}
+
+function checkAuthRateLimit(clientHash, action) {
+  const nowMs = Date.now();
+  const key = `${clientHash}:${action}`;
+  const entry = authThrottle.get(key);
+
+  if (!entry || nowMs - entry.windowStart >= AUTH_WINDOW_MS) {
+    if (authThrottle.size > 1000) {
+      authThrottle.clear();
+    }
+    authThrottle.set(key, { windowStart: nowMs, count: 1 });
+    return { limited: false, retryAfter: 0 };
+  }
+
+  if (entry.count >= AUTH_MAX_ATTEMPTS) {
+    const retryAfter = Math.max(1, Math.ceil((AUTH_WINDOW_MS - (nowMs - entry.windowStart)) / 1000));
+    return { limited: true, retryAfter };
+  }
+
+  entry.count += 1;
+  return { limited: false, retryAfter: 0 };
 }
 
 async function checkRateLimit(env, clientHash, gameId) {
@@ -229,11 +406,381 @@ async function checkRateLimit(env, clientHash, gameId) {
   return { limited: false, retryAfter: 0 };
 }
 
-async function fetchTopScores(env, gameId, order, limit) {
+function extractBearerToken(request) {
+  const authHeader = request.headers.get('Authorization') || '';
+  if (!authHeader) return { present: false, token: '' };
+  const match = authHeader.match(/^Bearer\s+([^\s]+)$/i);
+  if (!match) return { present: true, token: '' };
+  const token = match[1].trim();
+  if (!token || token.length > 256) return { present: true, token: '' };
+  return { present: true, token };
+}
+
+async function createSession(env, userId) {
+  const token = generateRandomHex(SESSION_TOKEN_BYTES);
+  const tokenHash = await sha256Hex(token);
+  const expiresAt = formatSqliteUtc(new Date(Date.now() + SESSION_TTL_DAYS * 86400 * 1000));
+
+  await env.DB.prepare(
+    'INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)'
+  )
+    .bind(tokenHash, userId, expiresAt)
+    .run();
+
+  // 期限切れセッションを適宜掃除（失敗しても処理は継続）
+  try {
+    await env.DB.prepare("DELETE FROM sessions WHERE expires_at <= datetime('now')").run();
+  } catch (_err) {
+    // Ignore cleanup errors
+  }
+
+  return { token, expiresAt };
+}
+
+async function resolveAuthSession(request, env) {
+  const extracted = extractBearerToken(request);
+  if (!extracted.present) {
+    return { present: false, valid: false, tokenHash: null, user: null };
+  }
+  if (!extracted.token) {
+    return { present: true, valid: false, tokenHash: null, user: null };
+  }
+
+  const tokenHash = await sha256Hex(extracted.token);
+  const row = await env.DB.prepare(
+    `SELECT s.token_hash, s.expires_at, u.id, u.login_id, u.display_name, u.created_at
+     FROM sessions s
+     INNER JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = ? AND s.expires_at > datetime('now')
+     LIMIT 1`
+  )
+    .bind(tokenHash)
+    .first();
+
+  if (!row) {
+    return { present: true, valid: false, tokenHash: null, user: null };
+  }
+
+  return {
+    present: true,
+    valid: true,
+    tokenHash: row.token_hash,
+    expiresAt: row.expires_at,
+    user: {
+      id: row.id,
+      loginId: row.login_id,
+      displayName: row.display_name,
+      createdAt: row.created_at
+    }
+  };
+}
+
+async function handleRegister(request, env, corsHeaders) {
+  const clientHash = await computeClientHash(request, env);
+  const throttle = checkAuthRateLimit(clientHash, 'register');
+  if (throttle.limited) {
+    return jsonResponse(
+      { ok: false, error: 'Too many requests. Please wait a moment.', retryAfter: throttle.retryAfter },
+      429,
+      corsHeaders,
+      { 'Retry-After': String(throttle.retryAfter) }
+    );
+  }
+
+  const parsed = await readJsonBody(request, corsHeaders);
+  if (parsed.errorResponse) return parsed.errorResponse;
+  const body = parsed.body;
+
+  const loginId = normalizeLoginId(body.loginId || '');
+  if (!loginId) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: `Login ID must be ${LOGIN_ID_MIN_LEN}-${LOGIN_ID_MAX_LEN} characters (a-z, 0-9, _, -).`
+      },
+      400,
+      corsHeaders
+    );
+  }
+
+  const password = typeof body.password === 'string' ? body.password : '';
+  if (password.length < PASSWORD_MIN_LEN || password.length > PASSWORD_MAX_LEN) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: `Password must be ${PASSWORD_MIN_LEN}-${PASSWORD_MAX_LEN} characters.`
+      },
+      400,
+      corsHeaders
+    );
+  }
+
+  const rawDisplayName =
+    typeof body.displayName === 'string' && body.displayName.trim()
+      ? body.displayName
+      : loginId;
+  const displayName = sanitizePlayerName(rawDisplayName);
+
+  const existing = await env.DB.prepare('SELECT id FROM users WHERE login_id = ? LIMIT 1')
+    .bind(loginId)
+    .first();
+  if (existing) {
+    return jsonResponse(
+      { ok: false, code: 'LOGIN_ID_TAKEN', error: 'This login ID is already taken.' },
+      409,
+      corsHeaders
+    );
+  }
+
+  const hashed = await hashPassword(password);
+
+  let insertRes;
+  try {
+    insertRes = await env.DB.prepare(
+      'INSERT INTO users (login_id, display_name, password_hash, password_salt, password_iterations) VALUES (?, ?, ?, ?, ?)'
+    )
+      .bind(loginId, displayName, hashed.hashHex, hashed.saltHex, hashed.iterations)
+      .run();
+  } catch (err) {
+    if (String(err && err.message ? err.message : '').includes('UNIQUE')) {
+      return jsonResponse(
+        { ok: false, code: 'LOGIN_ID_TAKEN', error: 'This login ID is already taken.' },
+        409,
+        corsHeaders
+      );
+    }
+    throw err;
+  }
+
+  const userId = insertRes && insertRes.meta ? insertRes.meta.last_row_id : null;
+  if (!userId) {
+    return jsonResponse({ ok: false, error: 'Failed to create user.' }, 500, corsHeaders);
+  }
+
+  const session = await createSession(env, userId);
+  const createdRow = await env.DB.prepare(
+    'SELECT id, login_id, display_name, created_at FROM users WHERE id = ? LIMIT 1'
+  )
+    .bind(userId)
+    .first();
+
+  return jsonResponse(
+    {
+      ok: true,
+      token: session.token,
+      expiresAt: session.expiresAt,
+      user: {
+        id: createdRow ? createdRow.id : userId,
+        loginId: createdRow ? createdRow.login_id : loginId,
+        displayName: createdRow ? createdRow.display_name : displayName,
+        createdAt: createdRow ? createdRow.created_at : formatSqliteUtc(new Date())
+      }
+    },
+    201,
+    corsHeaders
+  );
+}
+
+async function handleLogin(request, env, corsHeaders) {
+  const clientHash = await computeClientHash(request, env);
+  const throttle = checkAuthRateLimit(clientHash, 'login');
+  if (throttle.limited) {
+    return jsonResponse(
+      { ok: false, error: 'Too many login attempts. Please wait a moment.', retryAfter: throttle.retryAfter },
+      429,
+      corsHeaders,
+      { 'Retry-After': String(throttle.retryAfter) }
+    );
+  }
+
+  const parsed = await readJsonBody(request, corsHeaders);
+  if (parsed.errorResponse) return parsed.errorResponse;
+  const body = parsed.body;
+
+  const loginId = normalizeLoginId(body.loginId || '');
+  const password = typeof body.password === 'string' ? body.password : '';
+
+  if (!loginId || password.length < 1 || password.length > PASSWORD_MAX_LEN) {
+    return jsonResponse(
+      { ok: false, code: 'INVALID_CREDENTIALS', error: 'Invalid login ID or password.' },
+      401,
+      corsHeaders
+    );
+  }
+
+  const userRow = await env.DB.prepare(
+    'SELECT id, login_id, display_name, password_hash, password_salt, password_iterations, created_at FROM users WHERE login_id = ? LIMIT 1'
+  )
+    .bind(loginId)
+    .first();
+
+  if (!userRow) {
+    return jsonResponse(
+      { ok: false, code: 'INVALID_CREDENTIALS', error: 'Invalid login ID or password.' },
+      401,
+      corsHeaders
+    );
+  }
+
+  const valid = await verifyPassword(
+    password,
+    userRow.password_hash,
+    userRow.password_salt,
+    userRow.password_iterations
+  );
+
+  if (!valid) {
+    return jsonResponse(
+      { ok: false, code: 'INVALID_CREDENTIALS', error: 'Invalid login ID or password.' },
+      401,
+      corsHeaders
+    );
+  }
+
+  const session = await createSession(env, userRow.id);
+  return jsonResponse(
+    {
+      ok: true,
+      token: session.token,
+      expiresAt: session.expiresAt,
+      user: {
+        id: userRow.id,
+        loginId: userRow.login_id,
+        displayName: userRow.display_name,
+        createdAt: userRow.created_at
+      }
+    },
+    200,
+    corsHeaders
+  );
+}
+
+async function handleLogout(request, env, corsHeaders) {
+  const extracted = extractBearerToken(request);
+  if (extracted.present && extracted.token) {
+    const tokenHash = await sha256Hex(extracted.token);
+    await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(tokenHash).run();
+  }
+  return jsonResponse({ ok: true }, 200, corsHeaders);
+}
+
+async function handleGetMe(request, env, corsHeaders) {
+  const session = await resolveAuthSession(request, env);
+  if (!session.valid || !session.user) {
+    return jsonResponse(
+      { ok: false, code: 'UNAUTHORIZED', error: 'Authentication required.' },
+      401,
+      corsHeaders
+    );
+  }
+  return jsonResponse(
+    {
+      ok: true,
+      user: session.user,
+      expiresAt: session.expiresAt
+    },
+    200,
+    corsHeaders
+  );
+}
+
+async function handleGetMyScores(request, url, env, corsHeaders) {
+  const session = await resolveAuthSession(request, env);
+  if (!session.valid || !session.user) {
+    return jsonResponse(
+      { ok: false, code: 'UNAUTHORIZED', error: 'Authentication required.' },
+      401,
+      corsHeaders
+    );
+  }
+
+  const rawGameId = url.searchParams.get('gameId') || '';
+  const filterGameId = rawGameId ? normalizeGameId(rawGameId) : '';
+  if (rawGameId && !filterGameId) {
+    return jsonResponse({ ok: false, error: 'Invalid or unsupported gameId.' }, 400, corsHeaders);
+  }
+
+  const limit = clampLimit(
+    url.searchParams.get('limit'),
+    DEFAULT_MY_SCORES_LIMIT,
+    MAX_MY_SCORES_LIMIT
+  );
+
+  const recentSql = filterGameId
+    ? `SELECT id, game_id, player_name, score, sort_order, meta_json, created_at
+       FROM scores
+       WHERE user_id = ? AND game_id = ?
+       ORDER BY created_at DESC, id DESC
+       LIMIT ?`
+    : `SELECT id, game_id, player_name, score, sort_order, meta_json, created_at
+       FROM scores
+       WHERE user_id = ?
+       ORDER BY created_at DESC, id DESC
+       LIMIT ?`;
+
+  const recentStmt = filterGameId
+    ? env.DB.prepare(recentSql).bind(session.user.id, filterGameId, limit)
+    : env.DB.prepare(recentSql).bind(session.user.id, limit);
+
+  const summarySql = filterGameId
+    ? `SELECT game_id, COUNT(*) AS play_count, MAX(score) AS max_score, MIN(score) AS min_score, MAX(created_at) AS latest_at
+       FROM scores
+       WHERE user_id = ? AND game_id = ?
+       GROUP BY game_id
+       ORDER BY latest_at DESC`
+    : `SELECT game_id, COUNT(*) AS play_count, MAX(score) AS max_score, MIN(score) AS min_score, MAX(created_at) AS latest_at
+       FROM scores
+       WHERE user_id = ?
+       GROUP BY game_id
+       ORDER BY latest_at DESC`;
+
+  const summaryStmt = filterGameId
+    ? env.DB.prepare(summarySql).bind(session.user.id, filterGameId)
+    : env.DB.prepare(summarySql).bind(session.user.id);
+
+  const [recentRes, summaryRes] = await Promise.all([recentStmt.all(), summaryStmt.all()]);
+  const recentRows = Array.isArray(recentRes.results) ? recentRes.results : [];
+  const summaryRows = Array.isArray(summaryRes.results) ? summaryRes.results : [];
+
+  const recent = recentRows.map((row) => ({
+    id: row.id,
+    gameId: row.game_id,
+    playerName: row.player_name,
+    score: row.score,
+    order: row.sort_order,
+    meta: safeParseMeta(row.meta_json),
+    createdAt: row.created_at
+  }));
+
+  const bestByGame = summaryRows.map((row) => {
+    const rule = GAME_RULES[row.game_id] || { defaultOrder: 'desc' };
+    const order = rule.defaultOrder;
+    return {
+      gameId: row.game_id,
+      order: order,
+      bestScore: order === 'asc' ? row.min_score : row.max_score,
+      playCount: Number(row.play_count) || 0,
+      latestAt: row.latest_at
+    };
+  });
+
+  return jsonResponse(
+    {
+      ok: true,
+      user: session.user,
+      bestByGame: bestByGame,
+      recent: recent
+    },
+    200,
+    corsHeaders
+  );
+}
+
+async function fetchTopScores(env, gameId, order, limit, currentUserId) {
   const sql =
     order === 'asc'
-      ? 'SELECT id, game_id, player_name, score, sort_order, meta_json, created_at FROM scores WHERE game_id = ? ORDER BY score ASC, created_at ASC LIMIT ?'
-      : 'SELECT id, game_id, player_name, score, sort_order, meta_json, created_at FROM scores WHERE game_id = ? ORDER BY score DESC, created_at ASC LIMIT ?';
+      ? 'SELECT id, game_id, user_id, player_name, score, sort_order, meta_json, created_at FROM scores WHERE game_id = ? ORDER BY score ASC, created_at ASC LIMIT ?'
+      : 'SELECT id, game_id, user_id, player_name, score, sort_order, meta_json, created_at FROM scores WHERE game_id = ? ORDER BY score DESC, created_at ASC LIMIT ?';
 
   const result = await env.DB.prepare(sql).bind(gameId, limit).all();
   const rows = Array.isArray(result.results) ? result.results : [];
@@ -246,6 +793,8 @@ async function fetchTopScores(env, gameId, order, limit) {
     score: row.score,
     order: row.sort_order,
     meta: safeParseMeta(row.meta_json),
+    isRegistered: row.user_id !== null && row.user_id !== undefined,
+    isMe: Boolean(currentUserId && row.user_id === currentUserId),
     createdAt: row.created_at
   }));
 }
@@ -262,7 +811,7 @@ async function computeScoreRank(env, gameId, score, order) {
   return betterCount + 1;
 }
 
-async function handleGetScores(url, env, corsHeaders) {
+async function handleGetScores(request, url, env, corsHeaders) {
   const gameId = normalizeGameId(url.searchParams.get('gameId') || '');
   if (!gameId) {
     return jsonResponse(
@@ -276,7 +825,10 @@ async function handleGetScores(url, env, corsHeaders) {
   const order = normalizeOrder(url.searchParams.get('order'), rule.defaultOrder);
   const limit = clampLimit(url.searchParams.get('limit'));
 
-  const scores = await fetchTopScores(env, gameId, order, limit);
+  const session = await resolveAuthSession(request, env);
+  const currentUserId = session.valid && session.user ? session.user.id : null;
+
+  const scores = await fetchTopScores(env, gameId, order, limit, currentUserId);
   return jsonResponse(
     {
       ok: true,
@@ -291,31 +843,17 @@ async function handleGetScores(url, env, corsHeaders) {
 }
 
 async function handlePostScore(request, env, corsHeaders) {
-  const contentLength = Number.parseInt(request.headers.get('Content-Length') || '0', 10);
-  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
-    return jsonResponse({ ok: false, error: 'Payload too large.' }, 413, corsHeaders);
-  }
+  const parsed = await readJsonBody(request, corsHeaders);
+  if (parsed.errorResponse) return parsed.errorResponse;
+  const body = parsed.body;
 
-  let rawText = '';
-  try {
-    rawText = await request.text();
-  } catch (_err) {
-    return jsonResponse({ ok: false, error: 'Failed to read request body.' }, 400, corsHeaders);
-  }
-
-  if (rawText.length > MAX_BODY_BYTES) {
-    return jsonResponse({ ok: false, error: 'Payload too large.' }, 413, corsHeaders);
-  }
-
-  let body;
-  try {
-    body = JSON.parse(rawText);
-  } catch (_err) {
-    return jsonResponse({ ok: false, error: 'Invalid JSON body.' }, 400, corsHeaders);
-  }
-
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    return jsonResponse({ ok: false, error: 'JSON object body required.' }, 400, corsHeaders);
+  const session = await resolveAuthSession(request, env);
+  if (session.present && !session.valid) {
+    return jsonResponse(
+      { ok: false, code: 'SESSION_EXPIRED', error: 'Session expired. Please log in again.' },
+      401,
+      corsHeaders
+    );
   }
 
   const gameId = normalizeGameId(body.gameId || '');
@@ -343,7 +881,12 @@ async function handlePostScore(request, env, corsHeaders) {
   }
 
   const order = normalizeOrder(body.order, rule.defaultOrder);
-  const playerName = sanitizePlayerName(body.playerName);
+  // ログイン済みユーザーはサーバー側で登録表示名＆user_idを強制固定する
+  const userId = session.valid && session.user ? session.user.id : null;
+  const playerName =
+    session.valid && session.user
+      ? sanitizePlayerName(session.user.displayName)
+      : sanitizePlayerName(body.playerName);
   const metaJson = sanitizeMeta(body.meta);
   const clientHash = await computeClientHash(request, env);
 
@@ -362,9 +905,9 @@ async function handlePostScore(request, env, corsHeaders) {
   }
 
   const insertRes = await env.DB.prepare(
-    'INSERT INTO scores (game_id, player_name, score, sort_order, meta_json, client_hash) VALUES (?, ?, ?, ?, ?, ?)'
+    'INSERT INTO scores (game_id, user_id, player_name, score, sort_order, meta_json, client_hash) VALUES (?, ?, ?, ?, ?, ?, ?)'
   )
-    .bind(gameId, playerName, scoreNum, order, metaJson, clientHash)
+    .bind(gameId, userId, playerName, scoreNum, order, metaJson, clientHash)
     .run();
 
   const insertedId =
@@ -374,7 +917,7 @@ async function handlePostScore(request, env, corsHeaders) {
 
   const [rank, scores] = await Promise.all([
     computeScoreRank(env, gameId, scoreNum, order),
-    fetchTopScores(env, gameId, order, DEFAULT_LIMIT)
+    fetchTopScores(env, gameId, order, DEFAULT_LIMIT, userId)
   ]);
 
   return jsonResponse(
@@ -387,6 +930,8 @@ async function handlePostScore(request, env, corsHeaders) {
         score: scoreNum,
         order: order,
         meta: safeParseMeta(metaJson),
+        isRegistered: userId !== null,
+        isMe: userId !== null,
         rank: rank
       },
       rank: rank,
@@ -415,6 +960,7 @@ export default {
         {
           ok: true,
           service: 'p-games-score-api',
+          features: ['scores', 'auth', 'my_scores'],
           games: Object.keys(GAME_RULES)
         },
         200,
@@ -422,7 +968,7 @@ export default {
       );
     }
 
-    if (url.pathname === '/api/scores') {
+    if (url.pathname.startsWith('/api/')) {
       if (!env.DB) {
         return jsonResponse(
           { ok: false, error: 'D1 database binding (DB) is not configured.' },
@@ -432,13 +978,50 @@ export default {
       }
 
       try {
-        if (request.method === 'GET') {
-          return await handleGetScores(url, env, cors.headers);
+        if (url.pathname === '/api/auth/register') {
+          if (request.method !== 'POST') {
+            return jsonResponse({ ok: false, error: 'Method not allowed.' }, 405, cors.headers);
+          }
+          return await handleRegister(request, env, cors.headers);
         }
-        if (request.method === 'POST') {
-          return await handlePostScore(request, env, cors.headers);
+
+        if (url.pathname === '/api/auth/login') {
+          if (request.method !== 'POST') {
+            return jsonResponse({ ok: false, error: 'Method not allowed.' }, 405, cors.headers);
+          }
+          return await handleLogin(request, env, cors.headers);
         }
-        return jsonResponse({ ok: false, error: 'Method not allowed.' }, 405, cors.headers);
+
+        if (url.pathname === '/api/auth/logout') {
+          if (request.method !== 'POST') {
+            return jsonResponse({ ok: false, error: 'Method not allowed.' }, 405, cors.headers);
+          }
+          return await handleLogout(request, env, cors.headers);
+        }
+
+        if (url.pathname === '/api/auth/me') {
+          if (request.method !== 'GET') {
+            return jsonResponse({ ok: false, error: 'Method not allowed.' }, 405, cors.headers);
+          }
+          return await handleGetMe(request, env, cors.headers);
+        }
+
+        if (url.pathname === '/api/me/scores') {
+          if (request.method !== 'GET') {
+            return jsonResponse({ ok: false, error: 'Method not allowed.' }, 405, cors.headers);
+          }
+          return await handleGetMyScores(request, url, env, cors.headers);
+        }
+
+        if (url.pathname === '/api/scores') {
+          if (request.method === 'GET') {
+            return await handleGetScores(request, url, env, cors.headers);
+          }
+          if (request.method === 'POST') {
+            return await handlePostScore(request, env, cors.headers);
+          }
+          return jsonResponse({ ok: false, error: 'Method not allowed.' }, 405, cors.headers);
+        }
       } catch (err) {
         console.error('[p-games-score-api]', err);
         return jsonResponse({ ok: false, error: 'Internal server error.' }, 500, cors.headers);

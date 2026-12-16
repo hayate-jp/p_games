@@ -52,6 +52,8 @@
       badge_planned: '企画中 / Coming Soon',
       badge_tool: '非ゲーム・ツール',
       ranking_btn: '🏆 ランキング',
+      account_login_btn: '🔑 ログイン / 登録',
+      account_my_scores: '📊 マイスコア',
       best_prefix: '自己ベスト',
       empty_msg: '選択中のフィルタ条件に一致するタイトルがありません。',
       empty_reset: 'フィルタをリセット',
@@ -78,6 +80,8 @@
       badge_planned: 'Coming Soon',
       badge_tool: 'Non-Game Utility',
       ranking_btn: '🏆 Ranking',
+      account_login_btn: '🔑 Login / Sign Up',
+      account_my_scores: '📊 My Scores',
       best_prefix: 'Best',
       empty_msg: 'No titles match the current filter combination.',
       empty_reset: 'Reset Filters',
@@ -186,6 +190,7 @@
 
   const dom = {
     headerCategoryNav: document.getElementById('headerCategoryNav'),
+    accountNavHost: document.getElementById('accountNavHost'),
     heroStats: document.getElementById('heroStats'),
     heroQuickLaunch: document.getElementById('heroQuickLaunch'),
     categoryTabs: document.getElementById('categoryTabs'),
@@ -592,9 +597,36 @@
     renderHierarchy();
   }
 
+  function renderAccountNav() {
+    if (!dom.accountNavHost || !window.ScoreAPI) return;
+    dom.accountNavHost.textContent = '';
+    const user = window.ScoreAPI.getAuthUser ? window.ScoreAPI.getAuthUser() : null;
+
+    if (user) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'header-account-btn logged-in';
+      btn.textContent = `${dictVal('account_my_scores')} (${user.displayName})`;
+      btn.addEventListener('click', () => {
+        window.ScoreAPI.openMyScoresModal();
+      });
+      dom.accountNavHost.appendChild(btn);
+    } else {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'header-account-btn';
+      btn.textContent = dictVal('account_login_btn');
+      btn.addEventListener('click', () => {
+        window.ScoreAPI.openAuthModal('login');
+      });
+      dom.accountNavHost.appendChild(btn);
+    }
+  }
+
   function renderAll() {
     I18N.applyDom(DICT);
     renderHeaderNav();
+    renderAccountNav();
     renderHeroStats();
     renderHeroQuickLaunch();
     renderTabsAndHierarchy();
@@ -620,4 +652,7 @@
 
   I18N.mountToggle('#langToggleHost');
   I18N.onChange(() => renderAll(), true);
+  if (window.ScoreAPI && typeof window.ScoreAPI.onAuthChange === 'function') {
+    window.ScoreAPI.onAuthChange(() => renderAccountNav(), true);
+  }
 })();

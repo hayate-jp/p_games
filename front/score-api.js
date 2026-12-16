@@ -59,6 +59,10 @@
   let modalEl = null;
   let toastEl = null;
   let toastTimer = null;
+  const authListeners = [];
+  let cachedAuthToken = null;
+  let cachedAuthUser = null;
+  let authInitialized = false;
 
   function isEn() {
     try {
@@ -164,7 +168,137 @@
     }
   }
 
+  function storageRemove(key) {
+    if (store && typeof store.remove === 'function') {
+      store.remove(key);
+      return;
+    }
+    try {
+      if (global.localStorage) {
+        global.localStorage.removeItem('v1:score_api:' + key);
+      }
+    } catch (_err) {
+      // Ignore
+    }
+  }
+
+  function loadStoredAuth() {
+    if (authInitialized) return;
+    authInitialized = true;
+    const saved = storageGet('auth_session', null);
+    if (
+      saved &&
+      typeof saved === 'object' &&
+      typeof saved.token === 'string' &&
+      saved.token &&
+      saved.user &&
+      typeof saved.user === 'object' &&
+      typeof saved.user.displayName === 'string'
+    ) {
+      cachedAuthToken = saved.token;
+      cachedAuthUser = {
+        id: saved.user.id,
+        loginId: String(saved.user.loginId || ''),
+        displayName: sanitizePlayerName(saved.user.displayName),
+        createdAt: saved.user.createdAt || ''
+      };
+    } else {
+      cachedAuthToken = null;
+      cachedAuthUser = null;
+    }
+  }
+
+  function notifyAuthChange() {
+    const userCopy = cachedAuthUser ? Object.assign({}, cachedAuthUser) : null;
+    for (let i = 0; i < authListeners.length; i++) {
+      try {
+        authListeners[i](userCopy);
+      } catch (_err) {
+        // Ignore listener errors
+      }
+    }
+  }
+
+  function setAuthSession(token, user) {
+    authInitialized = true;
+    if (token && user && typeof user.displayName === 'string') {
+      cachedAuthToken = String(token);
+      cachedAuthUser = {
+        id: user.id,
+        loginId: String(user.loginId || ''),
+        displayName: sanitizePlayerName(user.displayName),
+        createdAt: user.createdAt || ''
+      };
+      storageSet('auth_session', {
+        token: cachedAuthToken,
+        user: cachedAuthUser
+      });
+    } else {
+      cachedAuthToken = null;
+      cachedAuthUser = null;
+      storageRemove('auth_session');
+    }
+    notifyAuthChange();
+  }
+
+  function getAuthToken() {
+    loadStoredAuth();
+    return cachedAuthToken;
+  }
+
+  function getAuthUser() {
+    loadStoredAuth();
+    return cachedAuthUser ? Object.assign({}, cachedAuthUser) : null;
+  }
+
+  function isLoggedIn() {
+    loadStoredAuth();
+    return Boolean(cachedAuthToken && cachedAuthUser);
+  }
+
+  function onAuthChange(listener, invokeImmediately) {
+    if (typeof listener !== 'function') return function () {};
+    authListeners.push(listener);
+    if (invokeImmediately) {
+      try {
+        listener(getAuthUser());
+      } catch (_err) {
+        // Ignore
+      }
+    }
+    return function () {
+      const idx = authListeners.indexOf(listener);
+      if (idx !== -1) authListeners.splice(idx, 1);
+    };
+  }
+
+  function buildAuthHeaders(baseHeaders) {
+    const headers = Object.assign({}, baseHeaders || {});
+    const token = getAuthToken();
+    if (token) {
+      headers.Authorization = 'Bearer ' + token;
+    }
+    return headers;
+  }
+
+  function formatDateTime(raw) {
+    if (!raw || typeof raw !== 'string') return '';
+    const iso = raw.includes('T') ? raw : raw.replace(' ', 'T') + 'Z';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return raw.slice(0, 16);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mi = String(d.getMinutes()).padStart(2, '0');
+    return `${yyyy}/${mm}/${dd} ${hh}:${mi}`;
+  }
+
   function getPlayerName() {
+    loadStoredAuth();
+    if (cachedAuthUser && cachedAuthUser.displayName) {
+      return sanitizePlayerName(cachedAuthUser.displayName);
+    }
     if (store) {
       return sanitizePlayerName(store.getString('player_name', 'Player'));
     }
@@ -411,6 +545,211 @@
   }
 
   /**
+   * ユーザー認証 API（登録・ログイン・ログアウト・セッション確認・マイスコア取得）
+   */
+  async function register(payload) {
+    const p = payload || {};
+    const apiBase = await resolveApiBaseUrl();
+    if (!apiBase) {
+      return {
+        ok: false,
+        error: t('APIサーバーが未設定またはオフラインのため登録できません。', 'API server is unavailable.')
+      };
+    }
+
+    try {
+      const res = await fetchWithTimeout(apiBase + '/api/auth/register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({
+          loginId: String(p.loginId || '').trim(),
+          password: String(p.password || ''),
+          displayName: typeof p.displayName === 'string' ? p.displayName.trim() : ''
+        })
+      });
+      const data = await res.json().catch(function () {
+        return null;
+      });
+      if (!res.ok || !data || !data.ok || !data.token || !data.user) {
+        let msg = (data && data.error) || 'HTTP ' + res.status;
+        if (data && data.code === 'LOGIN_ID_TAKEN') {
+          msg = t('このIDはすでに使用されています。別のIDをお試しください。', 'This login ID is already taken.');
+        } else if (res.status === 429) {
+          msg = t('リクエストが多すぎます。少し待ってから再度お試しください。', 'Too many requests. Please wait a moment.');
+        }
+        return { ok: false, error: msg, code: data && data.code };
+      }
+
+      setAuthSession(data.token, data.user);
+      trackScoreGa('auth_register', { method: 'password' });
+      return { ok: true, user: getAuthUser() };
+    } catch (err) {
+      return {
+        ok: false,
+        error: t('通信エラーが発生しました。接続を確認してください。', 'Network error occurred.'),
+        detail: err && err.message ? err.message : ''
+      };
+    }
+  }
+
+  async function login(payload) {
+    const p = payload || {};
+    const apiBase = await resolveApiBaseUrl();
+    if (!apiBase) {
+      return {
+        ok: false,
+        error: t('APIサーバーが未設定またはオフラインのためログインできません。', 'API server is unavailable.')
+      };
+    }
+
+    try {
+      const res = await fetchWithTimeout(apiBase + '/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({
+          loginId: String(p.loginId || '').trim(),
+          password: String(p.password || '')
+        })
+      });
+      const data = await res.json().catch(function () {
+        return null;
+      });
+      if (!res.ok || !data || !data.ok || !data.token || !data.user) {
+        let msg = (data && data.error) || 'HTTP ' + res.status;
+        if (res.status === 401 || (data && data.code === 'INVALID_CREDENTIALS')) {
+          msg = t('IDまたはパスワードが正しくありません。', 'Invalid login ID or password.');
+        } else if (res.status === 429) {
+          msg = t('ログイン試行が多すぎます。少し待ってから再度お試しください。', 'Too many login attempts. Please wait a moment.');
+        }
+        return { ok: false, error: msg, code: data && data.code };
+      }
+
+      setAuthSession(data.token, data.user);
+      trackScoreGa('auth_login', { method: 'password' });
+      return { ok: true, user: getAuthUser() };
+    } catch (err) {
+      return {
+        ok: false,
+        error: t('通信エラーが発生しました。接続を確認してください。', 'Network error occurred.'),
+        detail: err && err.message ? err.message : ''
+      };
+    }
+  }
+
+  async function logout() {
+    const token = getAuthToken();
+    setAuthSession(null, null);
+    if (!token) return { ok: true };
+
+    try {
+      const apiBase = await resolveApiBaseUrl();
+      if (apiBase) {
+        await fetchWithTimeout(apiBase + '/api/auth/logout', {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            Authorization: 'Bearer ' + token
+          }
+        });
+      }
+    } catch (_err) {
+      // ローカルのセッション破棄は完了しているため無視
+    }
+    return { ok: true };
+  }
+
+  async function refreshAuth() {
+    const token = getAuthToken();
+    if (!token) return null;
+    const apiBase = await resolveApiBaseUrl();
+    if (!apiBase) return getAuthUser();
+
+    try {
+      const res = await fetchWithTimeout(apiBase + '/api/auth/me', {
+        method: 'GET',
+        headers: buildAuthHeaders({ Accept: 'application/json' }),
+        cache: 'no-store'
+      });
+      if (res.status === 401) {
+        setAuthSession(null, null);
+        return null;
+      }
+      if (!res.ok) return getAuthUser();
+      const data = await res.json().catch(function () {
+        return null;
+      });
+      if (data && data.ok && data.user) {
+        setAuthSession(token, data.user);
+        return getAuthUser();
+      }
+    } catch (_err) {
+      // オフライン時は既存キャッシュを維持
+    }
+    return getAuthUser();
+  }
+
+  async function fetchMyScores(options) {
+    const opts = options || {};
+    const token = getAuthToken();
+    if (!token) {
+      return { ok: false, code: 'UNAUTHORIZED', error: t('ログインが必要です。', 'Login required.') };
+    }
+    const apiBase = await resolveApiBaseUrl();
+    if (!apiBase) {
+      return { ok: false, error: t('APIサーバーに接続できません。', 'API server is unavailable.') };
+    }
+
+    const params = [];
+    if (opts.gameId) {
+      params.push('gameId=' + encodeURIComponent(normalizeGameId(opts.gameId)));
+    }
+    if (opts.limit) {
+      params.push('limit=' + encodeURIComponent(String(opts.limit)));
+    }
+    const qs = params.length > 0 ? '?' + params.join('&') : '';
+
+    try {
+      const res = await fetchWithTimeout(apiBase + '/api/me/scores' + qs, {
+        method: 'GET',
+        headers: buildAuthHeaders({ Accept: 'application/json' }),
+        cache: 'no-store'
+      });
+      if (res.status === 401) {
+        setAuthSession(null, null);
+        return {
+          ok: false,
+          code: 'UNAUTHORIZED',
+          error: t('セッションの有効期限が切れました。再度ログインしてください。', 'Session expired. Please log in again.')
+        };
+      }
+      const data = await res.json().catch(function () {
+        return null;
+      });
+      if (!res.ok || !data || !data.ok) {
+        return { ok: false, error: (data && data.error) || 'HTTP ' + res.status };
+      }
+      return {
+        ok: true,
+        user: data.user,
+        bestByGame: Array.isArray(data.bestByGame) ? data.bestByGame : [],
+        recent: Array.isArray(data.recent) ? data.recent : []
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: t('マイスコアの取得に失敗しました。', 'Failed to fetch my scores.'),
+        detail: err && err.message ? err.message : ''
+      };
+    }
+  }
+
+  /**
    * ランキングを取得する（API未設定・オフライン時はローカルランキングを返却）
    */
   async function fetchRanking(gameId, options) {
@@ -440,7 +779,7 @@
         encodeURIComponent(String(limit));
       const res = await fetchWithTimeout(apiBase + '/api/scores?' + query, {
         method: 'GET',
-        headers: { Accept: 'application/json' },
+        headers: buildAuthHeaders({ Accept: 'application/json' }),
         cache: 'no-store'
       });
 
@@ -484,7 +823,10 @@
     }
 
     const order = normalizeOrder(p.order, id);
-    const playerName = sanitizePlayerName(p.playerName || getPlayerName());
+    const authUser = getAuthUser();
+    const playerName = authUser
+      ? sanitizePlayerName(authUser.displayName)
+      : sanitizePlayerName(p.playerName || getPlayerName());
     const meta = p.meta && typeof p.meta === 'object' ? p.meta : {};
 
     const localResult = recordLocalScore(id, playerName, scoreNum, order, meta);
@@ -512,24 +854,41 @@
     }
 
     try {
-      const res = await fetchWithTimeout(apiBase + '/api/scores', {
+      const postBody = JSON.stringify({
+        gameId: id,
+        playerName: playerName,
+        score: scoreNum,
+        order: order,
+        meta: meta
+      });
+      let res = await fetchWithTimeout(apiBase + '/api/scores', {
         method: 'POST',
-        headers: {
+        headers: buildAuthHeaders({
           'Content-Type': 'application/json',
           Accept: 'application/json'
-        },
-        body: JSON.stringify({
-          gameId: id,
-          playerName: playerName,
-          score: scoreNum,
-          order: order,
-          meta: meta
-        })
+        }),
+        body: postBody
       });
 
-      const data = await res.json().catch(function () {
+      let data = await res.json().catch(function () {
         return null;
       });
+
+      // セッション期限切れの場合はローカルセッションをクリアしてゲスト投稿として再試行
+      if (res.status === 401 && data && data.code === 'SESSION_EXPIRED') {
+        setAuthSession(null, null);
+        res = await fetchWithTimeout(apiBase + '/api/scores', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json'
+          },
+          body: postBody
+        });
+        data = await res.json().catch(function () {
+          return null;
+        });
+      }
 
       if (!res.ok || !data || !data.ok) {
         const msg = (data && data.error) || 'HTTP ' + res.status;
@@ -655,11 +1014,65 @@
       '.sapi-row.top1 { border-color: rgba(251,191,36,0.55); background: rgba(251,191,36,0.09); }',
       '.sapi-row.top2 { border-color: rgba(203,213,225,0.45); }',
       '.sapi-row.top3 { border-color: rgba(251,146,60,0.45); }',
+      '.sapi-row.is-me { border-color: rgba(56,189,248,0.75); box-shadow: inset 0 0 0 1px rgba(56,189,248,0.28); }',
       '.sapi-rank { font-weight: 800; color: #fde68a; text-align: center; }',
+      '.sapi-name-wrap { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; }',
       '.sapi-name { font-weight: 700; color: #f8fafc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
+      '.sapi-badge {',
+      '  display: inline-block; padding: 1px 5px; border-radius: 999px; font-size: 10px; font-weight: 800;',
+      '  line-height: 1.3; white-space: nowrap;',
+      '}',
+      '.sapi-badge.verified { background: rgba(16,185,129,0.18); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }',
+      '.sapi-badge.me { background: rgba(56,189,248,0.2); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.5); }',
       '.sapi-meta { font-size: 11px; color: #94a3b8; display: block; margin-top: 2px; }',
       '.sapi-score { font-weight: 800; color: #38bdf8; font-variant-numeric: tabular-nums; white-space: nowrap; }',
-      '.sapi-empty { text-align: center; padding: 20px 8px; color: #94a3b8; font-size: 13px; }'
+      '.sapi-empty { text-align: center; padding: 20px 8px; color: #94a3b8; font-size: 13px; }',
+      '.sapi-account-bar {',
+      '  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;',
+      '  padding: 8px 10px; margin-bottom: 12px; border-radius: 10px;',
+      '  background: rgba(30,41,59,0.85); border: 1px solid rgba(148,163,184,0.22); font-size: 12px;',
+      '}',
+      '.sapi-account-info { display: flex; align-items: center; gap: 6px; color: #e2e8f0; font-weight: 700; min-width: 0; }',
+      '.sapi-account-id { color: #94a3b8; font-weight: 500; font-size: 11px; }',
+      '.sapi-account-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }',
+      '.sapi-mini-btn {',
+      '  padding: 5px 10px; border-radius: 7px; border: 1px solid rgba(148,163,184,0.35);',
+      '  background: rgba(15,23,42,0.85); color: #e2e8f0; font-size: 11px; font-weight: 700;',
+      '  cursor: pointer; white-space: nowrap;',
+      '}',
+      '.sapi-mini-btn.primary { border-color: rgba(56,189,248,0.55); background: rgba(2,132,199,0.28); color: #bae6fd; }',
+      '.sapi-mini-btn.danger { border-color: rgba(248,113,113,0.45); color: #fca5a5; }',
+      '.sapi-locked-name {',
+      '  display: flex; align-items: center; justify-content: space-between; gap: 8px;',
+      '  padding: 8px 11px; margin-bottom: 14px; border-radius: 8px;',
+      '  background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.32);',
+      '  color: #a7f3d0; font-size: 12px; font-weight: 600;',
+      '}',
+      '.sapi-tabs { display: flex; gap: 6px; margin-bottom: 14px; }',
+      '.sapi-tab {',
+      '  flex: 1; padding: 8px 10px; border-radius: 9px; border: 1px solid rgba(148,163,184,0.28);',
+      '  background: rgba(30,41,59,0.7); color: #cbd5e1; font-size: 13px; font-weight: 700; cursor: pointer;',
+      '}',
+      '.sapi-tab.active { background: rgba(2,132,199,0.3); border-color: rgba(56,189,248,0.65); color: #f0f9ff; }',
+      '.sapi-form { display: flex; flex-direction: column; gap: 10px; }',
+      '.sapi-field { display: flex; flex-direction: column; gap: 4px; }',
+      '.sapi-label { font-size: 12px; font-weight: 700; color: #cbd5e1; }',
+      '.sapi-hint { font-size: 11px; color: #94a3b8; line-height: 1.45; margin: 2px 0 0; }',
+      '.sapi-error {',
+      '  padding: 8px 10px; border-radius: 8px; background: rgba(239,68,68,0.14);',
+      '  border: 1px solid rgba(248,113,113,0.45); color: #fecaca; font-size: 12px;',
+      '}',
+      '.sapi-submit-btn {',
+      '  padding: 10px 14px; border-radius: 9px; border: none; background: #0284c7; color: #fff;',
+      '  font-size: 13px; font-weight: 800; cursor: pointer; margin-top: 4px;',
+      '}',
+      '.sapi-submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }',
+      '.sapi-my-row {',
+      '  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px;',
+      '  padding: 9px 11px; border-radius: 10px; background: rgba(30,41,59,0.75);',
+      '  border: 1px solid rgba(148,163,184,0.18); font-size: 13px;',
+      '}',
+      '.sapi-my-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }'
     ].join('\n');
     document.head.appendChild(style);
   }
@@ -688,17 +1101,38 @@
       const li = document.createElement('li');
       li.className =
         'sapi-row' +
-        (rank === 1 ? ' top1' : rank === 2 ? ' top2' : rank === 3 ? ' top3' : '');
+        (rank === 1 ? ' top1' : rank === 2 ? ' top2' : rank === 3 ? ' top3' : '') +
+        (row.isMe ? ' is-me' : '');
 
       const rankEl = document.createElement('span');
       rankEl.className = 'sapi-rank';
       rankEl.textContent = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
 
       const infoEl = document.createElement('div');
+      const nameWrap = document.createElement('div');
+      nameWrap.className = 'sapi-name-wrap';
+
       const nameEl = document.createElement('span');
       nameEl.className = 'sapi-name';
       nameEl.textContent = sanitizePlayerName(row.playerName);
-      infoEl.appendChild(nameEl);
+      nameWrap.appendChild(nameEl);
+
+      if (row.isRegistered) {
+        const verifiedBadge = document.createElement('span');
+        verifiedBadge.className = 'sapi-badge verified';
+        verifiedBadge.textContent = '✓';
+        verifiedBadge.title = t('登録ユーザー', 'Registered user');
+        nameWrap.appendChild(verifiedBadge);
+      }
+
+      if (row.isMe) {
+        const meBadge = document.createElement('span');
+        meBadge.className = 'sapi-badge me';
+        meBadge.textContent = 'YOU';
+        nameWrap.appendChild(meBadge);
+      }
+
+      infoEl.appendChild(nameWrap);
 
       const metaText = formatMetaSummary(row.meta);
       if (metaText) {
@@ -783,33 +1217,111 @@
     sourceBar.appendChild(bestLabel);
     modal.appendChild(sourceBar);
 
-    const nameRow = document.createElement('div');
-    nameRow.className = 'sapi-name-row';
+    const accountBar = document.createElement('div');
+    accountBar.className = 'sapi-account-bar';
+    const currentUser = getAuthUser();
 
-    const nameInput = document.createElement('input');
-    nameInput.type = 'text';
-    nameInput.className = 'sapi-name-input';
-    nameInput.maxLength = MAX_PLAYER_NAME_LEN;
-    nameInput.value = getPlayerName();
-    nameInput.placeholder = t('プレイヤー名 (最大16文字)', 'Player name (max 16 chars)');
-    nameInput.setAttribute('aria-label', t('プレイヤー名', 'Player name'));
+    if (currentUser) {
+      const accInfo = document.createElement('div');
+      accInfo.className = 'sapi-account-info';
+      const accName = document.createElement('span');
+      accName.textContent = `👤 ${currentUser.displayName}`;
+      const accId = document.createElement('span');
+      accId.className = 'sapi-account-id';
+      accId.textContent = `@${currentUser.loginId}`;
+      accInfo.appendChild(accName);
+      accInfo.appendChild(accId);
 
-    const saveBtn = document.createElement('button');
-    saveBtn.type = 'button';
-    saveBtn.className = 'sapi-save-btn';
-    saveBtn.textContent = t('名前を保存', 'Save Name');
-    saveBtn.addEventListener('click', function () {
-      const saved = setPlayerName(nameInput.value);
-      nameInput.value = saved;
-      saveBtn.textContent = t('保存済み ✓', 'Saved ✓');
-      setTimeout(function () {
-        saveBtn.textContent = t('名前を保存', 'Save Name');
-      }, 1500);
-    });
+      const accActions = document.createElement('div');
+      accActions.className = 'sapi-account-actions';
 
-    nameRow.appendChild(nameInput);
-    nameRow.appendChild(saveBtn);
-    modal.appendChild(nameRow);
+      const myBtn = document.createElement('button');
+      myBtn.type = 'button';
+      myBtn.className = 'sapi-mini-btn primary';
+      myBtn.textContent = t('📊 マイスコア', '📊 My Scores');
+      myBtn.addEventListener('click', function () {
+        openMyScoresModal({
+          onBackToRanking: function () {
+            openRankingModal(id, opts);
+          }
+        });
+      });
+
+      const outBtn = document.createElement('button');
+      outBtn.type = 'button';
+      outBtn.className = 'sapi-mini-btn danger';
+      outBtn.textContent = t('ログアウト', 'Logout');
+      outBtn.addEventListener('click', async function () {
+        await logout();
+        openRankingModal(id, opts);
+      });
+
+      accActions.appendChild(myBtn);
+      accActions.appendChild(outBtn);
+      accountBar.appendChild(accInfo);
+      accountBar.appendChild(accActions);
+      modal.appendChild(accountBar);
+
+      const lockedRow = document.createElement('div');
+      lockedRow.className = 'sapi-locked-name';
+      const lockedText = document.createElement('span');
+      lockedText.textContent = t(
+        `🔒 ランキング投稿名は「${currentUser.displayName}」で固定されています`,
+        `🔒 Ranking name locked to "${currentUser.displayName}"`
+      );
+      lockedRow.appendChild(lockedText);
+      modal.appendChild(lockedRow);
+    } else {
+      const accInfo = document.createElement('div');
+      accInfo.className = 'sapi-account-info';
+      accInfo.textContent = t('👤 ゲスト参加中', '👤 Playing as Guest');
+
+      const accActions = document.createElement('div');
+      accActions.className = 'sapi-account-actions';
+      const loginBtn = document.createElement('button');
+      loginBtn.type = 'button';
+      loginBtn.className = 'sapi-mini-btn primary';
+      loginBtn.textContent = t('🔑 ログイン / 登録', '🔑 Login / Sign Up');
+      loginBtn.addEventListener('click', function () {
+        openAuthModal('login', {
+          onSuccess: function () {
+            openRankingModal(id, opts);
+          }
+        });
+      });
+      accActions.appendChild(loginBtn);
+      accountBar.appendChild(accInfo);
+      accountBar.appendChild(accActions);
+      modal.appendChild(accountBar);
+
+      const nameRow = document.createElement('div');
+      nameRow.className = 'sapi-name-row';
+
+      const nameInput = document.createElement('input');
+      nameInput.type = 'text';
+      nameInput.className = 'sapi-name-input';
+      nameInput.maxLength = MAX_PLAYER_NAME_LEN;
+      nameInput.value = getPlayerName();
+      nameInput.placeholder = t('プレイヤー名 (最大16文字)', 'Player name (max 16 chars)');
+      nameInput.setAttribute('aria-label', t('プレイヤー名', 'Player name'));
+
+      const saveBtn = document.createElement('button');
+      saveBtn.type = 'button';
+      saveBtn.className = 'sapi-save-btn';
+      saveBtn.textContent = t('名前を保存', 'Save Name');
+      saveBtn.addEventListener('click', function () {
+        const saved = setPlayerName(nameInput.value);
+        nameInput.value = saved;
+        saveBtn.textContent = t('保存済み ✓', 'Saved ✓');
+        setTimeout(function () {
+          saveBtn.textContent = t('名前を保存', 'Save Name');
+        }, 1500);
+      });
+
+      nameRow.appendChild(nameInput);
+      nameRow.appendChild(saveBtn);
+      modal.appendChild(nameRow);
+    }
 
     const listHost = document.createElement('div');
     const loading = document.createElement('p');
@@ -934,7 +1446,498 @@
     }
   }
 
+  /**
+   * 認証モーダル（ログイン / 新規登録）
+   */
+  function openAuthModal(initialMode, options) {
+    if (typeof document === 'undefined' || !document.body) return;
+    injectStyles();
+    closeRankingModal();
+
+    const opts = options || {};
+    let mode = initialMode === 'register' ? 'register' : 'login';
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'sapi-backdrop';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.addEventListener('click', function (ev) {
+      if (ev.target === backdrop) closeRankingModal();
+    });
+
+    const modal = document.createElement('div');
+    modal.className = 'sapi-modal';
+
+    const head = document.createElement('div');
+    head.className = 'sapi-modal-head';
+
+    const h2 = document.createElement('h2');
+    h2.className = 'sapi-modal-title';
+    h2.textContent = t('🔑 アカウント', '🔑 Account');
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'sapi-close-btn';
+    closeBtn.textContent = t('閉じる', 'Close');
+    closeBtn.addEventListener('click', closeRankingModal);
+
+    head.appendChild(h2);
+    head.appendChild(closeBtn);
+    modal.appendChild(head);
+
+    const tabs = document.createElement('div');
+    tabs.className = 'sapi-tabs';
+    const loginTab = document.createElement('button');
+    loginTab.type = 'button';
+    loginTab.className = 'sapi-tab';
+    loginTab.textContent = t('ログイン', 'Login');
+
+    const regTab = document.createElement('button');
+    regTab.type = 'button';
+    regTab.className = 'sapi-tab';
+    regTab.textContent = t('新規登録', 'Sign Up');
+
+    tabs.appendChild(loginTab);
+    tabs.appendChild(regTab);
+    modal.appendChild(tabs);
+
+    const formHost = document.createElement('div');
+    modal.appendChild(formHost);
+
+    function renderForm() {
+      formHost.textContent = '';
+      loginTab.className = 'sapi-tab' + (mode === 'login' ? ' active' : '');
+      regTab.className = 'sapi-tab' + (mode === 'register' ? ' active' : '');
+
+      const form = document.createElement('form');
+      form.className = 'sapi-form';
+
+      const errBox = document.createElement('div');
+      errBox.className = 'sapi-error';
+      errBox.hidden = true;
+      form.appendChild(errBox);
+
+      // Login ID
+      const idField = document.createElement('div');
+      idField.className = 'sapi-field';
+      const idLabel = document.createElement('label');
+      idLabel.className = 'sapi-label';
+      idLabel.textContent = t('ユーザーID（半角英数字・_・- / 3〜24文字）', 'User ID (a-z, 0-9, _, - / 3-24 chars)');
+      const idInput = document.createElement('input');
+      idInput.type = 'text';
+      idInput.className = 'sapi-name-input';
+      idInput.required = true;
+      idInput.minLength = 3;
+      idInput.maxLength = 24;
+      idInput.autocomplete = 'username';
+      idInput.placeholder = 'player_01';
+      idField.appendChild(idLabel);
+      idField.appendChild(idInput);
+      form.appendChild(idField);
+
+      // Display Name (register only)
+      let displayInput = null;
+      if (mode === 'register') {
+        const dnField = document.createElement('div');
+        dnField.className = 'sapi-field';
+        const dnLabel = document.createElement('label');
+        dnLabel.className = 'sapi-label';
+        dnLabel.textContent = t('ランキング表示名（任意・最大16文字）', 'Display Name for Ranking (optional, max 16 chars)');
+        displayInput = document.createElement('input');
+        displayInput.type = 'text';
+        displayInput.className = 'sapi-name-input';
+        displayInput.maxLength = MAX_PLAYER_NAME_LEN;
+        displayInput.placeholder = t('未入力の場合はユーザーIDを使用', 'Defaults to User ID if empty');
+        dnField.appendChild(dnLabel);
+        dnField.appendChild(displayInput);
+        form.appendChild(dnField);
+      }
+
+      // Password
+      const pwField = document.createElement('div');
+      pwField.className = 'sapi-field';
+      const pwLabel = document.createElement('label');
+      pwLabel.className = 'sapi-label';
+      pwLabel.textContent =
+        mode === 'register'
+          ? t('パスワード（8文字以上）', 'Password (8+ characters)')
+          : t('パスワード', 'Password');
+      const pwInput = document.createElement('input');
+      pwInput.type = 'password';
+      pwInput.className = 'sapi-name-input';
+      pwInput.required = true;
+      pwInput.minLength = mode === 'register' ? 8 : 1;
+      pwInput.maxLength = 128;
+      pwInput.autocomplete = mode === 'register' ? 'new-password' : 'current-password';
+      pwField.appendChild(pwLabel);
+      pwField.appendChild(pwInput);
+      form.appendChild(pwField);
+
+      // Password Confirm (register only)
+      let pwConfirmInput = null;
+      if (mode === 'register') {
+        const pwcField = document.createElement('div');
+        pwcField.className = 'sapi-field';
+        const pwcLabel = document.createElement('label');
+        pwcLabel.className = 'sapi-label';
+        pwcLabel.textContent = t('パスワード（確認）', 'Confirm Password');
+        pwConfirmInput = document.createElement('input');
+        pwConfirmInput.type = 'password';
+        pwConfirmInput.className = 'sapi-name-input';
+        pwConfirmInput.required = true;
+        pwConfirmInput.minLength = 8;
+        pwConfirmInput.maxLength = 128;
+        pwConfirmInput.autocomplete = 'new-password';
+        pwcField.appendChild(pwcLabel);
+        pwcField.appendChild(pwConfirmInput);
+        form.appendChild(pwcField);
+
+        const hint = document.createElement('p');
+        hint.className = 'sapi-hint';
+        hint.textContent = t(
+          '※ パスワードはソルト付きハッシュとして安全に保存されます。メール登録不要の簡易アカウントのため、パスワードを忘れると復旧できません。',
+          '* Passwords are stored securely as salted hashes. Since no email is collected, forgotten passwords cannot be recovered.'
+        );
+        form.appendChild(hint);
+      }
+
+      const submitBtn = document.createElement('button');
+      submitBtn.type = 'submit';
+      submitBtn.className = 'sapi-submit-btn';
+      submitBtn.textContent =
+        mode === 'register' ? t('アカウントを作成してログイン', 'Create Account') : t('ログイン', 'Login');
+      form.appendChild(submitBtn);
+
+      form.addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        errBox.hidden = true;
+        errBox.textContent = '';
+
+        const loginIdVal = idInput.value.trim().toLowerCase();
+        const passwordVal = pwInput.value;
+
+        if (!/^[a-z0-9_-]{3,24}$/.test(loginIdVal)) {
+          errBox.textContent = t(
+            'ユーザーIDは半角英数字・_・- の3〜24文字で入力してください。',
+            'User ID must be 3-24 characters (a-z, 0-9, _, -).'
+          );
+          errBox.hidden = false;
+          return;
+        }
+
+        if (mode === 'register') {
+          if (passwordVal.length < 8) {
+            errBox.textContent = t('パスワードは8文字以上で入力してください。', 'Password must be at least 8 characters.');
+            errBox.hidden = false;
+            return;
+          }
+          if (pwConfirmInput && passwordVal !== pwConfirmInput.value) {
+            errBox.textContent = t('確認用パスワードが一致しません。', 'Passwords do not match.');
+            errBox.hidden = false;
+            return;
+          }
+        }
+
+        submitBtn.disabled = true;
+        const origLabel = submitBtn.textContent;
+        submitBtn.textContent = t('処理中...', 'Please wait...');
+
+        const result =
+          mode === 'register'
+            ? await register({
+                loginId: loginIdVal,
+                password: passwordVal,
+                displayName: displayInput ? displayInput.value.trim() : ''
+              })
+            : await login({
+                loginId: loginIdVal,
+                password: passwordVal
+              });
+
+        submitBtn.disabled = false;
+        submitBtn.textContent = origLabel;
+
+        if (!result.ok) {
+          errBox.textContent = result.error || t('エラーが発生しました。', 'An error occurred.');
+          errBox.hidden = false;
+          return;
+        }
+
+        closeRankingModal();
+        if (typeof opts.onSuccess === 'function') {
+          opts.onSuccess(result.user);
+        }
+      });
+
+      formHost.appendChild(form);
+    }
+
+    loginTab.addEventListener('click', function () {
+      mode = 'login';
+      renderForm();
+    });
+    regTab.addEventListener('click', function () {
+      mode = 'register';
+      renderForm();
+    });
+
+    renderForm();
+    backdrop.appendChild(modal);
+    document.body.appendChild(backdrop);
+    modalEl = backdrop;
+  }
+
+  /**
+   * マイスコア一覧モーダル（ゲーム別ベスト＆最近の投稿履歴）
+   */
+  async function openMyScoresModal(options) {
+    if (typeof document === 'undefined' || !document.body) return;
+    const opts = options || {};
+
+    if (!isLoggedIn()) {
+      openAuthModal('login', {
+        onSuccess: function () {
+          openMyScoresModal(opts);
+        }
+      });
+      return;
+    }
+
+    injectStyles();
+    closeRankingModal();
+
+    const user = getAuthUser();
+    const backdrop = document.createElement('div');
+    backdrop.className = 'sapi-backdrop';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.addEventListener('click', function (ev) {
+      if (ev.target === backdrop) closeRankingModal();
+    });
+
+    const modal = document.createElement('div');
+    modal.className = 'sapi-modal';
+
+    const head = document.createElement('div');
+    head.className = 'sapi-modal-head';
+
+    const h2 = document.createElement('h2');
+    h2.className = 'sapi-modal-title';
+    h2.textContent = t('📊 マイスコア一覧', '📊 My Scores');
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'sapi-close-btn';
+    closeBtn.textContent = t('閉じる', 'Close');
+    closeBtn.addEventListener('click', closeRankingModal);
+
+    head.appendChild(h2);
+    head.appendChild(closeBtn);
+    modal.appendChild(head);
+
+    const accBar = document.createElement('div');
+    accBar.className = 'sapi-account-bar';
+
+    const accInfo = document.createElement('div');
+    accInfo.className = 'sapi-account-info';
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = `👤 ${user.displayName}`;
+    const idSpan = document.createElement('span');
+    idSpan.className = 'sapi-account-id';
+    idSpan.textContent = `@${user.loginId}`;
+    accInfo.appendChild(nameSpan);
+    accInfo.appendChild(idSpan);
+
+    const accActions = document.createElement('div');
+    accActions.className = 'sapi-account-actions';
+
+    if (typeof opts.onBackToRanking === 'function') {
+      const backBtn = document.createElement('button');
+      backBtn.type = 'button';
+      backBtn.className = 'sapi-mini-btn';
+      backBtn.textContent = t('← ランキング', '← Ranking');
+      backBtn.addEventListener('click', function () {
+        opts.onBackToRanking();
+      });
+      accActions.appendChild(backBtn);
+    }
+
+    const logoutBtn = document.createElement('button');
+    logoutBtn.type = 'button';
+    logoutBtn.className = 'sapi-mini-btn danger';
+    logoutBtn.textContent = t('ログアウト', 'Logout');
+    logoutBtn.addEventListener('click', async function () {
+      await logout();
+      closeRankingModal();
+    });
+    accActions.appendChild(logoutBtn);
+
+    accBar.appendChild(accInfo);
+    accBar.appendChild(accActions);
+    modal.appendChild(accBar);
+
+    const tabs = document.createElement('div');
+    tabs.className = 'sapi-tabs';
+    const bestTab = document.createElement('button');
+    bestTab.type = 'button';
+    bestTab.className = 'sapi-tab active';
+    bestTab.textContent = t('🏆 ゲーム別ベスト', '🏆 Best by Game');
+    const recentTab = document.createElement('button');
+    recentTab.type = 'button';
+    recentTab.className = 'sapi-tab';
+    recentTab.textContent = t('🕒 最近の記録', '🕒 Recent History');
+    tabs.appendChild(bestTab);
+    tabs.appendChild(recentTab);
+    modal.appendChild(tabs);
+
+    const contentHost = document.createElement('div');
+    const loading = document.createElement('p');
+    loading.className = 'sapi-empty';
+    loading.textContent = t('マイスコアを取得中...', 'Loading your scores...');
+    contentHost.appendChild(loading);
+    modal.appendChild(contentHost);
+
+    backdrop.appendChild(modal);
+    document.body.appendChild(backdrop);
+    modalEl = backdrop;
+
+    const result = await fetchMyScores({ limit: 50 });
+    if (!result.ok) {
+      contentHost.textContent = '';
+      const errP = document.createElement('p');
+      errP.className = 'sapi-error';
+      errP.textContent = result.error || t('取得に失敗しました。', 'Failed to load.');
+      contentHost.appendChild(errP);
+      return;
+    }
+
+    let activeTab = 'best';
+
+    function renderTab() {
+      contentHost.textContent = '';
+      bestTab.className = 'sapi-tab' + (activeTab === 'best' ? ' active' : '');
+      recentTab.className = 'sapi-tab' + (activeTab === 'recent' ? ' active' : '');
+
+      if (activeTab === 'best') {
+        if (!result.bestByGame.length) {
+          const empty = document.createElement('p');
+          empty.className = 'sapi-empty';
+          empty.textContent = t(
+            'まだログイン状態で登録されたスコアがありません。ゲームをプレイして記録を残しましょう！',
+            'No linked scores yet. Play a game while logged in to record your scores!'
+          );
+          contentHost.appendChild(empty);
+          return;
+        }
+        const ul = document.createElement('ul');
+        ul.className = 'sapi-list';
+        for (let i = 0; i < result.bestByGame.length; i++) {
+          const item = result.bestByGame[i];
+          const gInfo = getGameInfo(item.gameId);
+          const li = document.createElement('li');
+          li.className = 'sapi-my-row';
+
+          const left = document.createElement('div');
+          const title = document.createElement('div');
+          title.className = 'sapi-name';
+          title.textContent = isEn() ? gInfo.labelEn : gInfo.labelJa;
+          const sub = document.createElement('span');
+          sub.className = 'sapi-meta';
+          sub.textContent = t(
+            `${item.playCount}回記録 · 最終 ${formatDateTime(item.latestAt)}`,
+            `${item.playCount} plays · Last ${formatDateTime(item.latestAt)}`
+          );
+          left.appendChild(title);
+          left.appendChild(sub);
+
+          const right = document.createElement('div');
+          right.className = 'sapi-my-right';
+          const scoreEl = document.createElement('span');
+          scoreEl.className = 'sapi-score';
+          scoreEl.textContent = formatScore(item.gameId, item.bestScore);
+          const rankBtn = document.createElement('button');
+          rankBtn.type = 'button';
+          rankBtn.className = 'sapi-mini-btn';
+          rankBtn.textContent = t('🏆 ランキング', '🏆 Ranking');
+          rankBtn.addEventListener('click', function () {
+            openRankingModal(item.gameId);
+          });
+          right.appendChild(scoreEl);
+          right.appendChild(rankBtn);
+
+          li.appendChild(left);
+          li.appendChild(right);
+          ul.appendChild(li);
+        }
+        contentHost.appendChild(ul);
+      } else {
+        if (!result.recent.length) {
+          const empty = document.createElement('p');
+          empty.className = 'sapi-empty';
+          empty.textContent = t('最近の記録がありません。', 'No recent scores yet.');
+          contentHost.appendChild(empty);
+          return;
+        }
+        const ul = document.createElement('ul');
+        ul.className = 'sapi-list';
+        for (let i = 0; i < result.recent.length; i++) {
+          const row = result.recent[i];
+          const gInfo = getGameInfo(row.gameId);
+          const li = document.createElement('li');
+          li.className = 'sapi-my-row';
+
+          const left = document.createElement('div');
+          const title = document.createElement('div');
+          title.className = 'sapi-name';
+          title.textContent = isEn() ? gInfo.labelEn : gInfo.labelJa;
+          const metaParts = [];
+          const mSummary = formatMetaSummary(row.meta);
+          if (mSummary) metaParts.push(mSummary);
+          const dt = formatDateTime(row.createdAt);
+          if (dt) metaParts.push(dt);
+          if (metaParts.length > 0) {
+            const sub = document.createElement('span');
+            sub.className = 'sapi-meta';
+            sub.textContent = metaParts.join(' · ');
+            left.appendChild(title);
+            left.appendChild(sub);
+          } else {
+            left.appendChild(title);
+          }
+
+          const right = document.createElement('div');
+          right.className = 'sapi-my-right';
+          const scoreEl = document.createElement('span');
+          scoreEl.className = 'sapi-score';
+          scoreEl.textContent = formatScore(row.gameId, row.score);
+          right.appendChild(scoreEl);
+
+          li.appendChild(left);
+          li.appendChild(right);
+          ul.appendChild(li);
+        }
+        contentHost.appendChild(ul);
+      }
+    }
+
+    bestTab.addEventListener('click', function () {
+      activeTab = 'best';
+      renderTab();
+    });
+    recentTab.addEventListener('click', function () {
+      activeTab = 'recent';
+      renderTab();
+    });
+
+    renderTab();
+  }
+
   autoMountOnGamePage();
+
+  // 保存済みトークンがあればバックグラウンドでセッション有効性を確認
+  if (getAuthToken()) {
+    refreshAuth();
+  }
 
   global.ScoreAPI = {
     __isCanonical: true,
@@ -943,6 +1946,14 @@
     resolveApiBaseUrl: resolveApiBaseUrl,
     getPlayerName: getPlayerName,
     setPlayerName: setPlayerName,
+    getAuthUser: getAuthUser,
+    isLoggedIn: isLoggedIn,
+    onAuthChange: onAuthChange,
+    register: register,
+    login: login,
+    logout: logout,
+    refreshAuth: refreshAuth,
+    fetchMyScores: fetchMyScores,
     getLocalBest: getLocalBest,
     getLocalScores: getLocalScores,
     formatScore: formatScore,
@@ -951,6 +1962,8 @@
     recordAndNotify: recordAndNotify,
     renderRankingList: renderRankingList,
     openRankingModal: openRankingModal,
+    openAuthModal: openAuthModal,
+    openMyScoresModal: openMyScoresModal,
     closeRankingModal: closeRankingModal,
     mountRankingButton: mountRankingButton
   };
