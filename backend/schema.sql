@@ -56,3 +56,21 @@ CREATE INDEX IF NOT EXISTS idx_scores_rate_limit
 -- ユーザー別マイスコア取得用インデックス
 CREATE INDEX IF NOT EXISTS idx_scores_user_created
   ON scores (user_id, created_at DESC);
+
+-- 現在地メモマップ（ユーザー個人専用データ）
+CREATE TABLE IF NOT EXISTS geo_memos (
+  user_id INTEGER NOT NULL,
+  id TEXT NOT NULL,
+  lat REAL NOT NULL,
+  lng REAL NOT NULL,
+  accuracy INTEGER NOT NULL DEFAULT 0,
+  memo_text TEXT NOT NULL,
+  recorded_at TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- ユーザー別現在地メモの新しい順取得用インデックス
+CREATE INDEX IF NOT EXISTS idx_geo_memos_user_recorded
+  ON geo_memos (user_id, recorded_at DESC, created_at DESC);

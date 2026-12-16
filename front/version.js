@@ -1,7 +1,7 @@
 // このファイルは .githooks/pre-commit によりコミット時に自動更新されます
 window.PGamesVersion = {
-  rev: 36,
-  commit: '5fa8393',
+  rev: 37,
+  commit: '61950f2',
   updatedAt: '2026-12-16',
   repo: 'hayate-jp/p_games',
   branch: 'main'

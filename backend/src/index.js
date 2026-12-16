@@ -8,6 +8,9 @@
  *   - POST    /api/auth/logout
  *   - GET     /api/auth/me
  *   - GET     /api/me/scores?gameId=<optional>&limit=<1..100>
+ *   - GET     /api/me/geo-memos?limit=<1..500>
+ *   - POST    /api/me/geo-memos
+ *   - DELETE  /api/me/geo-memos/:id
  *   - GET     /api/scores?gameId=<id>&order=<desc|asc>&limit=<1..50>
  *   - POST    /api/scores
  *   - OPTIONS /api/*
@@ -41,6 +44,11 @@ const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;
 const DEFAULT_MY_SCORES_LIMIT = 30;
 const MAX_MY_SCORES_LIMIT = 100;
+const DEFAULT_GEO_MEMOS_LIMIT = 200;
+const MAX_GEO_MEMOS_LIMIT = 500;
+const MAX_GEO_MEMOS_PER_USER = 500;
+const MAX_GEO_MEMO_TEXT_LEN = 500;
+const MAX_GEO_MEMO_ID_LEN = 64;
 const DEFAULT_RATE_LIMIT_SECONDS = 5;
 
 // ユーザー認証・パスワードハッシュ設定（Web Crypto API PBKDF2-SHA256）
@@ -247,7 +255,7 @@ function resolveCors(request, env) {
       allowed: true,
       headers: {
         'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type, Authorization',
         'Access-Control-Max-Age': '86400'
       }
@@ -264,7 +272,7 @@ function resolveCors(request, env) {
     allowed: isAllowedOrigin,
     headers: {
       'Access-Control-Allow-Origin': isAllowedOrigin && origin ? origin : allowList[0],
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
       'Access-Control-Max-Age': '86400',
       Vary: 'Origin'
@@ -776,6 +784,268 @@ async function handleGetMyScores(request, url, env, corsHeaders) {
   );
 }
 
+function normalizeGeoMemoId(raw) {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (
+    trimmed.length < 1 ||
+    trimmed.length > MAX_GEO_MEMO_ID_LEN ||
+    !/^[a-zA-Z0-9_-]+$/.test(trimmed)
+  ) {
+    return '';
+  }
+  return trimmed;
+}
+
+function sanitizeGeoMemoText(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .trim()
+    .slice(0, MAX_GEO_MEMO_TEXT_LEN);
+}
+
+function normalizeRecordedAtIso(raw) {
+  if (typeof raw === 'string' && raw.trim()) {
+    const parsed = new Date(raw.trim());
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toISOString();
+    }
+  }
+  return new Date().toISOString();
+}
+
+function serializeGeoMemoRow(row) {
+  return {
+    id: row.id,
+    lat: Number(row.lat),
+    lng: Number(row.lng),
+    accuracy: Number.isFinite(Number(row.accuracy)) ? Math.max(0, Math.round(Number(row.accuracy))) : 0,
+    text: String(row.memo_text || ''),
+    createdAtIso: row.recorded_at,
+    createdAt: row.created_at
+  };
+}
+
+async function handleGetMyGeoMemos(request, url, env, corsHeaders) {
+  const session = await resolveAuthSession(request, env);
+  if (!session.valid || !session.user) {
+    return jsonResponse(
+      { ok: false, code: 'UNAUTHORIZED', error: 'Authentication required.' },
+      401,
+      corsHeaders
+    );
+  }
+
+  const limit = clampLimit(
+    url.searchParams.get('limit'),
+    DEFAULT_GEO_MEMOS_LIMIT,
+    MAX_GEO_MEMOS_LIMIT
+  );
+
+  const result = await env.DB.prepare(
+    `SELECT id, lat, lng, accuracy, memo_text, recorded_at, created_at
+     FROM geo_memos
+     WHERE user_id = ?
+     ORDER BY recorded_at DESC, created_at DESC
+     LIMIT ?`
+  )
+    .bind(session.user.id, limit)
+    .all();
+
+  const rows = Array.isArray(result.results) ? result.results : [];
+  const memos = rows.map(serializeGeoMemoRow);
+
+  return jsonResponse(
+    {
+      ok: true,
+      user: session.user,
+      memos: memos
+    },
+    200,
+    corsHeaders
+  );
+}
+
+async function handlePostMyGeoMemo(request, env, corsHeaders) {
+  const session = await resolveAuthSession(request, env);
+  if (!session.valid || !session.user) {
+    return jsonResponse(
+      { ok: false, code: 'UNAUTHORIZED', error: 'Authentication required.' },
+      401,
+      corsHeaders
+    );
+  }
+
+  const parsed = await readJsonBody(request, corsHeaders);
+  if (parsed.errorResponse) return parsed.errorResponse;
+  const body = parsed.body;
+
+  const lat = Number(body.lat);
+  const lng = Number(body.lng);
+  if (
+    body.lat === null ||
+    body.lat === '' ||
+    body.lng === null ||
+    body.lng === '' ||
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    lat < -90 ||
+    lat > 90 ||
+    lng < -180 ||
+    lng > 180
+  ) {
+    return jsonResponse(
+      { ok: false, error: 'Valid latitude (-90..90) and longitude (-180..180) are required.' },
+      400,
+      corsHeaders
+    );
+  }
+
+  const rawAcc = body.accuracy === undefined || body.accuracy === null || body.accuracy === ''
+    ? 0
+    : Number(body.accuracy);
+  const accuracy = Number.isFinite(rawAcc)
+    ? Math.max(0, Math.min(1000000, Math.round(rawAcc)))
+    : 0;
+
+  const memoText = sanitizeGeoMemoText(typeof body.text === 'string' ? body.text : '');
+  const recordedAt = normalizeRecordedAtIso(body.createdAtIso || body.recordedAt);
+
+  let memoId = '';
+  if (body.id !== undefined && body.id !== null && String(body.id).trim() !== '') {
+    memoId = normalizeGeoMemoId(String(body.id));
+    if (!memoId) {
+      return jsonResponse(
+        { ok: false, error: 'Invalid memo id format.' },
+        400,
+        corsHeaders
+      );
+    }
+  } else {
+    memoId = `memo_${Date.now()}_${generateRandomHex(4)}`;
+  }
+
+  const existingRow = await env.DB.prepare(
+    'SELECT id FROM geo_memos WHERE user_id = ? AND id = ? LIMIT 1'
+  )
+    .bind(session.user.id, memoId)
+    .first();
+
+  if (!existingRow) {
+    const countRow = await env.DB.prepare(
+      'SELECT COUNT(*) AS cnt FROM geo_memos WHERE user_id = ?'
+    )
+      .bind(session.user.id)
+      .first();
+    const currentCount = countRow && Number.isFinite(Number(countRow.cnt)) ? Number(countRow.cnt) : 0;
+    if (currentCount >= MAX_GEO_MEMOS_PER_USER) {
+      return jsonResponse(
+        {
+          ok: false,
+          code: 'GEO_MEMO_LIMIT_REACHED',
+          error: `Maximum of ${MAX_GEO_MEMOS_PER_USER} memos per user reached.`
+        },
+        400,
+        corsHeaders
+      );
+    }
+  }
+
+  await env.DB.prepare(
+    `INSERT INTO geo_memos (user_id, id, lat, lng, accuracy, memo_text, recorded_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(user_id, id) DO UPDATE SET
+       lat = excluded.lat,
+       lng = excluded.lng,
+       accuracy = excluded.accuracy,
+       memo_text = excluded.memo_text,
+       recorded_at = excluded.recorded_at`
+  )
+    .bind(session.user.id, memoId, lat, lng, accuracy, memoText, recordedAt)
+    .run();
+
+  const savedRow = await env.DB.prepare(
+    `SELECT id, lat, lng, accuracy, memo_text, recorded_at, created_at
+     FROM geo_memos
+     WHERE user_id = ? AND id = ?
+     LIMIT 1`
+  )
+    .bind(session.user.id, memoId)
+    .first();
+
+  return jsonResponse(
+    {
+      ok: true,
+      memo: savedRow
+        ? serializeGeoMemoRow(savedRow)
+        : {
+            id: memoId,
+            lat,
+            lng,
+            accuracy,
+            text: memoText,
+            createdAtIso: recordedAt,
+            createdAt: formatSqliteUtc(new Date())
+          }
+    },
+    201,
+    corsHeaders
+  );
+}
+
+async function handleDeleteMyGeoMemo(request, rawMemoId, env, corsHeaders) {
+  const session = await resolveAuthSession(request, env);
+  if (!session.valid || !session.user) {
+    return jsonResponse(
+      { ok: false, code: 'UNAUTHORIZED', error: 'Authentication required.' },
+      401,
+      corsHeaders
+    );
+  }
+
+  let decodedId = '';
+  try {
+    decodedId = decodeURIComponent(rawMemoId || '');
+  } catch (_err) {
+    return jsonResponse({ ok: false, error: 'Invalid memo id.' }, 400, corsHeaders);
+  }
+
+  const memoId = normalizeGeoMemoId(decodedId);
+  if (!memoId) {
+    return jsonResponse({ ok: false, error: 'Invalid memo id.' }, 400, corsHeaders);
+  }
+
+  const deleteRes = await env.DB.prepare(
+    'DELETE FROM geo_memos WHERE user_id = ? AND id = ?'
+  )
+    .bind(session.user.id, memoId)
+    .run();
+
+  const changes =
+    deleteRes && deleteRes.meta && Number.isFinite(Number(deleteRes.meta.changes))
+      ? Number(deleteRes.meta.changes)
+      : 0;
+
+  if (changes === 0) {
+    return jsonResponse(
+      { ok: false, code: 'NOT_FOUND', error: 'Memo not found.' },
+      404,
+      corsHeaders
+    );
+  }
+
+  return jsonResponse(
+    {
+      ok: true,
+      deleted: true,
+      id: memoId
+    },
+    200,
+    corsHeaders
+  );
+}
+
 async function fetchTopScores(env, gameId, order, limit, currentUserId) {
   const sql =
     order === 'asc'
@@ -960,7 +1230,7 @@ export default {
         {
           ok: true,
           service: 'p-games-score-api',
-          features: ['scores', 'auth', 'my_scores'],
+          features: ['scores', 'auth', 'my_scores', 'geo_memos'],
           games: Object.keys(GAME_RULES)
         },
         200,
@@ -1011,6 +1281,24 @@ export default {
             return jsonResponse({ ok: false, error: 'Method not allowed.' }, 405, cors.headers);
           }
           return await handleGetMyScores(request, url, env, cors.headers);
+        }
+
+        if (url.pathname === '/api/me/geo-memos') {
+          if (request.method === 'GET') {
+            return await handleGetMyGeoMemos(request, url, env, cors.headers);
+          }
+          if (request.method === 'POST') {
+            return await handlePostMyGeoMemo(request, env, cors.headers);
+          }
+          return jsonResponse({ ok: false, error: 'Method not allowed.' }, 405, cors.headers);
+        }
+
+        if (url.pathname.startsWith('/api/me/geo-memos/')) {
+          if (request.method !== 'DELETE') {
+            return jsonResponse({ ok: false, error: 'Method not allowed.' }, 405, cors.headers);
+          }
+          const rawMemoId = url.pathname.slice('/api/me/geo-memos/'.length);
+          return await handleDeleteMyGeoMemo(request, rawMemoId, env, cors.headers);
         }
 
         if (url.pathname === '/api/scores') {

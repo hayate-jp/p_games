@@ -74,7 +74,21 @@
       modal_acc_label: '精度',
       default_memo_text: '（メモなし・現在地チェックイン）',
       gps_tooltip: 'タップしてここにメモを記録',
-      lang_btn: 'EN'
+      lang_btn: 'EN',
+      account_login: '🔑 ログイン',
+      account_logout: 'ログアウト',
+      storage_local: '💾 ローカル',
+      storage_cloud: '☁️ クラウド',
+      storage_syncing: '☁️ 同期中…',
+      status_cloud_loading: 'クラウドからあなたの記録メモを読み込んでいます…',
+      status_cloud_loaded: 'クラウドからあなたの記録メモを読み込みました（全{count}件）。',
+      status_cloud_error: 'クラウドのメモ読み込みに失敗しました（{reason}）。',
+      status_cloud_saving: 'クラウドにメモを保存しています…',
+      status_cloud_saved: '現在地のメモをクラウドに保存しました（全{count}件）。',
+      status_cloud_save_error: 'クラウドへの保存に失敗しました（{reason}）。時間をおいて再試行してください。',
+      status_cloud_deleted: 'クラウドからメモを削除しました。',
+      status_cloud_delete_error: 'クラウドからの削除に失敗しました（{reason}）。',
+      status_logged_out: 'ログアウトしました。現在はローカル保存モードです。'
     },
     en: {
       page_title: 'Location Memo Map | Record Current Position Notes',
@@ -121,7 +135,21 @@
       modal_acc_label: 'Accuracy',
       default_memo_text: '(Check-in without text)',
       gps_tooltip: 'Tap to record a memo here',
-      lang_btn: '日本語'
+      lang_btn: '日本語',
+      account_login: '🔑 Login',
+      account_logout: 'Logout',
+      storage_local: '💾 Local',
+      storage_cloud: '☁️ Cloud',
+      storage_syncing: '☁️ Syncing…',
+      status_cloud_loading: 'Loading your location memos from the cloud…',
+      status_cloud_loaded: 'Loaded your location memos from the cloud ({count} total).',
+      status_cloud_error: 'Failed to load cloud memos ({reason}).',
+      status_cloud_saving: 'Saving memo to the cloud…',
+      status_cloud_saved: 'Location memo saved to the cloud ({count} total).',
+      status_cloud_save_error: 'Failed to save memo to the cloud ({reason}). Please retry.',
+      status_cloud_deleted: 'Memo deleted from the cloud.',
+      status_cloud_delete_error: 'Failed to delete memo from the cloud ({reason}).',
+      status_logged_out: 'Logged out. Switched to local storage mode.'
     }
   };
 
@@ -296,6 +324,9 @@
 
       // Auxiliary controls
       this.tileSelect = document.getElementById('tile-select');
+      this.accountBtn = document.getElementById('account-btn');
+      this.logoutBtn = document.getElementById('logout-btn');
+      this.storageModeBadge = document.getElementById('storage-mode-badge');
       this.langToggleBtn = document.getElementById('lang-toggle-btn');
       this.soundToggleBtn = document.getElementById('sound-toggle-btn');
       this.exportJsonBtn = document.getElementById('export-json-btn');
@@ -304,7 +335,13 @@
 
       // Application State
       this.lang = this.detectInitialLanguage();
-      this.memos = this.loadMemos();
+      this.authUser =
+        window.ScoreAPI && typeof window.ScoreAPI.getAuthUser === 'function'
+          ? window.ScoreAPI.getAuthUser()
+          : null;
+      this.syncInFlight = false;
+      this.syncSeq = 0;
+      this.memos = this.isCloudMode() ? [] : this.loadMemos();
       this.currentPosition = null; // { lat, lng, accuracy }
       this.pendingDraft = null; // { createdAtIso, lat, lng, accuracy }
       this.watchId = null;
@@ -330,6 +367,7 @@
       this.applyLanguage(this.lang, false);
       this.initMap();
       this.bindEvents();
+      this.renderAccountControls();
       if (window.PAudioUI && typeof window.PAudioUI.bindPortalBackLinks === 'function') {
         window.PAudioUI.bindPortalBackLinks('location_memo_map');
       }
@@ -340,14 +378,148 @@
           }
         }, false);
       }
+      if (window.ScoreAPI && typeof window.ScoreAPI.onAuthChange === 'function') {
+        window.ScoreAPI.onAuthChange((user) => {
+          this.handleAuthChange(user);
+        }, false);
+      }
       this.renderMemoList();
       this.renderSavedPins();
+
+      if (this.isCloudMode()) {
+        this.syncCloudMemos();
+      }
 
       initAnalytics(this.lang);
       trackAnalytics('app_loaded', {
         saved_memo_count: this.memos.length,
-        language: this.lang
+        language: this.lang,
+        storage_mode: this.isCloudMode() ? 'cloud' : 'local'
       });
+    }
+
+    /* ----------------------------------------------------------------------
+       Account & Cloudflare D1 Cloud Sync
+       ---------------------------------------------------------------------- */
+
+    isCloudMode() {
+      return Boolean(
+        this.authUser &&
+          window.ScoreAPI &&
+          typeof window.ScoreAPI.isLoggedIn === 'function' &&
+          window.ScoreAPI.isLoggedIn()
+      );
+    }
+
+    renderAccountControls() {
+      const loggedIn = this.isCloudMode();
+      if (this.accountBtn) {
+        if (loggedIn && this.authUser) {
+          this.accountBtn.textContent = `👤 ${this.authUser.displayName}`;
+          this.accountBtn.classList.add('is-logged-in');
+          this.accountBtn.title = this.authUser.loginId ? `@${this.authUser.loginId}` : '';
+        } else {
+          this.accountBtn.textContent = this.t('account_login');
+          this.accountBtn.classList.remove('is-logged-in');
+          this.accountBtn.title = '';
+        }
+      }
+      if (this.logoutBtn) {
+        this.logoutBtn.hidden = !loggedIn;
+        this.logoutBtn.textContent = this.t('account_logout');
+      }
+      if (this.storageModeBadge) {
+        this.storageModeBadge.classList.toggle('is-cloud', loggedIn);
+        if (loggedIn) {
+          this.storageModeBadge.textContent = this.syncInFlight
+            ? this.t('storage_syncing')
+            : this.t('storage_cloud');
+        } else {
+          this.storageModeBadge.textContent = this.t('storage_local');
+        }
+      }
+    }
+
+    handleAuthChange(nextUser) {
+      const prevId = this.authUser ? this.authUser.id : null;
+      const nextId = nextUser ? nextUser.id : null;
+      this.authUser = nextUser || null;
+      this.renderAccountControls();
+
+      if (this.isCloudMode()) {
+        if (prevId !== nextId) {
+          this.memos = [];
+          this.renderMemoList();
+          this.renderSavedPins();
+        }
+        this.syncCloudMemos();
+      } else {
+        this.syncSeq += 1;
+        this.syncInFlight = false;
+        this.memos = this.loadMemos();
+        this.renderMemoList();
+        this.renderSavedPins();
+        this.renderAccountControls();
+        if (prevId !== null) {
+          this.setStatus('status_logged_out', null, 'normal');
+        }
+      }
+    }
+
+    async syncCloudMemos() {
+      if (!this.isCloudMode() || !window.ScoreAPI || typeof window.ScoreAPI.fetchGeoMemos !== 'function') {
+        return;
+      }
+
+      const seq = ++this.syncSeq;
+      this.syncInFlight = true;
+      this.renderAccountControls();
+      this.setStatus('status_cloud_loading', null, 'loading');
+
+      const res = await window.ScoreAPI.fetchGeoMemos({ limit: 500 });
+      if (seq !== this.syncSeq) return;
+
+      this.syncInFlight = false;
+      this.renderAccountControls();
+
+      if (!res || !res.ok) {
+        if (res && res.code === 'UNAUTHORIZED') {
+          return;
+        }
+        this.setStatus(
+          'status_cloud_error',
+          { reason: (res && res.error) || 'error' },
+          'error'
+        );
+        return;
+      }
+
+      this.memos = (Array.isArray(res.memos) ? res.memos : [])
+        .filter(
+          (m) =>
+            m &&
+            typeof m.id === 'string' &&
+            typeof m.lat === 'number' &&
+            typeof m.lng === 'number'
+        )
+        .map((m) => ({
+          id: m.id,
+          createdAtIso: m.createdAtIso || m.createdAt || new Date().toISOString(),
+          createdAtLocal: formatDateLocal(m.createdAtIso || m.createdAt || new Date().toISOString(), this.lang),
+          lat: m.lat,
+          lng: m.lng,
+          accuracy: Number.isFinite(Number(m.accuracy)) ? Math.round(Number(m.accuracy)) : 0,
+          text: typeof m.text === 'string' && m.text.trim() ? m.text : this.t('default_memo_text')
+        }));
+
+      this.renderMemoList();
+      this.renderSavedPins();
+
+      if (this.map && !this.currentPosition && this.memos.length > 0) {
+        this.map.setView([this.memos[0].lat, this.memos[0].lng], 15);
+      }
+
+      this.setStatus('status_cloud_loaded', { count: this.memos.length }, 'success');
     }
 
     /* ----------------------------------------------------------------------
@@ -398,6 +570,7 @@
       this.memoInputEl.placeholder = this.t('memo_placeholder');
 
       // Re-render dynamic texts in active language
+      this.renderAccountControls();
       this.setStatus(this.lastStatusState.key, this.lastStatusState.vars, this.lastStatusState.tone);
       this.renderMemoList();
       this.refreshSavedPopups();
@@ -475,6 +648,30 @@
           this.locateOnce(true);
         }
       });
+
+      if (this.accountBtn) {
+        this.accountBtn.addEventListener('click', () => {
+          this.audio.unlock();
+          this.audio.playSoftClick();
+          if (window.ScoreAPI && typeof window.ScoreAPI.openAuthModal === 'function') {
+            if (this.isCloudMode() && typeof window.ScoreAPI.openMyScoresModal === 'function') {
+              window.ScoreAPI.openMyScoresModal();
+            } else {
+              window.ScoreAPI.openAuthModal('login');
+            }
+          }
+        });
+      }
+
+      if (this.logoutBtn) {
+        this.logoutBtn.addEventListener('click', async () => {
+          this.audio.unlock();
+          this.audio.playSoftClick();
+          if (window.ScoreAPI && typeof window.ScoreAPI.logout === 'function') {
+            await window.ScoreAPI.logout();
+          }
+        });
+      }
 
       this.tileSelect.addEventListener('change', () => {
         const key = this.tileSelect.value;
@@ -774,8 +971,9 @@
       this.pendingDraft = null;
     }
 
-    savePendingMemo() {
+    async savePendingMemo() {
       if (!this.pendingDraft) return;
+      if (this.saveMemoBtn && this.saveMemoBtn.disabled) return;
 
       const rawText = this.memoInputEl.value.trim();
       const memoText = rawText || this.t('default_memo_text');
@@ -791,6 +989,51 @@
         text: memoText
       };
 
+      if (this.isCloudMode() && window.ScoreAPI && typeof window.ScoreAPI.createGeoMemo === 'function') {
+        if (this.saveMemoBtn) this.saveMemoBtn.disabled = true;
+        this.setStatus('status_cloud_saving', null, 'loading');
+        try {
+          const res = await window.ScoreAPI.createGeoMemo(newMemo);
+          if (!res || !res.ok) {
+            if (!res || res.code !== 'UNAUTHORIZED') {
+              this.setStatus(
+                'status_cloud_save_error',
+                { reason: (res && res.error) || 'error' },
+                'error'
+              );
+            }
+            return;
+          }
+          const saved = res.memo || newMemo;
+          const savedMemo = {
+            id: saved.id || newMemo.id,
+            createdAtIso: saved.createdAtIso || newMemo.createdAtIso,
+            createdAtLocal: formatDateLocal(saved.createdAtIso || newMemo.createdAtIso, this.lang),
+            lat: Number.isFinite(Number(saved.lat)) ? Number(saved.lat) : newMemo.lat,
+            lng: Number.isFinite(Number(saved.lng)) ? Number(saved.lng) : newMemo.lng,
+            accuracy: Number.isFinite(Number(saved.accuracy)) ? Math.round(Number(saved.accuracy)) : newMemo.accuracy,
+            text: typeof saved.text === 'string' && saved.text.trim() ? saved.text : memoText
+          };
+
+          this.memos.unshift(savedMemo);
+          this.addSavedPin(savedMemo, true);
+          this.renderMemoList();
+          this.closeMemoModal();
+          this.audio.playMemoSaved();
+          this.setStatus('status_cloud_saved', { count: this.memos.length }, 'success');
+
+          trackAnalytics('memo_saved', {
+            total_memos: this.memos.length,
+            has_custom_text: rawText.length > 0,
+            storage_mode: 'cloud',
+            language: this.lang
+          });
+        } finally {
+          if (this.saveMemoBtn) this.saveMemoBtn.disabled = false;
+        }
+        return;
+      }
+
       this.memos.unshift(newMemo);
       this.persistMemos();
       this.addSavedPin(newMemo, true);
@@ -803,6 +1046,7 @@
       trackAnalytics('memo_saved', {
         total_memos: this.memos.length,
         has_custom_text: rawText.length > 0,
+        storage_mode: 'local',
         language: this.lang
       });
     }
@@ -995,12 +1239,36 @@
       }
     }
 
-    deleteMemo(memoId) {
+    async deleteMemo(memoId) {
       const idx = this.memos.findIndex((m) => m.id === memoId);
       if (idx === -1) return;
 
-      this.memos.splice(idx, 1);
-      this.persistMemos();
+      const isCloud =
+        this.isCloudMode() &&
+        window.ScoreAPI &&
+        typeof window.ScoreAPI.deleteGeoMemo === 'function';
+
+      if (isCloud) {
+        const res = await window.ScoreAPI.deleteGeoMemo(memoId);
+        if (!res || (!res.ok && res.code !== 'NOT_FOUND')) {
+          if (!res || res.code !== 'UNAUTHORIZED') {
+            this.setStatus(
+              'status_cloud_delete_error',
+              { reason: (res && res.error) || 'error' },
+              'error'
+            );
+          }
+          return;
+        }
+      }
+
+      const currentIdx = this.memos.findIndex((m) => m.id === memoId);
+      if (currentIdx !== -1) {
+        this.memos.splice(currentIdx, 1);
+      }
+      if (!isCloud) {
+        this.persistMemos();
+      }
 
       const marker = this.savedMarkers.get(memoId);
       if (marker && this.map) {
@@ -1010,10 +1278,11 @@
 
       this.renderMemoList();
       this.audio.playSoftClick();
-      this.setStatus('status_deleted', null, 'normal');
+      this.setStatus(isCloud ? 'status_cloud_deleted' : 'status_deleted', null, 'normal');
 
       trackAnalytics('memo_deleted', {
         remaining_memos: this.memos.length,
+        storage_mode: isCloud ? 'cloud' : 'local',
         language: this.lang
       });
     }

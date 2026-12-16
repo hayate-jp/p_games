@@ -9,7 +9,9 @@
     "db:init:local": "wrangler d1 execute p_games_scores --local --file=./schema.sql",
     "db:init:remote": "wrangler d1 execute p_games_scores --remote --file=./schema.sql",
     "db:migrate:users:local": "wrangler d1 execute p_games_scores --local --file=./migration_users.sql",
-    "db:migrate:users:remote": "wrangler d1 execute p_games_scores --remote --file=./migration_users.sql"
+    "db:migrate:users:remote": "wrangler d1 execute p_games_scores --remote --file=./migration_users.sql",
+    "db:migrate:geo:local": "wrangler d1 execute p_games_scores --local --file=./migration_geo_memos.sql",
+    "db:migrate:geo:remote": "wrangler d1 execute p_games_scores --remote --file=./migration_geo_memos.sql"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"

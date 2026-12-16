@@ -749,6 +749,164 @@
     }
   }
 
+  async function fetchGeoMemos(options) {
+    const opts = options || {};
+    const token = getAuthToken();
+    if (!token) {
+      return { ok: false, code: 'UNAUTHORIZED', error: t('ログインが必要です。', 'Login required.') };
+    }
+    const apiBase = await resolveApiBaseUrl();
+    if (!apiBase) {
+      return { ok: false, error: t('APIサーバーに接続できません。', 'API server is unavailable.') };
+    }
+
+    const qs = opts.limit ? '?limit=' + encodeURIComponent(String(opts.limit)) : '';
+
+    try {
+      const res = await fetchWithTimeout(apiBase + '/api/me/geo-memos' + qs, {
+        method: 'GET',
+        headers: buildAuthHeaders({ Accept: 'application/json' }),
+        cache: 'no-store'
+      });
+      if (res.status === 401) {
+        setAuthSession(null, null);
+        return {
+          ok: false,
+          code: 'UNAUTHORIZED',
+          error: t('セッションの有効期限が切れました。再度ログインしてください。', 'Session expired. Please log in again.')
+        };
+      }
+      const data = await res.json().catch(function () {
+        return null;
+      });
+      if (!res.ok || !data || !data.ok) {
+        return { ok: false, error: (data && data.error) || 'HTTP ' + res.status };
+      }
+      return {
+        ok: true,
+        user: data.user,
+        memos: Array.isArray(data.memos) ? data.memos : []
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: t('現在地メモの取得に失敗しました。', 'Failed to fetch location memos.'),
+        detail: err && err.message ? err.message : ''
+      };
+    }
+  }
+
+  async function createGeoMemo(memo) {
+    const token = getAuthToken();
+    if (!token) {
+      return { ok: false, code: 'UNAUTHORIZED', error: t('ログインが必要です。', 'Login required.') };
+    }
+    const apiBase = await resolveApiBaseUrl();
+    if (!apiBase) {
+      return { ok: false, error: t('APIサーバーに接続できません。', 'API server is unavailable.') };
+    }
+
+    const payload = memo && typeof memo === 'object' ? memo : {};
+
+    try {
+      const res = await fetchWithTimeout(apiBase + '/api/me/geo-memos', {
+        method: 'POST',
+        headers: buildAuthHeaders({
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        }),
+        body: JSON.stringify({
+          id: payload.id,
+          lat: payload.lat,
+          lng: payload.lng,
+          accuracy: payload.accuracy,
+          text: payload.text,
+          createdAtIso: payload.createdAtIso
+        })
+      });
+      if (res.status === 401) {
+        setAuthSession(null, null);
+        return {
+          ok: false,
+          code: 'UNAUTHORIZED',
+          error: t('セッションの有効期限が切れました。再度ログインしてください。', 'Session expired. Please log in again.')
+        };
+      }
+      const data = await res.json().catch(function () {
+        return null;
+      });
+      if (!res.ok || !data || !data.ok) {
+        return {
+          ok: false,
+          code: data && data.code ? data.code : '',
+          error: (data && data.error) || 'HTTP ' + res.status
+        };
+      }
+      return {
+        ok: true,
+        memo: data.memo
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: t('現在地メモの保存に失敗しました。', 'Failed to save location memo.'),
+        detail: err && err.message ? err.message : ''
+      };
+    }
+  }
+
+  async function deleteGeoMemo(memoId) {
+    const token = getAuthToken();
+    if (!token) {
+      return { ok: false, code: 'UNAUTHORIZED', error: t('ログインが必要です。', 'Login required.') };
+    }
+    const apiBase = await resolveApiBaseUrl();
+    if (!apiBase) {
+      return { ok: false, error: t('APIサーバーに接続できません。', 'API server is unavailable.') };
+    }
+
+    const id = String(memoId || '').trim();
+    if (!id) {
+      return { ok: false, error: t('メモIDが不正です。', 'Invalid memo ID.') };
+    }
+
+    try {
+      const res = await fetchWithTimeout(apiBase + '/api/me/geo-memos/' + encodeURIComponent(id), {
+        method: 'DELETE',
+        headers: buildAuthHeaders({ Accept: 'application/json' })
+      });
+      if (res.status === 401) {
+        setAuthSession(null, null);
+        return {
+          ok: false,
+          code: 'UNAUTHORIZED',
+          error: t('セッションの有効期限が切れました。再度ログインしてください。', 'Session expired. Please log in again.')
+        };
+      }
+      const data = await res.json().catch(function () {
+        return null;
+      });
+      if (!res.ok || !data || !data.ok) {
+        return {
+          ok: false,
+          code: data && data.code ? data.code : '',
+          error: (data && data.error) || 'HTTP ' + res.status
+        };
+      }
+      return {
+        ok: true,
+        deleted: true,
+        id: data.id || id
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: t('現在地メモの削除に失敗しました。', 'Failed to delete location memo.'),
+        detail: err && err.message ? err.message : ''
+      };
+    }
+  }
+
   /**
    * ランキングを取得する（API未設定・オフライン時はローカルランキングを返却）
    */
@@ -1954,6 +2112,9 @@
     logout: logout,
     refreshAuth: refreshAuth,
     fetchMyScores: fetchMyScores,
+    fetchGeoMemos: fetchGeoMemos,
+    createGeoMemo: createGeoMemo,
+    deleteGeoMemo: deleteGeoMemo,
     getLocalBest: getLocalBest,
     getLocalScores: getLocalScores,
     formatScore: formatScore,

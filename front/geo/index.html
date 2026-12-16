@@ -32,6 +32,8 @@
           </select>
         </label>
 
+        <button id="account-btn" type="button" class="ui-btn account-btn" aria-label="アカウント">🔑 ログイン</button>
+        <button id="logout-btn" type="button" class="ui-btn small-btn" hidden data-i18n="account_logout">ログアウト</button>
         <button id="lang-toggle-btn" type="button" class="ui-btn" aria-label="言語切替">EN</button>
         <button id="sound-toggle-btn" type="button" class="ui-btn icon-only" title="効果音 ON/OFF" aria-label="効果音切替">🔊</button>
       </div>
@@ -70,6 +72,7 @@
           <div class="sidebar-title-group">
             <h2 class="sidebar-title" data-i18n="memo_list_title">記録メモ</h2>
             <span id="memo-count" class="count-badge">0</span>
+            <span id="storage-mode-badge" class="storage-badge" data-i18n="storage_local">💾 ローカル</span>
           </div>
           <div class="sidebar-actions">
             <button id="export-json-btn" type="button" class="ui-btn small-btn" title="JSONエクスポート">
@@ -112,6 +115,7 @@
   <script src="../common/audio-ui.js"></script>
   <script src="../ga-tracker.js"></script>
   <script src="../i18n.js"></script>
+  <script src="../score-api.js"></script>
   <script src="./app.js" defer></script>
 </body>
 </html>
