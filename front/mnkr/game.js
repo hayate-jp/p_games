@@ -834,6 +834,135 @@
   }
 
   /* -------------------- DOM Construction & Seed Rendering -------------------- */
+  let animLayerEl = null;
+  let handBadgeEl = null;
+
+  function ensureAnimLayer() {
+    if (!animLayerEl) {
+      animLayerEl = document.createElement('div');
+      animLayerEl.className = 'animation-layer';
+      animLayerEl.setAttribute('aria-hidden', 'true');
+      dom.boardContainer.appendChild(animLayerEl);
+    }
+    return animLayerEl;
+  }
+
+  function clearAnimLayer() {
+    if (animLayerEl) {
+      animLayerEl.innerHTML = '';
+    }
+    handBadgeEl = null;
+  }
+
+  function getSlotCenter(boardIdx) {
+    const slotEl = getSlotElementByBoardIndex(boardIdx);
+    if (!slotEl || !dom.boardContainer) return { x: 0, y: 0 };
+    const boardRect = dom.boardContainer.getBoundingClientRect();
+    const slotRect = slotEl.getBoundingClientRect();
+    return {
+      x: slotRect.left - boardRect.left + slotRect.width / 2,
+      y: slotRect.top - boardRect.top + slotRect.height / 2
+    };
+  }
+
+  function showHandBadge(boardIdx, count) {
+    if (count <= 0) {
+      hideHandBadge();
+      return;
+    }
+    const layer = ensureAnimLayer();
+    if (!handBadgeEl) {
+      handBadgeEl = document.createElement('div');
+      handBadgeEl.className = 'hand-badge';
+      layer.appendChild(handBadgeEl);
+    }
+    const pos = getSlotCenter(boardIdx);
+    handBadgeEl.textContent = '✋ ' + count;
+    handBadgeEl.style.left = pos.x.toFixed(1) + 'px';
+    handBadgeEl.style.top = pos.y.toFixed(1) + 'px';
+    handBadgeEl.style.opacity = '1';
+  }
+
+  function hideHandBadge() {
+    if (handBadgeEl && handBadgeEl.parentNode) {
+      handBadgeEl.parentNode.removeChild(handBadgeEl);
+    }
+    handBadgeEl = null;
+  }
+
+  function flySeed(fromIdx, toIdx, colorIdx, durationMs, arcHeight, gen) {
+    return new Promise(function (resolve) {
+      if (state.gameGeneration !== gen || durationMs <= 20) {
+        resolve();
+        return;
+      }
+
+      const layer = ensureAnimLayer();
+      const start = getSlotCenter(fromIdx);
+      const end = getSlotCenter(toIdx);
+
+      const seed = document.createElement('span');
+      seed.className = 'flying-seed seed-c' + (colorIdx % 6);
+      layer.appendChild(seed);
+
+      const dx = end.x - start.x;
+      const dy = end.y - start.y;
+      const dist = Math.hypot(dx, dy);
+      const lift = arcHeight || Math.max(30, Math.min(72, dist * 0.28 + 22));
+      const startRot = (colorIdx * 47) % 180 - 90;
+      const spin = 120 + (colorIdx % 3) * 45;
+      const startTime = performance.now();
+
+      function frame(now) {
+        if (state.gameGeneration !== gen) {
+          if (seed.parentNode) seed.parentNode.removeChild(seed);
+          resolve();
+          return;
+        }
+        const effectiveDur = state.fastForward ? 35 : durationMs;
+        const rawT = Math.min(1, (now - startTime) / effectiveDur);
+        // Smooth ease-in-out cubic
+        const easeT = rawT < 0.5
+          ? 2 * rawT * rawT
+          : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
+
+        const x = start.x + dx * easeT;
+        const y = start.y + dy * easeT - Math.sin(Math.PI * easeT) * lift;
+        const scale = 1 + Math.sin(Math.PI * easeT) * 0.42;
+        const rot = startRot + spin * easeT;
+
+        seed.style.transform =
+          'translate(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px) translate(-50%, -50%) scale(' +
+          scale.toFixed(2) + ') rotate(' + rot.toFixed(1) + 'deg)';
+
+        if (rawT < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          if (seed.parentNode) seed.parentNode.removeChild(seed);
+          resolve();
+        }
+      }
+
+      requestAnimationFrame(frame);
+    });
+  }
+
+  async function flySeedVolley(flights, durationMs, gen) {
+    if (!flights.length || state.fastForward) return;
+    const tasks = [];
+    for (let i = 0; i < flights.length; i++) {
+      const f = flights[i];
+      const stagger = i * (state.fastAnim ? 22 : 42);
+      tasks.push(
+        waitMs(stagger).then(function () {
+          if (state.gameGeneration !== gen) return;
+          return flySeed(f.from, f.to, f.color, durationMs, 58, gen);
+        })
+      );
+    }
+    await Promise.all(tasks);
+  }
+
   function buildPitElements() {
     dom.topRow.innerHTML = '';
     dom.bottomRow.innerHTML = '';
@@ -914,6 +1043,9 @@
       seed.style.left = xPct.toFixed(1) + '%';
       seed.style.top = yPct.toFixed(1) + '%';
       seed.style.setProperty('--seed-rot', rot + 'deg');
+      if (state.isAnimating && target - existing === 1) {
+        seed.classList.add('seed-drop-in');
+      }
       container.appendChild(seed);
     }
   }
@@ -1211,10 +1343,16 @@
 
     state.board[startIdx] = 0;
     SoundEngine.playPickup();
-    pulseSlot(startIdx, 'sowing-pulse');
+    pulseSlot(startIdx, 'pickup-flash');
     renderBoard();
+    showHandBadge(startIdx, stones);
+
+    const pickupPause = state.fastForward ? 18 : (state.fastAnim ? 85 : 210);
+    await waitMs(pickupPause);
+    if (state.gameGeneration !== gen) return;
 
     let idx = startIdx;
+    let prevIdx = startIdx;
     const skipStore = oppStore(player);
     let step = 0;
 
@@ -1223,8 +1361,13 @@
       idx = (idx + 1) % 14;
       if (idx === skipStore) continue;
 
-      const delay = state.fastForward ? 18 : (state.fastAnim ? 55 : 135);
-      await waitMs(delay);
+      if (state.fastForward) {
+        await waitMs(22);
+      } else {
+        const flightMs = state.fastAnim ? 105 : 235;
+        showHandBadge(idx, stones);
+        await flySeed(prevIdx, idx, startIdx + step, flightMs, 0, gen);
+      }
       if (state.gameGeneration !== gen) return;
 
       state.board[idx] += 1;
@@ -1234,7 +1377,14 @@
       step += 1;
       renderBoard();
       pulseSlot(idx, 'sowing-pulse');
+      prevIdx = idx;
+
+      if (!state.fastForward && stones > 0) {
+        await waitMs(state.fastAnim ? 22 : 50);
+      }
     }
+
+    hideHandBadge();
 
     const lastIndex = idx;
     const myStore = ownStore(player);
@@ -1246,19 +1396,34 @@
       const oppIdx = 12 - lastIndex;
       if (state.board[oppIdx] > 0) {
         const capturedTotal = state.board[oppIdx] + 1;
-        await waitMs(state.fastForward ? 60 : 200);
+        pulseSlot(lastIndex, 'captured-flash');
+        pulseSlot(oppIdx, 'captured-flash');
+        await waitMs(state.fastForward ? 50 : (state.fastAnim ? 110 : 220));
+        if (state.gameGeneration !== gen) return;
+
+        const volleyCount = Math.min(8, capturedTotal);
+        const volley = [];
+        for (let v = 0; v < volleyCount; v++) {
+          volley.push({
+            from: v === 0 ? lastIndex : oppIdx,
+            to: myStore,
+            color: (oppIdx + v) % 6
+          });
+        }
+
+        state.board[lastIndex] = 0;
+        state.board[oppIdx] = 0;
+        renderBoard();
+
+        await flySeedVolley(volley, state.fastAnim ? 180 : 340, gen);
         if (state.gameGeneration !== gen) return;
 
         state.board[myStore] += capturedTotal;
-        state.board[lastIndex] = 0;
-        state.board[oppIdx] = 0;
         state.captureCount += 1;
         state.lastLandedIndex = myStore;
 
         SoundEngine.playCapture();
         renderBoard();
-        pulseSlot(lastIndex, 'captured-flash');
-        pulseSlot(oppIdx, 'captured-flash');
         pulseSlot(myStore, 'captured-flash');
 
         showBanner(
@@ -1277,24 +1442,48 @@
 
     // Check game end condition
     if (isSideEmpty(state.board, 0) || isSideEmpty(state.board, 1)) {
-      await waitMs(state.fastForward ? 80 : 260);
+      await waitMs(state.fastForward ? 60 : 240);
       if (state.gameGeneration !== gen) return;
 
-      let swept = 0;
+      const sweepFlights = [];
+      let sweptBottom = 0;
+      let sweptTop = 0;
+
       for (let i = 0; i < 6; i++) {
-        swept += state.board[i];
-        state.board[STORE_BOTTOM] += state.board[i];
-        state.board[i] = 0;
+        if (state.board[i] > 0) {
+          sweptBottom += state.board[i];
+          const countToFly = Math.min(2, state.board[i]);
+          for (let c = 0; c < countToFly; c++) {
+            sweepFlights.push({ from: i, to: STORE_BOTTOM, color: (i + c) % 6 });
+          }
+          state.board[i] = 0;
+        }
       }
       for (let j = 7; j < 13; j++) {
-        swept += state.board[j];
-        state.board[STORE_TOP] += state.board[j];
-        state.board[j] = 0;
+        if (state.board[j] > 0) {
+          sweptTop += state.board[j];
+          const countToFly = Math.min(2, state.board[j]);
+          for (let c = 0; c < countToFly; c++) {
+            sweepFlights.push({ from: j, to: STORE_TOP, color: (j + c) % 6 });
+          }
+          state.board[j] = 0;
+        }
       }
+
+      if (sweepFlights.length > 0) {
+        renderBoard();
+        await flySeedVolley(sweepFlights, state.fastAnim ? 180 : 340, gen);
+        if (state.gameGeneration !== gen) return;
+      }
+
+      state.board[STORE_BOTTOM] += sweptBottom;
+      state.board[STORE_TOP] += sweptTop;
+      const swept = sweptBottom + sweptTop;
 
       state.gameOver = true;
       state.isAnimating = false;
       if (swept > 0) {
+        pulseSlot(sweptBottom > 0 ? STORE_BOTTOM : STORE_TOP, 'captured-flash');
         showBanner(t('banner_sweep'), 'extra');
       }
       renderBoard();
@@ -1448,6 +1637,7 @@
     }
 
     state.gameGeneration += 1;
+    clearAnimLayer();
     state.isAnimating = false;
     state.fastForward = false;
     state.gameOver = false;

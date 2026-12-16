@@ -463,6 +463,82 @@ input {
   pointer-events: none;
 }
 
+.animation-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  overflow: visible;
+}
+
+.flying-seed {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 18px;
+  height: 15px;
+  border-radius: 52% 48% 55% 45% / 58% 44% 56% 42%;
+  box-shadow:
+    inset -2px -2px 4px rgba(0, 0, 0, 0.42),
+    inset 2px 2px 4px rgba(255, 255, 255, 0.65),
+    0 8px 14px rgba(0, 0, 0, 0.55);
+  will-change: transform, opacity;
+  z-index: 22;
+}
+
+.hand-badge {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -135%);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(24, 15, 8, 0.92);
+  border: 1px solid var(--accent-gold);
+  color: #ffe8a8;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+  transition: left 0.22s ease-out, top 0.22s ease-out, opacity 0.16s ease;
+  z-index: 25;
+}
+
+.pickup-flash {
+  animation: pickupGlow 0.34s ease-out;
+}
+
+.seed-drop-in {
+  animation: seedDrop 0.26s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+@keyframes pickupGlow {
+  0% {
+    box-shadow: inset 0 0 0 2px #ffe08a, 0 0 0 0 rgba(255, 224, 138, 0.75);
+  }
+  50% {
+    box-shadow: inset 0 0 20px 5px rgba(255, 224, 138, 0.45), 0 0 26px 4px rgba(255, 224, 138, 0.65);
+  }
+  100% {
+    box-shadow: inset 0 7px 14px rgba(0, 0, 0, 0.76);
+  }
+}
+
+@keyframes seedDrop {
+  0% {
+    transform: translate(-50%, -95%) scale(1.45) rotate(var(--seed-rot, 0deg));
+    opacity: 0.5;
+  }
+  70% {
+    transform: translate(-50%, -44%) scale(0.92) rotate(var(--seed-rot, 0deg));
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1) rotate(var(--seed-rot, 0deg));
+    opacity: 1;
+  }
+}
+
 /* Stores (Left & Right Goals) */
 .store {
   display: flex;
