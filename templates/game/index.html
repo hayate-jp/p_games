@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ゲームの説明文をここに記載します。">
+  <title>サンプルゲーム - Browser Game Collection</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-brand">
+        <a href="../index.html" class="portal-link" data-i18n="portal_back">← ポータルへ戻る</a>
+        <div class="title-group">
+          <h1 class="app-title" data-i18n="app_title">サンプルゲーム</h1>
+          <span class="app-subtitle" data-i18n="app_subtitle">サブタイトル</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="sound-toggle-btn" class="header-btn" aria-pressed="true" data-i18n-aria="sound_toggle_aria">🔊</button>
+        <button type="button" id="rules-toggle-btn" class="header-btn" aria-expanded="false" aria-controls="rules-panel">
+          <span aria-hidden="true">📖</span>
+          <span data-i18n="rules_btn">ルール</span>
+        </button>
+        <div id="lang-toggle-slot"></div>
+      </div>
+    </header>
+
+    <section class="control-bar" aria-label="Game controls">
+      <div class="control-group">
+        <label for="difficulty-select" class="control-label" data-i18n="difficulty_label">難易度</label>
+        <select id="difficulty-select" class="control-select">
+          <option value="easy" data-i18n="diff_easy">初級</option>
+          <option value="normal" selected data-i18n="diff_normal">中級</option>
+          <option value="hard" data-i18n="diff_hard">上級</option>
+        </select>
+      </div>
+
+      <div class="control-actions">
+        <div class="hud-chip">
+          <span data-i18n="score_label">スコア</span>: <strong id="score-value">0</strong>
+        </div>
+        <div class="hud-chip">
+          <span data-i18n="best_label">ベスト</span>: <strong id="best-value">0</strong>
+        </div>
+        <button type="button" id="reset-btn" class="primary-btn" data-i18n="reset_btn">新規ゲーム</button>
+      </div>
+    </section>
+
+    <section id="rules-panel" class="rules-panel hidden" aria-label="Game rules">
+      <div class="rules-header">
+        <h2 class="rules-title" data-i18n="rules_title">遊び方・ルール</h2>
+        <button type="button" id="rules-close-btn" class="secondary-btn" data-i18n="close_btn">閉じる</button>
+      </div>
+      <ul class="rules-list">
+        <li data-i18n="rule_1">ルール説明1をここに記載します。</li>
+        <li data-i18n="rule_2">ルール説明2をここに記載します。</li>
+      </ul>
+    </section>
+
+    <main class="game-stage" aria-label="Game stage">
+      <div id="status-banner" class="status-banner" role="status" aria-live="polite"></div>
+      <div id="board" class="board">
+        <!-- ゲーム盤面 / Canvas / UI をここへ配置 -->
+      </div>
+    </main>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameover-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+    <div class="modal-card">
+      <h2 id="gameover-title" class="modal-title"></h2>
+      <p id="gameover-subtitle" class="modal-subtitle"></p>
+      <div class="gameover-stats">
+        <div class="stat-box">
+          <span class="stat-label" data-i18n="score_label">スコア</span>
+          <strong id="final-score-value">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label" data-i18n="best_label">ベスト</span>
+          <strong id="final-best-value">0</strong>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="modal-replay-btn" class="primary-btn" data-i18n="play_again">もう一度遊ぶ</button>
+        <button type="button" id="modal-close-btn" class="secondary-btn" data-i18n="close_btn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../common/storage.js" defer></script>
+  <script src="../common/audio-ui.js" defer></script>
+  <script src="../ga-tracker.js" defer></script>
+  <script src="../score-api.js" defer></script>
+  <script src="../i18n.js" defer></script>
+  <script src="./game.js" defer></script>
+</body>
+</html>
