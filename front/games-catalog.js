@@ -317,6 +317,39 @@
       }
     },
     {
+      id: 'uno',
+      trackGame: 'uno',
+      href: './uno/index.html',
+      status: 'live',
+      kind: 'game',
+      categoryId: 'strategy_board_card',
+      subcategoryId: 'traditional_card',
+      icon: '🟥🟨',
+      accent: '#f87171',
+      ctaClass: 'uno',
+      aiAssist: true,
+      tempo: 'medium',
+      isNew: true,
+      ja: {
+        title: 'UNO（ウノ）',
+        shortTitle: 'UNO',
+        pill: 'AIガイド付きカードゲーム',
+        desc: '1人プレイ（vs CPU）に特化した本格UNO！+2/+4ドロー重ね掛け・自動リシャッフル・初級/中級/上級CPU・AIおすすめの一手＆理由解説を搭載。',
+        ctaLabel: '🟥 UNO',
+        linkLabel: '▶ UNOをプレイする',
+        tags: ['AIおすすめ手ガイド', '+2/+4重ね掛け', '1P vs CPU']
+      },
+      en: {
+        title: 'UNO (vs CPU)',
+        shortTitle: 'UNO',
+        pill: 'AI-Guided Card Game',
+        desc: 'Fast-paced 1P vs CPU UNO with +2/+4 draw stacking, automatic deck reshuffling, Easy/Normal/Hard AI opponents, and real-time AI move explanations.',
+        ctaLabel: '🟥 UNO',
+        linkLabel: '▶ Play UNO',
+        tags: ['AI Move Guide', '+2/+4 Stacking', '1P vs CPU']
+      }
+    },
+    {
       id: 'idea_mini_deckbuilder',
       trackGame: null,
       href: null,

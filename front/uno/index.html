@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UNO（ウノ） - AIガイド付きカードゲーム</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body data-lang="ja">
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-brand">
+        <a href="../index.html" class="portal-link" id="portal-link" data-i18n="portal_back">← ポータルへ戻る</a>
+        <div class="title-group">
+          <h1 class="app-title" data-i18n="app_title">UNO</h1>
+          <span class="app-subtitle" data-i18n="app_subtitle">1人プレイ（vs CPU）</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="rules-toggle-btn" class="header-btn" aria-expanded="false" aria-controls="rules-panel">
+          <span aria-hidden="true">📖</span>
+          <span data-i18n="rules_btn">ルール</span>
+        </button>
+        <button type="button" id="lang-toggle-btn" class="header-btn lang-btn" aria-label="Switch language">
+          EN / 日本語
+        </button>
+      </div>
+    </header>
+
+    <section class="control-bar" aria-label="Game controls">
+      <div class="control-group">
+        <label for="difficulty-select" class="control-label" data-i18n="difficulty_label">CPU強さ</label>
+        <select id="difficulty-select" class="control-select">
+          <option value="easy" data-i18n="diff_easy">初級</option>
+          <option value="normal" selected data-i18n="diff_normal">中級</option>
+          <option value="hard" data-i18n="diff_hard">上級</option>
+        </select>
+      </div>
+
+      <div class="control-actions">
+        <button type="button" id="ai-hint-toggle" class="hint-toggle-btn is-on" aria-pressed="true">
+          <span class="hint-dot" aria-hidden="true"></span>
+          <span id="ai-hint-toggle-label" data-i18n="ai_hint_on">AIおすすめガイド: ON</span>
+        </button>
+        <button type="button" id="reset-btn" class="reset-btn" data-i18n="reset_btn">新規ゲーム</button>
+      </div>
+    </section>
+
+    <section id="rules-panel" class="rules-panel hidden" aria-label="Game rules">
+      <div class="rules-header">
+        <h2 class="rules-title" data-i18n="rules_title">UNO 簡易ルール</h2>
+        <button type="button" id="rules-close-btn" class="rules-close-btn" data-i18n="close_btn">閉じる</button>
+      </div>
+      <ul class="rules-list">
+        <li data-i18n="rule_1">捨て札と「同じ色」または「同じ数字・記号」のカード、あるいはワイルドカードを出せます。</li>
+        <li data-i18n="rule_2">1対1対戦では「Skip」「Reverse」どちらも相手をスキップして連続で自分の手番になります。</li>
+        <li data-i18n="rule_3">「+2」には「+2」または「+4」を重ね掛け可能。「+4」には「+4」で対抗でき、受け取ると累積枚数を一括ドローします。</li>
+        <li data-i18n="rule_4">手札が残り2枚から1枚になるタイミングで「UNO!」ボタンを押しましょう。押し忘れると+2枚のペナルティになります。</li>
+        <li data-i18n="rule_5">山札が切れたら捨て札の一番上を残して自動でリシャッフルされます。</li>
+      </ul>
+    </section>
+
+    <main id="game-table" class="game-table" data-active-color="red" data-turn="player">
+      <div class="table-glow" aria-hidden="true"></div>
+
+      <!-- CPU Area -->
+      <section id="cpu-area" class="cpu-area" aria-label="CPU area">
+        <div class="participant-bar">
+          <div class="participant-info">
+            <span class="participant-avatar" aria-hidden="true">🤖</span>
+            <span class="participant-name" data-i18n="cpu_name">CPU</span>
+            <span id="cpu-difficulty-badge" class="difficulty-badge" data-i18n="diff_normal">中級</span>
+            <span id="cpu-uno-badge" class="uno-status-badge hidden">UNO!</span>
+          </div>
+          <div class="hand-counter">
+            <span data-i18n="cards_left">残り</span>
+            <strong id="cpu-count">7</strong>
+            <span data-i18n="cards_unit">枚</span>
+          </div>
+        </div>
+        <div id="cpu-hand" class="cpu-hand" aria-label="CPU hand"></div>
+      </section>
+
+      <!-- Center Arena -->
+      <section class="center-arena" aria-label="Play table">
+        <div class="status-row">
+          <div id="turn-indicator" class="turn-indicator" role="status" aria-live="polite">あなたの番</div>
+          <div id="active-color-indicator" class="active-color-indicator" data-color="red" role="status" aria-live="polite">
+            <span class="color-swatch" aria-hidden="true"></span>
+            <span class="color-meta">
+              <span class="color-caption" data-i18n="active_color_label">現在の色</span>
+              <strong id="active-color-name">赤</strong>
+            </span>
+          </div>
+        </div>
+
+        <div class="piles-row">
+          <div class="pile-slot">
+            <button type="button" id="draw-pile" class="draw-pile" aria-label="Draw card">
+              <span class="deck-stack-layer layer-2" aria-hidden="true"></span>
+              <span class="deck-stack-layer layer-1" aria-hidden="true"></span>
+              <span class="uno-card card-back">
+                <span class="card-back-oval">
+                  <span class="card-back-logo">UNO</span>
+                </span>
+              </span>
+              <span id="draw-pile-count" class="pile-count-badge">93</span>
+              <span id="stack-penalty-badge" class="stack-penalty-badge hidden">+2</span>
+            </button>
+            <span id="draw-pile-label" class="pile-label" data-i18n="draw_pile_label">山札を引く</span>
+          </div>
+
+          <div class="pile-slot">
+            <div id="discard-pile" class="discard-pile" aria-label="Discard pile"></div>
+            <span class="pile-label" data-i18n="discard_pile_label">捨て札</span>
+          </div>
+        </div>
+
+        <div id="action-banner" class="action-banner hidden" role="status" aria-live="assertive"></div>
+      </section>
+
+      <!-- AI Hint Panel -->
+      <section id="ai-hint-panel" class="ai-hint-panel" aria-live="polite">
+        <div class="ai-hint-header">
+          <span class="ai-hint-badge" data-i18n="ai_hint_badge">💡 AIおすすめの一手</span>
+          <strong id="ai-hint-card-label" class="ai-hint-card-label"></strong>
+        </div>
+        <p id="ai-hint-reason" class="ai-hint-reason"></p>
+      </section>
+
+      <!-- Player Area -->
+      <section class="player-area" aria-label="Player area">
+        <div class="player-controls-bar">
+          <div class="participant-info">
+            <span class="participant-avatar" aria-hidden="true">🃏</span>
+            <span class="participant-name" data-i18n="player_name">あなた</span>
+            <span id="player-uno-badge" class="uno-status-badge hidden">UNO!</span>
+            <span class="hand-counter inline-counter">
+              <span data-i18n="cards_left">残り</span>
+              <strong id="player-count">7</strong>
+              <span data-i18n="cards_unit">枚</span>
+            </span>
+          </div>
+
+          <div class="player-action-buttons">
+            <button type="button" id="pass-btn" class="pass-btn hidden" data-i18n="pass_btn">パスする</button>
+            <button type="button" id="uno-btn" class="uno-btn" disabled>UNO!</button>
+          </div>
+        </div>
+
+        <div id="player-hand-wrapper" class="player-hand-wrapper">
+          <div id="player-hand" class="player-hand" role="list" aria-label="Your hand"></div>
+        </div>
+      </section>
+
+      <!-- Cut-in & Toast Overlays -->
+      <div id="uno-cutin" class="uno-cutin hidden" aria-live="assertive">
+        <div class="uno-cutin-inner">
+          <span id="uno-cutin-actor" class="uno-cutin-actor"></span>
+          <span class="uno-cutin-word">UNO!</span>
+        </div>
+      </div>
+
+      <div id="reshuffle-toast" class="reshuffle-toast hidden" role="status" aria-live="polite">
+        <span class="reshuffle-icon" aria-hidden="true">🔄</span>
+        <span id="reshuffle-toast-text"></span>
+      </div>
+    </main>
+
+    <footer class="app-footer">
+      <span id="turn-counter-text" class="footer-stat"></span>
+      <span class="footer-note" data-i18n="footer_note">ドロー重ね掛け(+2/+4)・自動リシャッフル対応</span>
+    </footer>
+  </div>
+
+  <!-- Wild Color Picker Modal -->
+  <div id="color-picker-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="color-picker-title">
+    <div class="modal-card color-picker-card">
+      <h2 id="color-picker-title" class="modal-title" data-i18n="pick_color_title">場色を選択してください</h2>
+      <p id="color-picker-hint" class="color-picker-hint"></p>
+      <div class="color-picker-grid">
+        <button type="button" class="color-choice-btn" data-pick-color="red">
+          <span class="choice-swatch swatch-red" aria-hidden="true"></span>
+          <span data-i18n="color_red">赤</span>
+        </button>
+        <button type="button" class="color-choice-btn" data-pick-color="yellow">
+          <span class="choice-swatch swatch-yellow" aria-hidden="true"></span>
+          <span data-i18n="color_yellow">黄</span>
+        </button>
+        <button type="button" class="color-choice-btn" data-pick-color="green">
+          <span class="choice-swatch swatch-green" aria-hidden="true"></span>
+          <span data-i18n="color_green">緑</span>
+        </button>
+        <button type="button" class="color-choice-btn" data-pick-color="blue">
+          <span class="choice-swatch swatch-blue" aria-hidden="true"></span>
+          <span data-i18n="color_blue">青</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameover-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+    <div class="modal-card gameover-card">
+      <div id="gameover-icon" class="gameover-icon" aria-hidden="true">🏆</div>
+      <h2 id="gameover-title" class="modal-title"></h2>
+      <p id="gameover-subtitle" class="gameover-subtitle"></p>
+
+      <div class="gameover-stats">
+        <div class="stat-box">
+          <span class="stat-label" data-i18n="stat_score">スコア</span>
+          <strong id="stat-score-value">0 pt</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label" data-i18n="stat_turns">ターン数</span>
+          <strong id="stat-turns-value">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label" data-i18n="stat_difficulty">難易度</span>
+          <strong id="stat-diff-value">-</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label" data-i18n="stat_remaining">相手の残り手札</span>
+          <strong id="stat-remaining-value">0</strong>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="modal-replay-btn" class="primary-btn" data-i18n="play_again">もう一度遊ぶ</button>
+        <button type="button" id="modal-close-btn" class="secondary-btn" data-i18n="close_btn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../common/storage.js" defer></script>
+  <script src="../ga-tracker.js" defer></script>
+  <script src="../score-api.js" defer></script>
+  <script src="./game.js" defer></script>
+</body>
+</html>

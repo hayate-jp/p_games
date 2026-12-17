@@ -29,6 +29,7 @@
     mnkr: { order: 'desc', unitJa: '個', unitEn: 'stones', labelJa: 'マンカラ', labelEn: 'Mancala' },
     hnfd: { order: 'desc', unitJa: '文', unitEn: 'pts', labelJa: '花札', labelEn: 'Hanafuda' },
     sltr: { order: 'desc', unitJa: 'pt', unitEn: 'pts', labelJa: 'ソリティア', labelEn: 'Solitaire' },
+    uno: { order: 'desc', unitJa: 'pt', unitEn: 'pts', labelJa: 'UNO', labelEn: 'UNO' },
     sudoku: { order: 'asc', unitJa: '秒', unitEn: 's', labelJa: '数独', labelEn: 'Sudoku', format: 'time' },
     mns: { order: 'asc', unitJa: '秒', unitEn: 's', labelJa: 'マインスイーパー', labelEn: 'Minesweeper', format: 'time' },
     ttls: { order: 'desc', unitJa: 'pt', unitEn: 'pts', labelJa: 'テトリス', labelEn: 'Tetris NEO' },
