@@ -130,6 +130,7 @@ body {
 .secondary-btn,
 .control-select,
 .ai-toggle-btn,
+.nocall-toggle-btn,
 .speed-preset-btn {
   border-radius: 8px;
   border: 1px solid var(--surface-border);
@@ -216,19 +217,32 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* AI Toggle Button */
-.ai-toggle-btn {
+/* AI & No-Call Toggle Buttons */
+.ai-toggle-btn,
+.nocall-toggle-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-.ai-dot {
+.ai-dot,
+.nocall-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: #64748b;
   transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.nocall-toggle-btn.is-on {
+  border-color: rgba(56, 189, 248, 0.7);
+  background: rgba(14, 165, 233, 0.2);
+  color: #bae6fd;
+}
+
+.nocall-toggle-btn.is-on .nocall-dot {
+  background: #38bdf8;
+  box-shadow: 0 0 8px #38bdf8;
 }
 
 .ai-toggle-btn.is-on {
@@ -1093,6 +1107,7 @@ button.mj-tile.is-disabled {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -1100,6 +1115,58 @@ button.mj-tile.is-disabled {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.ai-header-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ai-mode-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border-radius: 9px;
+  background: rgba(11, 18, 32, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.ai-mode-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 7px;
+  padding: 4px 9px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.ai-mode-btn:hover {
+  color: var(--text);
+  background: rgba(30, 41, 59, 0.75);
+}
+
+.ai-mode-btn.is-active[data-ai-mode="speed"] {
+  background: rgba(14, 165, 233, 0.24);
+  border-color: rgba(56, 189, 248, 0.65);
+  color: #bae6fd;
+}
+
+.ai-mode-btn.is-active[data-ai-mode="balance"] {
+  background: rgba(16, 185, 129, 0.24);
+  border-color: rgba(52, 211, 153, 0.65);
+  color: #a7f3d0;
+}
+
+.ai-mode-btn.is-active[data-ai-mode="power"] {
+  background: rgba(245, 158, 11, 0.26);
+  border-color: rgba(251, 191, 36, 0.72);
+  color: #fef08a;
 }
 
 .ai-panel-title {

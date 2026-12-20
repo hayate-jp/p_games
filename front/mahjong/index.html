@@ -54,6 +54,10 @@
       </div>
 
       <div class="control-actions">
+        <button type="button" id="no-call-toggle-btn" class="nocall-toggle-btn" aria-pressed="false">
+          <span class="nocall-dot" aria-hidden="true"></span>
+          <span id="no-call-toggle-label" data-i18n="no_call_off">鳴きなし: OFF</span>
+        </button>
         <button type="button" id="ai-toggle-btn" class="ai-toggle-btn is-on" aria-pressed="true">
           <span class="ai-dot" aria-hidden="true"></span>
           <span id="ai-toggle-label" data-i18n="ai_support_on">AI打牌サポート: ON</span>
@@ -222,9 +226,16 @@
         <div class="ai-panel-header">
           <div class="ai-panel-title-wrap">
             <span class="ai-badge-icon" aria-hidden="true">🤖</span>
-            <h2 class="ai-panel-title" data-i18n="ai_panel_title">AI打牌サポート（河×手牌 最大打点解析）</h2>
+            <h2 class="ai-panel-title" data-i18n="ai_panel_title">AI打牌サポート（河×手牌 多面解析）</h2>
           </div>
-          <span id="ai-shanten-pill" class="ai-shanten-pill">-</span>
+          <div class="ai-header-right">
+            <div class="ai-mode-group" role="group" aria-label="AI strategy mode">
+              <button type="button" class="ai-mode-btn" data-ai-mode="speed" data-i18n="ai_mode_speed">⚡ 速攻</button>
+              <button type="button" class="ai-mode-btn is-active" data-ai-mode="balance" data-i18n="ai_mode_balance">⚖️ バランス</button>
+              <button type="button" class="ai-mode-btn" data-ai-mode="power" data-i18n="ai_mode_power">🔥 高打点</button>
+            </div>
+            <span id="ai-shanten-pill" class="ai-shanten-pill">-</span>
+          </div>
         </div>
         <div id="ai-panel-body" class="ai-panel-body">
           <div class="ai-rec-main">

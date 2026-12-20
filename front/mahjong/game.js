@@ -11,6 +11,42 @@
     fast: 350
   };
 
+  const AI_PROFILES = {
+    speed: {
+      shantenMult: 1.25,
+      ukeireMult: 2.15,
+      tenpaiWaitPower: 1.45,
+      tenpaiPtsPower: 0.48,
+      valueMult: 0.35,
+      doraKeepMult: 0.52,
+      yakuChaseMult: 0.45,
+      shapeMult: 1.5,
+      riichiDefMult: 0.78
+    },
+    balance: {
+      shantenMult: 1.0,
+      ukeireMult: 1.15,
+      tenpaiWaitPower: 1.0,
+      tenpaiPtsPower: 1.0,
+      valueMult: 1.0,
+      doraKeepMult: 1.0,
+      yakuChaseMult: 1.0,
+      shapeMult: 1.0,
+      riichiDefMult: 1.0
+    },
+    power: {
+      shantenMult: 0.78,
+      ukeireMult: 0.55,
+      tenpaiWaitPower: 0.58,
+      tenpaiPtsPower: 1.42,
+      valueMult: 2.4,
+      doraKeepMult: 2.2,
+      yakuChaseMult: 2.0,
+      shapeMult: 0.85,
+      riichiDefMult: 0.68
+    }
+  };
+
   const WIND_CHARS_JA = ['東', '南', '西', '北'];
   const WIND_CHARS_EN = ['E', 'S', 'W', 'N'];
   const MAN_KANJI = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
@@ -42,6 +78,8 @@
       speed_fast: 'サクサク',
       ai_support_on: 'AI打牌サポート: ON',
       ai_support_off: 'AI打牌サポート: OFF',
+      no_call_on: '鳴きなし: ON',
+      no_call_off: '鳴きなし: OFF',
       best_label: 'ベスト',
       reset_btn: '新規対局',
       dora_label: 'ドラ表示',
@@ -51,7 +89,10 @@
       cpu_toimen: 'CPU 対面',
       cpu_kami: 'CPU 上家',
       tsumo_slot_label: 'ツモ',
-      ai_panel_title: 'AI打牌サポート（河×手牌 最大打点解析）',
+      ai_panel_title: 'AI打牌サポート（河×手牌 多面解析）',
+      ai_mode_speed: '⚡ 速攻',
+      ai_mode_balance: '⚖️ バランス',
+      ai_mode_power: '🔥 高打点',
       next_round_btn: '次の局へ',
       final_result_btn: '最終結果を見る',
       final_score_label: '最終持ち点',
@@ -134,6 +175,8 @@
       speed_fast: 'Fast',
       ai_support_on: 'AI Advisor: ON',
       ai_support_off: 'AI Advisor: OFF',
+      no_call_on: 'No Calls: ON',
+      no_call_off: 'No Calls: OFF',
       best_label: 'Best',
       reset_btn: 'New Match',
       dora_label: 'Dora Ind.',
@@ -143,7 +186,10 @@
       cpu_toimen: 'CPU Across',
       cpu_kami: 'CPU Left',
       tsumo_slot_label: 'Draw',
-      ai_panel_title: 'AI Discard Advisor (River × Hand Max EV)',
+      ai_panel_title: 'AI Discard Advisor (Multi-Mode Pro Analysis)',
+      ai_mode_speed: '⚡ Speed',
+      ai_mode_balance: '⚖️ Balance',
+      ai_mode_power: '🔥 High Score',
       next_round_btn: 'Next Hand',
       final_result_btn: 'Final Results',
       final_score_label: 'Final Points',
@@ -215,6 +261,8 @@
     speedPresetBtns: Array.from(document.querySelectorAll('.speed-preset-btn')),
     aiToggleBtn: document.getElementById('ai-toggle-btn'),
     aiToggleLabel: document.getElementById('ai-toggle-label'),
+    noCallToggleBtn: document.getElementById('no-call-toggle-btn'),
+    noCallToggleLabel: document.getElementById('no-call-toggle-label'),
     bestValue: document.getElementById('best-value'),
     resetBtn: document.getElementById('reset-btn'),
     rulesToggleBtn: document.getElementById('rules-toggle-btn'),
@@ -234,6 +282,7 @@
     shantenBadge: document.getElementById('shanten-badge'),
     tsumoSlot: document.getElementById('tsumo-slot'),
     aiPanel: document.getElementById('ai-panel'),
+    aiModeBtns: Array.from(document.querySelectorAll('.ai-mode-btn')),
     aiShantenPill: document.getElementById('ai-shanten-pill'),
     aiRecTile: document.getElementById('ai-rec-tile'),
     aiRecHeadline: document.getElementById('ai-rec-headline'),
@@ -281,6 +330,8 @@
     mode: store ? store.getEnum('mode', ['tonpu', 'onehand', 'hanchan'], 'tonpu') : 'tonpu',
     cpuSpeedMs: clampNumber(store ? store.getNumber('cpu_speed_ms', 800) : 800, 300, 2500),
     aiEnabled: store ? store.getBoolean('ai_enabled', true) : true,
+    noCall: store ? store.getBoolean('no_call', false) : false,
+    aiMode: store ? store.getEnum('ai_mode', ['speed', 'balance', 'power'], 'balance') : 'balance',
     bestScore: store ? store.getNumber('best_score', 25000) : 25000,
     totalWins: store ? store.getNumber('total_wins', 0) : 0,
     totalGames: store ? store.getNumber('total_games', 0) : 0,
@@ -945,7 +996,7 @@
       }
     }
     let uraCount = 0;
-    if (player.riichi) {
+    if (player.riichi && !cfg.ignoreUra) {
       const uraTypes = state.uraIndicators.slice(0, state.doraIndicators.length).map(function (u) {
         return doraFromIndicator(u.type);
       });
@@ -1286,7 +1337,188 @@
     return totalDanger;
   }
 
-  function estimateHandPotential(tiles13, openMelds, seat) {
+  function isYakuhaiForSeat(tileType, seat) {
+    if (tileType >= 31) return true;
+    const seatWindType = 27 + ((seat - state.dealerSeat + 4) % 4);
+    const roundWindType = 27 + state.roundWind;
+    return tileType === seatWindType || tileType === roundWindType;
+  }
+
+  function evalTileConnectivity(tileType, counts13, doraTypes, seat, remCounts) {
+    // Measures how valuable keeping this tile is (higher = more valuable to keep)
+    let val = 0;
+    const isDora = doraTypes.indexOf(tileType) !== -1;
+    if (isDora) val += 140;
+
+    if (isHonor(tileType)) {
+      const yakuhai = isYakuhaiForSeat(tileType, seat);
+      const cnt = counts13[tileType];
+      const live = remCounts ? remCounts[tileType] : 2;
+      if (cnt >= 2) {
+        val += yakuhai ? 85 + live * 14 : 35 + live * 6;
+      } else {
+        // Isolated honor: guest wind (オタ風) is lowest priority, yakuhai with live copies slightly higher
+        val += yakuhai ? (live >= 2 ? 16 : 4) : 0;
+      }
+      return val;
+    }
+
+    const n = tileNum(tileType);
+    // Base middle-tile efficiency (4,5,6 > 3,7 > 2,8 > 1,9)
+    const centerTable = [0, 8, 18, 28, 36, 40, 36, 28, 18, 8];
+    val += centerTable[n];
+
+    // Adjacency / taatsu & follow-up connectivity
+    const hasM2 = n >= 3 && counts13[tileType - 2] > 0;
+    const hasM1 = n >= 2 && counts13[tileType - 1] > 0;
+    const hasP1 = n <= 8 && counts13[tileType + 1] > 0;
+    const hasP2 = n <= 7 && counts13[tileType + 2] > 0;
+    const sameCnt = counts13[tileType];
+
+    // Ryanmen (2-3..7-8) vs Penchan (1-2, 8-9)
+    if (hasM1) val += n >= 3 && n <= 8 ? 44 : 16;
+    if (hasP1) val += n >= 2 && n <= 7 ? 44 : 16;
+    if (hasM2) val += 18;
+    if (hasP2) val += 18;
+    if (sameCnt >= 2) val += 34;
+
+    // Dora-adjacent bonus (can form a sequence with Dora)
+    for (let d = 0; d < doraTypes.length; d++) {
+      const dt = doraTypes[d];
+      if (!isHonor(dt) && tileSuit(dt) === tileSuit(tileType)) {
+        const diff = Math.abs(dt - tileType);
+        if (diff === 1) val += 36;
+        else if (diff === 2) val += 16;
+      }
+    }
+
+    return val;
+  }
+
+  function evalHandShapeQuality(counts13, openMelds, doraTypes, seat, remCounts) {
+    let quality = 0;
+    // Count ryanmen shapes, good floating tiles, and penalize dead/isolated honors
+    for (let tType = 0; tType < 34; tType++) {
+      const c = counts13[tType];
+      if (c === 0) continue;
+
+      if (isHonor(tType)) {
+        const yakuhai = isYakuhaiForSeat(tType, seat);
+        const live = remCounts ? remCounts[tType] : 2;
+        if (c === 1) {
+          // Isolated guest wind hurts efficiency; dead yakuhai hurts too
+          quality -= yakuhai ? (live >= 2 ? 6 : 22) : 30;
+        } else if (c === 2) {
+          quality += yakuhai ? (live > 0 ? 55 : 5) : 18;
+        } else if (c >= 3) {
+          quality += yakuhai ? 90 : 45;
+        }
+      } else {
+        const n = tileNum(tType);
+        // Middle tile preference
+        if (n >= 3 && n <= 7) quality += 10 * c;
+        else if (n === 2 || n === 8) quality += 4 * c;
+        else quality -= 6 * c;
+
+        // Ryanmen bonus (count once per adjacent pair)
+        if (n >= 2 && n <= 7 && counts13[tType + 1] > 0) {
+          quality += 32;
+        }
+        // Dora-adjacent bonus
+        for (let d = 0; d < doraTypes.length; d++) {
+          const dt = doraTypes[d];
+          if (!isHonor(dt) && tileSuit(dt) === tileSuit(tType) && Math.abs(dt - tType) === 1) {
+            quality += 18;
+          }
+        }
+      }
+    }
+    return quality;
+  }
+
+  function evaluateTenpaiExact(player, tiles13, usefulTypes, remCounts) {
+    const tempPlayer = {
+      seat: player.seat,
+      hand: tiles13,
+      melds: player.melds,
+      riichi: player.riichi,
+      ippatsu: false,
+      river: player.river
+    };
+
+    const riverTypes = new Set(player.river.map(function (r) { return r.tile.type; }));
+    let isFuriten = false;
+    for (let i = 0; i < usefulTypes.length; i++) {
+      if (riverTypes.has(usefulTypes[i])) {
+        isFuriten = true;
+        break;
+      }
+    }
+
+    const isMenzen = player.melds.every(function (m) { return m.type === 'ankan'; });
+    // If menzen and not yet riichi, simulate riichi+1 han potential for EV comparison
+    const simPlayer = {
+      seat: tempPlayer.seat,
+      hand: tempPlayer.hand,
+      melds: tempPlayer.melds,
+      riichi: tempPlayer.riichi || isMenzen,
+      ippatsu: false,
+      river: tempPlayer.river
+    };
+
+    let validWaitCount = 0;
+    let weightedPtsSum = 0;
+    let bestYakuJa = [];
+    let bestYakuEn = [];
+    let bestPts = 0;
+
+    for (let i = 0; i < usefulTypes.length; i++) {
+      const wt = usefulTypes[i];
+      const avail = remCounts ? remCounts[wt] : 1;
+      if (avail <= 0) continue;
+
+      const fakeTile = { id: -999, type: wt, isRed: false };
+      const tsumoRes = evaluateWin(simPlayer, fakeTile, { isTsumo: true, ignoreUra: true });
+      const ronRes = !isFuriten ? evaluateWin(simPlayer, fakeTile, { isTsumo: false, ignoreUra: true }) : null;
+
+      if (!tsumoRes && !ronRes) continue; // Yaku-less wait!
+
+      const avgPts =
+        tsumoRes && ronRes
+          ? Math.round(tsumoRes.points.total * 0.45 + ronRes.points.total * 0.55)
+          : tsumoRes
+            ? Math.round(tsumoRes.points.total * (isFuriten ? 0.55 : 0.8))
+            : ronRes.points.total;
+
+      validWaitCount += avail;
+      weightedPtsSum += avgPts * avail;
+
+      const ref = ronRes || tsumoRes;
+      if (avgPts > bestPts && ref) {
+        bestPts = avgPts;
+        const filteredJa = ref.yaku
+          .filter(function (y) { return y.ja !== 'ドラ' && y.ja !== '赤ドラ' && y.ja !== '裏ドラ'; })
+          .map(function (y) { return y.ja; });
+        const filteredEn = ref.yaku
+          .filter(function (y) { return y.en !== 'Dora' && y.en !== 'Red Dora' && y.en !== 'Ura Dora'; })
+          .map(function (y) { return y.en; });
+        const nonRiichiJa = filteredJa.filter(function (n) { return n !== '立直' && n !== '門前清自摸和'; });
+        const nonRiichiEn = filteredEn.filter(function (n) { return n !== 'Riichi' && n !== 'Menzen Tsumo'; });
+        bestYakuJa = nonRiichiJa.length > 0 ? nonRiichiJa : filteredJa;
+        bestYakuEn = nonRiichiEn.length > 0 ? nonRiichiEn : filteredEn;
+      }
+    }
+
+    return {
+      validWaitCount: validWaitCount,
+      avgPts: validWaitCount > 0 ? Math.round(weightedPtsSum / validWaitCount) : 0,
+      isFuriten: isFuriten,
+      yakuTagsJa: bestYakuJa,
+      yakuTagsEn: bestYakuEn
+    };
+  }
+
+  function estimateHandPotential(tiles13, openMelds, seat, remCounts) {
     const counts = handToCounts(tiles13);
     const isMenzen = openMelds.every(function (m) { return m.type === 'ankan'; });
     const doraTypes = getActiveDoraTypes();
@@ -1300,12 +1532,14 @@
       }
     }
 
+    const allCounts = handToCounts(allTiles);
+    const totalLen = allTiles.length;
     let doraCnt = 0;
     let termHonorCnt = 0;
     const suitTotals = [0, 0, 0];
     let honorTotal = 0;
 
-    for (let i = 0; i < allTiles.length; i++) {
+    for (let i = 0; i < totalLen; i++) {
       const tObj = allTiles[i];
       if (tObj.isRed) doraCnt++;
       for (let d = 0; d < doraTypes.length; d++) {
@@ -1317,23 +1551,33 @@
     }
 
     let estHan = doraCnt;
+    let yakuChaseHan = 0; // High-ceiling yaku bonus (Flush, Sanshoku, Ittsuu, Chiitoi, Toitoi)
     const yakuTagsJa = [];
     const yakuTagsEn = [];
 
     if (isMenzen) {
-      estHan += 1.25; // Riichi + potential Tsumo/Ippatsu
+      estHan += 1.15; // Riichi + Tsumo potential
     }
 
-    // Tanyao potential
-    if (termHonorCnt === 0) {
-      estHan += 1.0;
-      yakuTagsJa.push('タンヤオ');
-      yakuTagsEn.push('Tanyao');
-    } else if (termHonorCnt <= 1 && openMelds.every(function (m) { return m.tiles.every(function (x) { return isSimple(x.type); }); })) {
-      estHan += 0.45;
+    // Smooth Tanyao potential
+    const openAllSimples = openMelds.every(function (m) {
+      return m.tiles.every(function (x) { return isSimple(x.type); });
+    });
+    if (openAllSimples) {
+      if (termHonorCnt === 0) {
+        estHan += 1.0;
+        yakuTagsJa.push('タンヤオ');
+        yakuTagsEn.push('Tanyao');
+      } else if (termHonorCnt === 1) {
+        estHan += 0.5;
+        yakuTagsJa.push('タンヤオ');
+        yakuTagsEn.push('Tanyao');
+      } else if (termHonorCnt === 2) {
+        estHan += 0.18;
+      }
     }
 
-    // Yakuhai triplets / pairs
+    // Yakuhai triplets / live pairs
     const yakuhaiTypes = [31, 32, 33, roundWindType, seatWindType];
     const countedY = new Set();
     let yakuhaiHits = 0;
@@ -1342,11 +1586,13 @@
       if (countedY.has(yt)) continue;
       countedY.add(yt);
       const openHit = openMelds.some(function (m) { return m.tiles[0].type === yt; });
+      const live = remCounts ? remCounts[yt] : 2;
       if (openHit || counts[yt] >= 3) {
         estHan += 1.0;
         yakuhaiHits++;
-      } else if (counts[yt] === 2) {
-        estHan += 0.55;
+      } else if (counts[yt] === 2 && live > 0) {
+        estHan += live >= 2 ? 0.55 : 0.3;
+        yakuhaiHits++;
       }
     }
     if (yakuhaiHits > 0) {
@@ -1354,53 +1600,108 @@
       yakuTagsEn.push('Yakuhai');
     }
 
-    // Flush potential (Honitsu / Chinitsu)
+    // Honest Flush potential based on remaining off-suit tiles (strictly rewards cutting off-suit tiles!)
     const maxSuit = Math.max(suitTotals[0], suitTotals[1], suitTotals[2]);
-    if (maxSuit >= 11 && honorTotal === 0) {
-      estHan += 4.5;
+    const offSuitNoHonor = totalLen - maxSuit;
+    const offSuitWithHonor = totalLen - (maxSuit + honorTotal);
+
+    if (offSuitNoHonor <= 2 && honorTotal === 0) {
+      const chinitsuHan = offSuitNoHonor === 0 ? 5.5 : offSuitNoHonor === 1 ? 3.8 : 2.1;
+      estHan += chinitsuHan;
+      yakuChaseHan += chinitsuHan;
       yakuTagsJa.push('清一色');
       yakuTagsEn.push('Full Flush');
-    } else if (maxSuit + honorTotal >= 11 && maxSuit >= 7) {
-      estHan += isMenzen ? 2.4 : 1.7;
+    } else if (offSuitWithHonor <= 2 && maxSuit >= 7) {
+      const baseF = isMenzen ? 2.6 : 1.8;
+      const honitsuHan = offSuitWithHonor === 0 ? baseF : offSuitWithHonor === 1 ? baseF * 0.72 : baseF * 0.38;
+      estHan += honitsuHan;
+      yakuChaseHan += honitsuHan;
       yakuTagsJa.push('混一色');
       yakuTagsEn.push('Half Flush');
     }
 
-    // Pinfu potential (menzen, few honors, sequences)
+    // Sanshoku Doujun (三色同順) progression detection
+    let bestSanshokuHits = 0;
+    for (let start = 0; start <= 6; start++) {
+      let hits = 0;
+      let suitsCovered = 0;
+      for (let su = 0; su < 3; su++) {
+        let suHits = 0;
+        for (let off = 0; off < 3; off++) {
+          if (allCounts[su * 9 + start + off] > 0) suHits++;
+        }
+        hits += suHits;
+        if (suHits >= 2) suitsCovered++;
+      }
+      if (suitsCovered === 3 && hits > bestSanshokuHits) {
+        bestSanshokuHits = hits;
+      }
+    }
+    if (bestSanshokuHits >= 7) {
+      const sHan = (isMenzen ? 1.8 : 0.95) * (bestSanshokuHits >= 8 ? 1.0 : 0.6);
+      estHan += sHan;
+      yakuChaseHan += sHan;
+      yakuTagsJa.push('三色同順');
+      yakuTagsEn.push('Sanshoku');
+    }
+
+    // Ittsuu (一気通貫) progression detection
+    let bestIttsuuUnique = 0;
+    for (let su = 0; su < 3; su++) {
+      let uniq = 0;
+      for (let off = 0; off < 9; off++) {
+        if (allCounts[su * 9 + off] > 0) uniq++;
+      }
+      if (uniq > bestIttsuuUnique) bestIttsuuUnique = uniq;
+    }
+    if (bestIttsuuUnique >= 7) {
+      const iHan = (isMenzen ? 1.7 : 0.9) * (bestIttsuuUnique >= 8 ? 1.0 : 0.55);
+      estHan += iHan;
+      yakuChaseHan += iHan;
+      yakuTagsJa.push('一気通貫');
+      yakuTagsEn.push('Pure Straight');
+    }
+
+    // Pinfu / Chiitoitsu / Triplets
     let pairs = 0;
     let triplets = 0;
+    let ryanmenCount = 0;
     for (let i = 0; i < 34; i++) {
       if (counts[i] >= 3) triplets++;
       else if (counts[i] === 2) pairs++;
+      if (i < 27 && i % 9 >= 1 && i % 9 <= 6 && counts[i] > 0 && counts[i + 1] > 0) {
+        ryanmenCount++;
+      }
     }
-    if (isMenzen && honorTotal <= 1 && triplets === 0) {
-      estHan += 0.8;
+    if (isMenzen && honorTotal === 0 && triplets === 0 && ryanmenCount >= 2) {
+      estHan += 0.7;
       yakuTagsJa.push('ピンフ');
       yakuTagsEn.push('Pinfu');
     }
 
-    // Chiitoitsu potential
     if (openMelds.length === 0 && pairs >= 5) {
       estHan += 1.6;
+      yakuChaseHan += 1.4;
       yakuTagsJa.push('七対子');
       yakuTagsEn.push('Seven Pairs');
     }
 
-    // Toitoi / Sanankou potential
     if (triplets + openMelds.filter(function (m) { return m.type !== 'chi'; }).length >= 3) {
       estHan += 1.5;
+      yakuChaseHan += 1.3;
       yakuTagsJa.push('トイトイ/三暗刻');
       yakuTagsEn.push('Triplets');
     }
 
-    // Convert estimated Han to expected point value
+    // Honest continuous expected points (realistic 1-han ~1500 to Baiman 16000)
     const isDealer = seat === state.dealerSeat;
-    const hanRounded = Math.max(1, Math.min(8, Math.round(estHan)));
-    const ptsTable = [0, 1500, 2600, 5200, 7700, 8000, 12000, 12000, 16000];
-    const expectedPts = Math.round(ptsTable[hanRounded] * (isDealer ? 1.5 : 1.0));
+    const rawPts = 1050 * Math.pow(1.58, Math.min(6.0, Math.max(0.4, estHan)));
+    const cappedPts = Math.min(16000, rawPts);
+    const expectedPts = Math.round((cappedPts * (isDealer ? 1.5 : 1.0)) / 100) * 100;
 
     return {
       estHan: estHan,
+      yakuChaseHan: yakuChaseHan,
       doraCount: doraCnt,
       expectedPts: expectedPts,
       yakuTagsJa: yakuTagsJa,
@@ -1408,12 +1709,15 @@
     };
   }
 
-  function evaluateDiscardCandidates(seat, allowedTileIds) {
+  function evaluateDiscardCandidates(seat, allowedTileIds, modeOverride) {
+    const modeName = modeOverride || (seat === 0 ? state.aiMode : 'balance');
+    const profile = AI_PROFILES[modeName] || AI_PROFILES.balance;
     const p = state.players[seat];
     const allHand = p.hand.slice();
     if (p.drawnTile) allHand.push(p.drawnTile);
 
     const remCounts = getRemainingCounts(seat);
+    const doraTypes = getActiveDoraTypes();
     const anyOppRiichi = state.players.some(function (op, idx) {
       return idx !== seat && op.riichi;
     });
@@ -1428,7 +1732,6 @@
       if (seenKeys.has(dedupKey)) continue;
       seenKeys.add(dedupKey);
 
-      // Build post-discard 13-tile hand
       const rest = [];
       for (let j = 0; j < allHand.length; j++) {
         if (j !== i) rest.push(allHand[j]);
@@ -1436,35 +1739,107 @@
 
       const counts13 = handToCounts(rest);
       const uke = calcUkeire(counts13, p.melds.length, remCounts);
-      const pot = estimateHandPotential(rest, p.melds, seat);
+      const pot = estimateHandPotential(rest, p.melds, seat, remCounts);
       const danger = calcTileDanger(cand.type, seat, remCounts);
+      const shapeQuality = evalHandShapeQuality(counts13, p.melds, doraTypes, seat, remCounts);
+      const cutTileValue = evalTileConnectivity(cand.type, counts13, doraTypes, seat, remCounts);
 
-      // Expected Value Score = Shanten efficiency + Ukeire * Score Potential - Safety Penalty
-      const shantenScore = (6 - uke.shanten) * 2400;
-      const ukeireFactor = Math.min(36, uke.count);
-      const evComponent = ukeireFactor * (pot.expectedPts / 48);
-      const doraBonus = pot.doraCount * 320;
-      const dangerWeight = anyOppRiichi
-        ? (uke.shanten === 0 ? 18 : uke.shanten === 1 ? 45 : 85)
-        : 10;
-      const safetyPenalty = danger * dangerWeight;
+      let effectiveUkeire = uke.count;
+      let expectedPts = pot.expectedPts;
+      let yakuTagsJa = pot.yakuTagsJa;
+      let yakuTagsEn = pot.yakuTagsEn;
+      let isFuriten = false;
+      let isYakuLessTenpai = false;
 
-      // Slight preference to cut isolated honors/terminals over middle tiles on ties
-      const shapeBonus = isHonor(cand.type) ? 40 : isTerminalOrHonor(cand.type) ? 20 : 0;
-      const score = shantenScore + evComponent + doraBonus + shapeBonus - safetyPenalty;
+      // Exact win evaluation when Tenpai (0-shanten)!
+      if (uke.shanten === 0) {
+        const exact = evaluateTenpaiExact(p, rest, uke.types, remCounts);
+        effectiveUkeire = exact.validWaitCount;
+        isFuriten = exact.isFuriten;
+        if (exact.validWaitCount > 0) {
+          expectedPts = exact.avgPts;
+          yakuTagsJa = exact.yakuTagsJa;
+          yakuTagsEn = exact.yakuTagsEn;
+        } else {
+          isYakuLessTenpai = true;
+          expectedPts = 0;
+          yakuTagsJa = [];
+          yakuTagsEn = [];
+        }
+      }
+
+      // Shanten base scaled by mode profile
+      const shantenBase = [120000, 72000, 40000, 20000, 9000, 3500, 1000];
+      let baseScore = shantenBase[Math.min(6, Math.max(0, uke.shanten))] * profile.shantenMult;
+
+      if (uke.shanten === 0 && isYakuLessTenpai) {
+        baseScore = 36000 * profile.shantenMult;
+      }
+
+      const evWeightByShanten = [1.0, 0.28, 0.10, 0.045, 0.025, 0.015, 0.01];
+      const sw = evWeightByShanten[Math.min(6, Math.max(0, uke.shanten))];
+
+      // Mode-specific acceptance vs point-value weighting
+      let ukeireScore = 0;
+      if (uke.shanten === 0) {
+        const waitTerm = Math.pow(Math.max(0, effectiveUkeire), profile.tenpaiWaitPower);
+        const ptsTerm = Math.pow(Math.max(1000, expectedPts) / 1000, profile.tenpaiPtsPower);
+        ukeireScore = waitTerm * ptsTerm * 950 * (isFuriten ? 0.48 : 1.0);
+      } else {
+        ukeireScore =
+          effectiveUkeire *
+          260 *
+          sw *
+          profile.ukeireMult *
+          (0.65 + (expectedPts / 6500) * profile.valueMult);
+      }
+
+      // Dora & high-score ceiling bonus (much stronger in Power mode, lighter in Speed mode)
+      const isCuttingDora = cand.isRed || doraTypes.indexOf(cand.type) !== -1;
+      const cutDoraPenalty = isCuttingDora ? 900 * profile.doraKeepMult * (uke.shanten === 0 ? 1.0 : Math.max(0.35, sw * 2.8)) : 0;
+      const yakuChaseBonus = pot.yakuChaseHan * 1450 * profile.yakuChaseMult * (uke.shanten === 0 ? 0.6 : Math.max(0.45, sw * 3.2));
+      const valueBonus =
+        (expectedPts * 0.28 * profile.valueMult + pot.doraCount * 460 * profile.doraKeepMult) *
+          (uke.shanten === 0 ? 1.0 : sw * 2.6) +
+        yakuChaseBonus;
+
+      // Shape & tile-efficiency tie-breaker
+      const shapeScore = (shapeQuality * 3.2 - cutTileValue * 1.4) * profile.shapeMult;
+
+      // Defense against opponent Riichi
+      let dangerPenalty = 0;
+      if (anyOppRiichi) {
+        const defMult =
+          uke.shanten === 0 && expectedPts >= 3900
+            ? 35
+            : uke.shanten === 0
+              ? 85
+              : uke.shanten === 1 && expectedPts >= 5200
+                ? 110
+                : 380;
+        dangerPenalty = danger * defMult * profile.riichiDefMult;
+      } else {
+        dangerPenalty = danger * (modeName === 'speed' ? 2.0 : 3.5);
+      }
+
+      const score = baseScore + ukeireScore + valueBonus + shapeScore - cutDoraPenalty - dangerPenalty;
 
       candidates.push({
         tile: cand,
+        mode: modeName,
         shanten: uke.shanten,
-        ukeire: uke.count,
+        ukeire: effectiveUkeire,
+        rawUkeire: uke.count,
         usefulTypes: uke.types,
-        expectedPts: pot.expectedPts,
+        expectedPts: expectedPts,
         estHan: pot.estHan,
         doraCount: pot.doraCount,
-        yakuTagsJa: pot.yakuTagsJa,
-        yakuTagsEn: pot.yakuTagsEn,
+        yakuTagsJa: yakuTagsJa,
+        yakuTagsEn: yakuTagsEn,
         danger: danger,
         anyOppRiichi: anyOppRiichi,
+        isFuriten: isFuriten,
+        isGuestWind: isHonor(cand.type) && !isYakuhaiForSeat(cand.type, seat),
         score: score
       });
     }
@@ -1479,60 +1854,110 @@
   function buildAiReason(best, second) {
     const en = isEn();
     const tags = en ? best.yakuTagsEn : best.yakuTagsJa;
+    const modeTag =
+      best.mode === 'speed'
+        ? (en ? '[Speed] ' : '【速攻】')
+        : best.mode === 'power'
+          ? (en ? '[High Score] ' : '【高打点】')
+          : (en ? '[Balance] ' : '【バランス】');
     const parts = [];
 
-    if (best.anyOppRiichi && best.danger < 12) {
+    if (best.anyOppRiichi && best.danger < 10 && best.shanten >= 1) {
       parts.push(
         en
-          ? 'Safe against opponent Riichi while preserving hand value'
-          : '相手リーチに対して安全度が高く、放銃リスクを抑えつつ打点を維持できます'
-      );
-    }
-
-    if (tags.length > 0) {
-      const tagStr = tags.slice(0, 2).join(en ? ' / ' : '・');
-      parts.push(
-        en
-          ? 'Targets ' + tagStr + (best.doraCount > 0 ? ' + Dora ' + best.doraCount : '') + ' for max expected points'
-          : tagStr + (best.doraCount > 0 ? '＋ドラ' + best.doraCount : '') + '狙いで打点期待値を最大化します'
-      );
-    } else if (best.doraCount > 0) {
-      parts.push(
-        en
-          ? 'Keeps ' + best.doraCount + ' Dora for higher scoring potential'
-          : 'ドラ' + best.doraCount + '枚を活かしつつ高打点を狙えます'
+          ? 'Defends safely against opponent Riichi (genbutsu/safe tile) while keeping hand options open'
+          : '相手リーチに対し安全度の高い牌（現物・安牌）で放銃リスクを抑えます'
       );
     }
 
     if (best.shanten === 0) {
+      if (best.ukeire > 0) {
+        const tagStr = tags.length > 0 ? (en ? ' (' + tags.slice(0, 2).join('/') + ')' : '（' + tags.slice(0, 2).join('・') + '）') : '';
+        parts.push(
+          en
+            ? 'Reaches Tenpai' + tagStr + ' with ' + best.ukeire + ' live winning tiles (~' + best.expectedPts + ' pts)'
+            : 'テンパイ確定' + tagStr + '！残り待ち ' + best.ukeire + '枚・期待打点 ' + best.expectedPts + '点です'
+        );
+      } else {
+        parts.push(
+          en
+            ? 'Tenpai shape, but waits are exhausted — consider pivoting'
+            : 'テンパイ形ですが待ちが枯れているため手替わり待ちです'
+        );
+      }
+    } else if (best.mode === 'power' && (tags.length > 0 || best.doraCount > 0)) {
+      const tagStr = tags.slice(0, 2).join(en ? ' / ' : '・');
       parts.push(
         en
-          ? 'Reaches Tenpai with ' + best.ukeire + ' remaining winning tiles'
-          : 'テンパイ形を維持し、山・河から残り有効牌 ' + best.ukeire + '枚を確保します'
-      );
-    } else if (isHonor(best.tile.type)) {
-      parts.push(
-        en
-          ? 'Discards isolated honor to maximize tile acceptance (' + best.ukeire + ' tiles)'
-          : '不要な字牌を整理して受け入れを最大化（有効牌 ' + best.ukeire + '枚）します'
+          ? 'Prioritizes ' + (tagStr || 'high value') + (best.doraCount > 0 ? ' + Dora ' + best.doraCount : '') + ' (~' + best.expectedPts + ' pts, ' + best.ukeire + ' live tiles)'
+          : (tagStr ? tagStr : '高打点ルート') + (best.doraCount > 0 ? '＋ドラ' + best.doraCount : '') + 'を最優先し、期待打点 ' + best.expectedPts + '点（有効牌 ' + best.ukeire + '枚）を狙います'
       );
     } else {
-      parts.push(
-        en
-          ? 'Maintains ' + best.shanten + '-shanten with ' + best.ukeire + ' live acceptance tiles'
-          : best.shanten + '向聴で残り有効牌 ' + best.ukeire + '枚の広い受け入れを確保します'
-      );
+      if (best.isGuestWind) {
+        parts.push(
+          en
+            ? 'Cuts useless guest wind to maximize tile acceptance (' + best.ukeire + ' live tiles)'
+            : '役にならないオタ風を切って受け入れを最大化（残り有効牌 ' + best.ukeire + '枚）します'
+        );
+      } else if (isHonor(best.tile.type)) {
+        parts.push(
+          en
+            ? 'Cuts isolated honor to keep ' + best.shanten + '-shanten with ' + best.ukeire + ' live tiles'
+            : '孤立した字牌を整理し、' + best.shanten + '向聴・有効牌 ' + best.ukeire + '枚の広い形を維持します'
+        );
+      } else if (isTerminalOrHonor(best.tile.type)) {
+        parts.push(
+          en
+            ? 'Cuts edge terminal to keep stronger middle tiles (' + best.ukeire + ' live tiles)'
+            : '効率の低い端牌(1・9)を切って中張牌を残し、有効牌 ' + best.ukeire + '枚を確保します'
+        );
+      } else {
+        parts.push(
+          en
+            ? 'Maintains ' + best.shanten + '-shanten with ' + best.ukeire + ' live acceptance tiles'
+            : best.shanten + '向聴で残り有効牌 ' + best.ukeire + '枚の最も広い受け入れを確保します'
+        );
+      }
+
+      if (tags.length > 0) {
+        const tagStr = tags.slice(0, 2).join(en ? ' / ' : '・');
+        parts.push(
+          en
+            ? 'Targets ' + tagStr + (best.doraCount > 0 ? ' + Dora ' + best.doraCount : '') + ' for higher expected points'
+            : tagStr + (best.doraCount > 0 ? '＋ドラ' + best.doraCount : '') + '狙いで打点期待値を高めます'
+        );
+      } else if (best.doraCount > 0) {
+        parts.push(
+          en
+            ? 'Preserves ' + best.doraCount + ' Dora for strong scoring potential'
+            : 'ドラ' + best.doraCount + '枚を活かして打点アップを狙います'
+        );
+      }
     }
 
-    if (second && best.expectedPts > second.expectedPts + 1500) {
-      parts.push(
-        en
-          ? 'Higher point ceiling than cutting ' + tileLabel(second.tile.type, second.tile.isRed)
-          : tileLabel(second.tile.type, second.tile.isRed) + '切りより打点期待値が優位です'
-      );
+    if (second && best.shanten === second.shanten) {
+      if (best.mode === 'speed' && best.ukeire > second.ukeire) {
+        parts.push(
+          en
+            ? 'Faster than cutting ' + tileLabel(second.tile.type, second.tile.isRed) + ' (' + second.ukeire + ' tiles)'
+            : tileLabel(second.tile.type, second.tile.isRed) + '切り（' + second.ukeire + '枚）より和了速度で優位です'
+        );
+      } else if (best.mode === 'power' && best.expectedPts > second.expectedPts + 800) {
+        parts.push(
+          en
+            ? 'Higher scoring ceiling than ' + tileLabel(second.tile.type, second.tile.isRed) + ' (~' + second.expectedPts + ' pts)'
+            : tileLabel(second.tile.type, second.tile.isRed) + '切り（' + second.expectedPts + '点）より高打点を狙えます'
+        );
+      } else if (best.ukeire > second.ukeire + 3) {
+        parts.push(
+          en
+            ? 'Wider acceptance than cutting ' + tileLabel(second.tile.type, second.tile.isRed) + ' (' + second.ukeire + ' tiles)'
+            : tileLabel(second.tile.type, second.tile.isRed) + '切り（' + second.ukeire + '枚）より受け入れが広くなります'
+        );
+      }
     }
 
-    return parts.slice(0, 2).join(en ? '. ' : '。') + (en ? '.' : '。');
+    return modeTag + parts.slice(0, 2).join(en ? '. ' : '。') + (en ? '.' : '。');
   }
 
   function updatePlayerAiAdvice() {
@@ -2378,8 +2803,8 @@
       }
     }
 
-    // 2. Check Player Pon / Kan / Chi
-    if (discardSeat !== 0 && state.wall.length > 0) {
+    // 2. Check Player Pon / Kan / Chi (skipped when "No Calls" mode is ON; Ron above is always offered)
+    if (!state.noCall && discardSeat !== 0 && state.wall.length > 0) {
       const p0 = state.players[0];
       const counts0 = handToCounts(p0.hand);
       const canPon = !p0.riichi && counts0[tile.type] >= 2;
@@ -3056,6 +3481,13 @@
     if (dom.aiToggleLabel) {
       dom.aiToggleLabel.textContent = t(state.aiEnabled ? 'ai_support_on' : 'ai_support_off');
     }
+    if (dom.noCallToggleBtn) {
+      dom.noCallToggleBtn.classList.toggle('is-on', state.noCall);
+      dom.noCallToggleBtn.setAttribute('aria-pressed', state.noCall ? 'true' : 'false');
+    }
+    if (dom.noCallToggleLabel) {
+      dom.noCallToggleLabel.textContent = t(state.noCall ? 'no_call_on' : 'no_call_off');
+    }
 
     // Center hub
     if (dom.roundLabel) dom.roundLabel.textContent = getRoundTitleText();
@@ -3244,6 +3676,11 @@
       const targetMs = SPEED_PRESETS[preset];
       btn.classList.toggle('is-active', Math.abs(state.cpuSpeedMs - targetMs) <= 60);
     });
+    dom.aiModeBtns.forEach(function (btn) {
+      const active = btn.dataset.aiMode === state.aiMode;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
   }
 
   function setCpuSpeedMs(ms) {
@@ -3324,11 +3761,48 @@
       );
     });
 
+    bindAction(dom.noCallToggleBtn, function () {
+      state.noCall = !state.noCall;
+      if (store) store.setBoolean('no_call', state.noCall);
+      track('no_call_toggle', { enabled: state.noCall });
+      // If currently prompted for a non-Ron call, auto-pass immediately
+      if (
+        state.noCall &&
+        state.phase === 'player_call' &&
+        state.pendingCallOptions &&
+        !state.pendingCallOptions.opts.ron
+      ) {
+        const nextSeat = (state.pendingCallOptions.discardSeat + 1) % 4;
+        hideActionBars();
+        state.pendingCallOptions = null;
+        renderAll();
+        beginTurnDraw(nextSeat, false, state.roundGen);
+        return;
+      }
+      renderAll();
+    });
+
     bindAction(dom.aiToggleBtn, function () {
       state.aiEnabled = !state.aiEnabled;
       if (store) store.setBoolean('ai_enabled', state.aiEnabled);
-      track('ai_hint_toggle', { enabled: state.aiEnabled });
+      track('ai_hint_toggle', { enabled: state.aiEnabled, mode: state.aiMode });
       renderAll();
+    });
+
+    dom.aiModeBtns.forEach(function (btn) {
+      bindAction(
+        btn,
+        function () {
+          const nextMode = btn.dataset.aiMode;
+          if (!AI_PROFILES[nextMode] || nextMode === state.aiMode) return;
+          state.aiMode = nextMode;
+          if (store) store.setString('ai_mode', state.aiMode);
+          track('ai_mode_change', { mode: state.aiMode });
+          updatePlayerAiAdvice();
+          renderAll();
+        },
+        120
+      );
     });
 
     bindAction(dom.resetBtn, function () {
