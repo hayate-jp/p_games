@@ -1777,12 +1777,22 @@
     flyer.style.top = fromRect.top + 'px';
     flyer.style.width = fromRect.width + 'px';
     flyer.style.height = fromRect.height + 'px';
+    flyer.style.transformOrigin = 'center center';
     dom.animLayer.appendChild(flyer);
 
-    const dx = toRect.left - fromRect.left;
-    const dy = toRect.top - fromRect.top;
-    const scaleX = toRect.width / Math.max(1, fromRect.width);
-    const scaleY = toRect.height / Math.max(1, fromRect.height);
+    const endRot = cfg.endRotateDeg || 0;
+    const isQuarterTurn = Math.abs(endRot % 180) === 90;
+    const targetW = isQuarterTurn ? toRect.height : toRect.width;
+    const targetH = isQuarterTurn ? toRect.width : toRect.height;
+
+    const fromCx = fromRect.left + fromRect.width / 2;
+    const fromCy = fromRect.top + fromRect.height / 2;
+    const toCx = toRect.left + toRect.width / 2;
+    const toCy = toRect.top + toRect.height / 2;
+    const dx = toCx - fromCx;
+    const dy = toCy - fromCy;
+    const scaleX = targetW / Math.max(1, fromRect.width);
+    const scaleY = targetH / Math.max(1, fromRect.height);
     const arcLift = cfg.arcLift !== undefined ? cfg.arcLift : -28;
 
     return new Promise(function (resolve) {
@@ -1804,7 +1814,7 @@
           const anim = flyer.animate(
             [
               {
-                transform: 'translate3d(0px, 0px, 0) scale(1, 1)',
+                transform: 'translate3d(0px, 0px, 0) rotate(0deg) scale(1, 1)',
                 opacity: cfg.startOpacity !== undefined ? cfg.startOpacity : 0.95
               },
               {
@@ -1813,7 +1823,9 @@
                   (dx * 0.48).toFixed(1) +
                   'px, ' +
                   (dy * 0.48 + arcLift).toFixed(1) +
-                  'px, 0) scale(' +
+                  'px, 0) rotate(' +
+                  (endRot * 0.65).toFixed(1) +
+                  'deg) scale(' +
                   (1 + (scaleX - 1) * 0.5 + 0.08).toFixed(3) +
                   ', ' +
                   (1 + (scaleY - 1) * 0.5 + 0.08).toFixed(3) +
@@ -1827,7 +1839,9 @@
                   dx.toFixed(1) +
                   'px, ' +
                   dy.toFixed(1) +
-                  'px, 0) scale(' +
+                  'px, 0) rotate(' +
+                  endRot +
+                  'deg) scale(' +
                   scaleX.toFixed(3) +
                   ', ' +
                   scaleY.toFixed(3) +
@@ -2266,7 +2280,12 @@
 
     // Animate flight from source tile into river landing cell
     const riverEl = dom.seats[seat].river;
-    const landingEl = riverEl ? riverEl.lastElementChild : null;
+    const lastIdx = p.river.length - 1;
+    const landingEl = riverEl
+      ? riverEl.querySelector('[data-river-index="' + lastIdx + '"]')
+      : null;
+    const seatBaseRot = [0, -90, 180, 90][seat] || 0;
+    const endRotateDeg = seatBaseRot + (isRiichiTile ? 90 : 0);
     if (fromRect && landingEl) {
       const toRect = landingEl.getBoundingClientRect();
       landingEl.classList.add('tile-anim-hidden');
@@ -2275,6 +2294,7 @@
         faceDown: false,
         duration: seat === 0 ? 270 : getAnimDuration(240),
         arcLift: -32,
+        endRotateDeg: endRotateDeg,
         tileClass: 'tile-river'
       });
       if (gen !== state.roundGen) return;
@@ -3106,10 +3126,20 @@
         ui.melds.appendChild(grp);
       }
 
-      // River
+      // River (Authentic 6 tiles per row, expanding outward in 3 rows from center hub)
       ui.river.innerHTML = '';
+      const riverRows = [
+        document.createElement('div'),
+        document.createElement('div'),
+        document.createElement('div')
+      ];
+      for (let rowIdx = 0; rowIdx < 3; rowIdx++) {
+        riverRows[rowIdx].className = 'river-row';
+        ui.river.appendChild(riverRows[rowIdx]);
+      }
       for (let r = 0; r < p.river.length; r++) {
         const entry = p.river[r];
+        const rowIdx = Math.min(2, Math.floor(r / 6));
         const isLast =
           state.lastDiscard &&
           state.lastDiscard.seat === s &&
@@ -3118,7 +3148,9 @@
           'tile-river' +
           (entry.isRiichiTile ? ' is-riichi-tile' : '') +
           (isLast ? ' is-last-discard' : '');
-        ui.river.appendChild(createTileEl(entry.tile, { className: cls, markDora: true }));
+        const tileEl = createTileEl(entry.tile, { className: cls, markDora: true });
+        tileEl.dataset.riverIndex = String(r);
+        riverRows[rowIdx].appendChild(tileEl);
       }
 
       // Hands

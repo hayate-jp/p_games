@@ -23,8 +23,12 @@
   /* Tile sizing tokens */
   --tile-w: 44px;
   --tile-h: 62px;
-  --river-w: 29px;
-  --river-h: 40px;
+  --river-w: 27px;
+  --river-h: 37px;
+  --river-gap: 2px;
+  --river-span: calc(var(--river-w) * 6 + var(--river-gap) * 5);
+  --river-depth: calc(var(--river-h) * 3 + var(--river-gap) * 2);
+  --hub-size: calc(var(--river-span) + 12px);
   --meld-w: 32px;
   --meld-h: 44px;
   --cpu-w: 22px;
@@ -465,54 +469,118 @@ body {
   max-width: 132px;
 }
 
-/* Center Arena & Rivers */
+/* Center Arena & Authentic 4-Way 6-Tile Rivers */
 .center-arena {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px;
-}
-
-.center-mid-row {
-  width: 100%;
-  display: grid;
-  grid-template-columns: minmax(90px, 1fr) minmax(195px, 240px) minmax(90px, 1fr);
-  gap: 8px;
-  align-items: center;
-}
-
-.river {
-  display: grid;
-  grid-template-columns: repeat(6, var(--river-w));
-  gap: 3px;
-  min-height: calc(var(--river-h) * 2 + 6px);
-  padding: 5px;
-  border-radius: 8px;
-  background: rgba(3, 20, 14, 0.32);
-  border: 1px dashed rgba(255, 255, 255, 0.1);
-  align-content: start;
   justify-content: center;
+  padding: 6px 4px;
 }
 
-.river-left,
+.river-square {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--river-depth) var(--hub-size) var(--river-depth);
+  grid-template-rows: var(--river-depth) var(--hub-size) var(--river-depth);
+  gap: 5px;
+  align-items: center;
+  justify-items: center;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(5, 34, 22, 0.58);
+  background: rgba(4, 30, 20, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.river-slot {
+  position: relative;
+  overflow: visible;
+}
+
+.river-slot-top {
+  grid-column: 2;
+  grid-row: 1;
+  width: var(--river-span);
+  height: var(--river-depth);
+}
+
+.river-slot-bottom {
+  grid-column: 2;
+  grid-row: 3;
+  width: var(--river-span);
+  height: var(--river-depth);
+}
+
+.river-slot-left {
+  grid-column: 1;
+  grid-row: 2;
+  width: var(--river-depth);
+  height: var(--river-span);
+}
+
+.river-slot-right {
+  grid-column: 3;
+  grid-row: 2;
+  width: var(--river-depth);
+  height: var(--river-span);
+}
+
+.river-inner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--river-span);
+  height: var(--river-depth);
+  display: flex;
+  flex-direction: column;
+  gap: var(--river-gap);
+  align-items: flex-start;
+  justify-content: flex-start;
+  transform-origin: center center;
+}
+
+.river-bottom {
+  transform: translate(-50%, -50%) rotate(0deg);
+}
+
+.river-top {
+  transform: translate(-50%, -50%) rotate(180deg);
+}
+
 .river-right {
-  grid-template-columns: repeat(3, var(--river-w));
-  min-height: calc(var(--river-h) * 3 + 10px);
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+.river-left {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.river-row {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: var(--river-gap);
+  min-height: var(--river-h);
 }
 
 /* Center Hub */
 .center-hub {
-  background: linear-gradient(180deg, rgba(10, 22, 34, 0.92), rgba(7, 17, 27, 0.96));
-  border: 1.5px solid rgba(251, 191, 36, 0.36);
-  border-radius: 12px;
-  padding: 8px 10px;
+  grid-column: 2;
+  grid-row: 2;
+  width: var(--hub-size);
+  height: var(--hub-size);
+  background: linear-gradient(180deg, rgba(10, 22, 34, 0.94), rgba(7, 17, 27, 0.98));
+  border: 2px solid rgba(251, 191, 36, 0.42);
+  border-radius: 10px;
+  padding: 8px 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+  box-shadow:
+    inset 0 0 14px rgba(0, 0, 0, 0.55),
+    0 6px 18px rgba(0, 0, 0, 0.42);
 }
 
 .hub-top-row {
@@ -899,7 +967,8 @@ button.mj-tile.is-disabled {
 
 .mj-tile.tile-river.is-riichi-tile {
   transform: rotate(90deg);
-  margin: 0 4px;
+  margin: 0 calc((var(--river-h) - var(--river-w)) / 2 + 1px);
+  align-self: center;
 }
 
 .mj-tile.tile-meld {
@@ -1304,8 +1373,9 @@ button.mj-tile.is-disabled {
   :root {
     --tile-w: 36px;
     --tile-h: 52px;
-    --river-w: 24px;
-    --river-h: 34px;
+    --river-w: 22px;
+    --river-h: 31px;
+    --river-gap: 2px;
     --meld-w: 26px;
     --meld-h: 36px;
     --cpu-w: 16px;
@@ -1316,8 +1386,19 @@ button.mj-tile.is-disabled {
     grid-template-columns: 112px minmax(0, 1fr) 112px;
   }
 
-  .center-mid-row {
-    grid-template-columns: minmax(76px, 1fr) minmax(160px, 200px) minmax(76px, 1fr);
+  .hub-dora-row {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .mj-tile.tile-dora {
+    width: 21px;
+    height: 29px;
+  }
+
+  .mj-tile.tile-back.tile-dora {
+    width: 21px;
+    height: 29px;
   }
 }
 
@@ -1325,8 +1406,10 @@ button.mj-tile.is-disabled {
   :root {
     --tile-w: 28px;
     --tile-h: 42px;
-    --river-w: 21px;
-    --river-h: 30px;
+    --river-w: 17px;
+    --river-h: 24px;
+    --river-gap: 1.5px;
+    --hub-size: 118px;
     --meld-w: 22px;
     --meld-h: 32px;
     --cpu-w: 13px;
@@ -1363,15 +1446,32 @@ button.mj-tile.is-disabled {
     max-width: none;
   }
 
-  .center-mid-row {
-    grid-template-columns: 1fr;
-    gap: 6px;
+  .river-square {
+    padding: 5px;
+    gap: 3px;
   }
 
-  .river-left,
-  .river-right {
-    grid-template-columns: repeat(6, var(--river-w));
-    min-height: calc(var(--river-h) + 8px);
+  .center-hub {
+    padding: 4px;
+    gap: 3px;
+  }
+
+  .round-badge {
+    font-size: 0.78rem;
+  }
+
+  .honba-badge,
+  .dora-caption,
+  .wall-pill,
+  .kyotaku-pill,
+  .turn-banner {
+    font-size: 0.62rem;
+  }
+
+  .mj-tile.tile-dora,
+  .mj-tile.tile-back.tile-dora {
+    width: 17px;
+    height: 23px;
   }
 
   .player-hand-wrap {

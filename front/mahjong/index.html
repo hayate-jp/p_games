@@ -117,14 +117,18 @@
             </div>
           </section>
 
-          <!-- Center Arena: Rivers & Center Board -->
+          <!-- Center Arena: Authentic 4-Way Rivers & Center Hub -->
           <section class="center-arena" aria-label="Rivers and round status">
-            <!-- Top River (Seat 2) -->
-            <div class="river river-top" id="river-2" aria-label="Toimen discards"></div>
+            <div class="river-square">
+              <!-- Top River (Seat 2 / Toimen: 180deg, right-to-left, outward up) -->
+              <div class="river-slot river-slot-top" aria-label="Toimen discards">
+                <div class="river-inner river-top" id="river-2"></div>
+              </div>
 
-            <div class="center-mid-row">
-              <!-- Left River (Seat 3) -->
-              <div class="river river-left" id="river-3" aria-label="Kamicha discards"></div>
+              <!-- Left River (Seat 3 / Kamicha: +90deg, top-to-bottom, outward left) -->
+              <div class="river-slot river-slot-left" aria-label="Kamicha discards">
+                <div class="river-inner river-left" id="river-3"></div>
+              </div>
 
               <!-- Center Compass / Wall / Dora Info -->
               <div class="center-hub" id="center-hub">
@@ -150,12 +154,16 @@
                 <div id="turn-banner" class="turn-banner" role="status" aria-live="polite"></div>
               </div>
 
-              <!-- Right River (Seat 1) -->
-              <div class="river river-right" id="river-1" aria-label="Shimocha discards"></div>
-            </div>
+              <!-- Right River (Seat 1 / Shimocha: -90deg, bottom-to-top, outward right) -->
+              <div class="river-slot river-slot-right" aria-label="Shimocha discards">
+                <div class="river-inner river-right" id="river-1"></div>
+              </div>
 
-            <!-- Bottom River (Seat 0 / Player) -->
-            <div class="river river-bottom" id="river-0" aria-label="Your discards"></div>
+              <!-- Bottom River (Seat 0 / Player: 0deg, left-to-right, outward down) -->
+              <div class="river-slot river-slot-bottom" aria-label="Your discards">
+                <div class="river-inner river-bottom" id="river-0"></div>
+              </div>
+            </div>
           </section>
 
           <!-- Right Seat (Shimocha / CPU 1) -->
