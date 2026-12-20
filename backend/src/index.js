@@ -23,6 +23,7 @@ const GAME_RULES = Object.freeze({
   hnfd: { defaultOrder: 'desc', min: 0, max: 5000 },
   sltr: { defaultOrder: 'desc', min: 0, max: 100000 },
   uno: { defaultOrder: 'desc', min: 0, max: 10000 },
+  mahjong: { defaultOrder: 'desc', min: 0, max: 300000 },
   sudoku: { defaultOrder: 'asc', min: 10, max: 86400 },
   mns: { defaultOrder: 'asc', min: 1, max: 86400 },
   ttls: { defaultOrder: 'desc', min: 0, max: 100000000 },

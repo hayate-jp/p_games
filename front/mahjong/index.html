@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="河と手牌から最大打点・期待値を算出するAI捨て牌サポート、ツモ・打牌アニメーション、CPU思考速度調整を備えた本格4人打ちブラウザ麻雀。">
+  <title>麻雀（Mahjong） - AI打牌サポート＆リアル演出</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-brand">
+        <a href="../index.html" class="portal-link" data-i18n="portal_back">← ポータルへ戻る</a>
+        <div class="title-group">
+          <h1 class="app-title" data-i18n="app_title">麻雀（Mahjong）</h1>
+          <span class="app-subtitle" data-i18n="app_subtitle">AI打牌サポート＆リアル4人卓</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="sound-toggle-btn" class="header-btn" aria-pressed="true" data-i18n-aria="sound_toggle_aria">🔊</button>
+        <button type="button" id="rules-toggle-btn" class="header-btn" aria-expanded="false" aria-controls="rules-panel">
+          <span aria-hidden="true">📖</span>
+          <span data-i18n="rules_btn">ルール</span>
+        </button>
+        <div id="lang-toggle-slot"></div>
+      </div>
+    </header>
+
+    <!-- Control Bar -->
+    <section class="control-bar" aria-label="Game controls">
+      <div class="control-group">
+        <label for="mode-select" class="control-label" data-i18n="mode_label">対局形式</label>
+        <select id="mode-select" class="control-select">
+          <option value="tonpu" selected data-i18n="mode_tonpu">東風戦 (4局)</option>
+          <option value="onehand" data-i18n="mode_onehand">一局戦 (練習)</option>
+          <option value="hanchan" data-i18n="mode_hanchan">半荘戦 (8局)</option>
+        </select>
+
+        <div class="speed-control" aria-label="CPU speed control">
+          <span class="control-label" data-i18n="cpu_speed_label">CPU速度</span>
+          <div class="speed-presets" role="group" aria-label="CPU speed presets">
+            <button type="button" class="speed-preset-btn" data-speed-preset="slow" data-i18n="speed_slow">じっくり</button>
+            <button type="button" class="speed-preset-btn is-active" data-speed-preset="normal" data-i18n="speed_normal">標準</button>
+            <button type="button" class="speed-preset-btn" data-speed-preset="fast" data-i18n="speed_fast">サクサク</button>
+          </div>
+          <div class="speed-slider-wrap">
+            <input type="range" id="cpu-speed-slider" min="300" max="2500" step="50" value="800" aria-label="CPU think delay ms">
+            <span id="cpu-speed-value" class="speed-ms-badge">800ms</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="control-actions">
+        <button type="button" id="ai-toggle-btn" class="ai-toggle-btn is-on" aria-pressed="true">
+          <span class="ai-dot" aria-hidden="true"></span>
+          <span id="ai-toggle-label" data-i18n="ai_support_on">AI打牌サポート: ON</span>
+        </button>
+        <div class="hud-chip">
+          <span data-i18n="best_label">ベスト</span>: <strong id="best-value">25000</strong>
+        </div>
+        <button type="button" id="reset-btn" class="primary-btn" data-i18n="reset_btn">新規対局</button>
+      </div>
+    </section>
+
+    <!-- Rules Panel -->
+    <section id="rules-panel" class="rules-panel hidden" aria-label="Game rules">
+      <div class="rules-header">
+        <h2 class="rules-title" data-i18n="rules_title">麻雀の遊び方・操作ガイド</h2>
+        <button type="button" id="rules-close-btn" class="secondary-btn" data-i18n="close_btn">閉じる</button>
+      </div>
+      <ul class="rules-list">
+        <li data-i18n="rule_1">自分の手番では山から1枚ツモり、手牌の一番右（ツモ枠）に表示されます。不要な牌をクリック（またはタップ）して捨ててください。</li>
+        <li data-i18n="rule_2">4面子1雀頭（または七対子・国士無双）と1役以上を揃えると、ツモまたはロンで和了できます。</li>
+        <li data-i18n="rule_3">鳴き（ポン・チー・カン）やリーチ・和了が可能なときは、手牌上部にアクションボタンが表示されます。</li>
+        <li data-i18n="rule_4">AI打牌サポートをONにすると、河の捨て牌・残り枚数・ドラ・役構成・危険度を総合評価し、期待打点が最も高い捨て牌をハイライト＆理由付きで提案します。</li>
+        <li data-i18n="rule_5">CPUの思考・打牌テンポは「じっくり / 標準 / サクサク」およびスライダー（300ms〜2500ms）でいつでも変更できます。</li>
+      </ul>
+    </section>
+
+    <!-- Main Table Stage -->
+    <main class="game-stage" aria-label="Mahjong table">
+      <div id="mahjong-table" class="mahjong-table">
+        <div class="table-felt-pattern" aria-hidden="true"></div>
+
+        <!-- Top Seat (Toimen / CPU 2) -->
+        <section class="seat seat-top" id="seat-2" aria-label="Toimen seat">
+          <div class="seat-meta">
+            <span class="wind-badge" id="wind-2">西</span>
+            <span class="seat-name" id="name-2">CPU 対面</span>
+            <span class="seat-score" id="score-2">25000</span>
+            <span class="riichi-badge hidden" id="riichi-2">リーチ</span>
+            <span class="turn-state-pill hidden" id="state-2"></span>
+          </div>
+          <div class="seat-hand-row">
+            <div class="cpu-hand cpu-hand-top" id="hand-2"></div>
+            <div class="melds-zone melds-top" id="melds-2"></div>
+          </div>
+        </section>
+
+        <!-- Middle Row: Left Seat + Center Arena + Right Seat -->
+        <div class="table-middle">
+          <!-- Left Seat (Kamicha / CPU 3) -->
+          <section class="seat seat-left" id="seat-3" aria-label="Kamicha seat">
+            <div class="seat-meta">
+              <span class="wind-badge" id="wind-3">北</span>
+              <span class="seat-name" id="name-3">CPU 上家</span>
+              <span class="seat-score" id="score-3">25000</span>
+              <span class="riichi-badge hidden" id="riichi-3">リーチ</span>
+              <span class="turn-state-pill hidden" id="state-3"></span>
+            </div>
+            <div class="seat-hand-col">
+              <div class="cpu-hand cpu-hand-side" id="hand-3"></div>
+              <div class="melds-zone melds-side" id="melds-3"></div>
+            </div>
+          </section>
+
+          <!-- Center Arena: Rivers & Center Board -->
+          <section class="center-arena" aria-label="Rivers and round status">
+            <!-- Top River (Seat 2) -->
+            <div class="river river-top" id="river-2" aria-label="Toimen discards"></div>
+
+            <div class="center-mid-row">
+              <!-- Left River (Seat 3) -->
+              <div class="river river-left" id="river-3" aria-label="Kamicha discards"></div>
+
+              <!-- Center Compass / Wall / Dora Info -->
+              <div class="center-hub" id="center-hub">
+                <div class="hub-top-row">
+                  <span class="round-badge" id="round-label">東1局</span>
+                  <span class="honba-badge" id="honba-label">0本場</span>
+                </div>
+                <div class="hub-dora-row">
+                  <span class="dora-caption" data-i18n="dora_label">ドラ表示</span>
+                  <div class="dora-indicators" id="dora-indicators"></div>
+                </div>
+                <div class="hub-stats-row">
+                  <div class="wall-pill" id="wall-source">
+                    <span class="wall-icon" aria-hidden="true">🀫</span>
+                    <span data-i18n="wall_left">残り</span>
+                    <strong id="wall-count">70</strong>
+                  </div>
+                  <div class="kyotaku-pill">
+                    <span class="riichi-stick-icon" aria-hidden="true"></span>
+                    <strong id="kyotaku-count">0</strong>
+                  </div>
+                </div>
+                <div id="turn-banner" class="turn-banner" role="status" aria-live="polite"></div>
+              </div>
+
+              <!-- Right River (Seat 1) -->
+              <div class="river river-right" id="river-1" aria-label="Shimocha discards"></div>
+            </div>
+
+            <!-- Bottom River (Seat 0 / Player) -->
+            <div class="river river-bottom" id="river-0" aria-label="Your discards"></div>
+          </section>
+
+          <!-- Right Seat (Shimocha / CPU 1) -->
+          <section class="seat seat-right" id="seat-1" aria-label="Shimocha seat">
+            <div class="seat-meta">
+              <span class="wind-badge" id="wind-1">南</span>
+              <span class="seat-name" id="name-1">CPU 下家</span>
+              <span class="seat-score" id="score-1">25000</span>
+              <span class="riichi-badge hidden" id="riichi-1">リーチ</span>
+              <span class="turn-state-pill hidden" id="state-1"></span>
+            </div>
+            <div class="seat-hand-col">
+              <div class="cpu-hand cpu-hand-side" id="hand-1"></div>
+              <div class="melds-zone melds-side" id="melds-1"></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Call / Action Bar (Ron / Tsumo / Riichi / Pon / Chi / Kan / Pass) -->
+        <div id="action-bar" class="action-bar hidden" role="toolbar" aria-label="Mahjong actions"></div>
+
+        <!-- Chi choice bar (when multiple Chi sequences exist) -->
+        <div id="chi-choice-bar" class="chi-choice-bar hidden" role="group" aria-label="Chi sequence choices"></div>
+
+        <!-- Player Seat (Seat 0) -->
+        <section class="seat seat-bottom" id="seat-0" aria-label="Your seat">
+          <div class="player-top-row">
+            <div class="seat-meta player-meta">
+              <span class="wind-badge is-player" id="wind-0">東</span>
+              <span class="seat-name" id="name-0" data-i18n="player_name">あなた</span>
+              <span class="seat-score" id="score-0">25000</span>
+              <span class="riichi-badge hidden" id="riichi-0">リーチ</span>
+              <span class="shanten-badge" id="shanten-badge">2向聴</span>
+            </div>
+            <div class="melds-zone melds-bottom" id="melds-0"></div>
+          </div>
+
+          <div class="player-hand-wrap">
+            <div class="player-hand" id="hand-0" aria-label="Your closed hand"></div>
+            <div class="tsumo-divider" id="tsumo-divider" aria-hidden="true">
+              <span class="tsumo-divider-label" data-i18n="tsumo_slot_label">ツモ</span>
+            </div>
+            <div class="tsumo-slot" id="tsumo-slot" aria-label="Drawn tile slot"></div>
+          </div>
+        </section>
+
+        <!-- Call Announcement Overlay (ポン / チー / カン / リーチ / ロン / ツモ) -->
+        <div id="call-banner" class="call-banner hidden" aria-live="assertive"></div>
+
+        <!-- Floating Animation Layer -->
+        <div id="anim-layer" class="anim-layer" aria-hidden="true"></div>
+      </div>
+
+      <!-- AI Discard Support Panel -->
+      <section id="ai-panel" class="ai-panel" aria-label="AI discard advisor">
+        <div class="ai-panel-header">
+          <div class="ai-panel-title-wrap">
+            <span class="ai-badge-icon" aria-hidden="true">🤖</span>
+            <h2 class="ai-panel-title" data-i18n="ai_panel_title">AI打牌サポート（河×手牌 最大打点解析）</h2>
+          </div>
+          <span id="ai-shanten-pill" class="ai-shanten-pill">-</span>
+        </div>
+        <div id="ai-panel-body" class="ai-panel-body">
+          <div class="ai-rec-main">
+            <div id="ai-rec-tile" class="ai-rec-tile"></div>
+            <div class="ai-rec-details">
+              <div id="ai-rec-headline" class="ai-rec-headline">-</div>
+              <p id="ai-rec-reason" class="ai-rec-reason"></p>
+              <div id="ai-rec-metrics" class="ai-rec-metrics"></div>
+            </div>
+          </div>
+          <div id="ai-alt-list" class="ai-alt-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Round Result Modal -->
+  <div id="round-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="round-modal-title">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header-row">
+        <h2 id="round-modal-title" class="modal-title"></h2>
+        <span id="round-modal-badge" class="modal-result-badge"></span>
+      </div>
+      <p id="round-modal-subtitle" class="modal-subtitle"></p>
+
+      <div id="round-winning-hand" class="round-winning-hand"></div>
+      <div id="round-yaku-list" class="round-yaku-list"></div>
+      <div id="round-score-summary" class="round-score-summary"></div>
+      <div id="round-standings" class="round-standings"></div>
+
+      <div class="modal-actions">
+        <button type="button" id="next-round-btn" class="primary-btn" data-i18n="next_round_btn">次の局へ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Final Match Game Over Modal -->
+  <div id="gameover-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+    <div class="modal-card modal-card-wide">
+      <h2 id="gameover-title" class="modal-title"></h2>
+      <p id="gameover-subtitle" class="modal-subtitle"></p>
+
+      <div id="final-rankings" class="round-standings"></div>
+
+      <div class="gameover-stats">
+        <div class="stat-box">
+          <span class="stat-label" data-i18n="final_score_label">最終持ち点</span>
+          <strong id="final-score-value">25000</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label" data-i18n="best_label">ベスト</span>
+          <strong id="final-best-value">25000</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label" data-i18n="wins_stat_label">通算トップ回数</span>
+          <strong id="final-wins-value">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label" data-i18n="games_stat_label">通算対局数</span>
+          <strong id="final-games-value">0</strong>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="modal-replay-btn" class="primary-btn" data-i18n="play_again">もう一度対局</button>
+        <button type="button" id="modal-close-btn" class="secondary-btn" data-i18n="close_btn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../common/storage.js" defer></script>
+  <script src="../common/audio-ui.js" defer></script>
+  <script src="../ga-tracker.js" defer></script>
+  <script src="../score-api.js" defer></script>
+  <script src="../i18n.js" defer></script>
+  <script src="./game.js" defer></script>
+</body>
+</html>

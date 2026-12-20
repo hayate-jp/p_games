@@ -329,7 +329,7 @@
       ctaClass: 'uno',
       aiAssist: true,
       tempo: 'medium',
-      isNew: true,
+      isNew: false,
       ja: {
         title: 'UNO（ウノ）',
         shortTitle: 'UNO',
@@ -347,6 +347,39 @@
         ctaLabel: '🟥 UNO',
         linkLabel: '▶ Play UNO',
         tags: ['AI Move Guide', '+2/+4 Stacking', '1P vs CPU']
+      }
+    },
+    {
+      id: 'mahjong',
+      trackGame: 'mahjong',
+      href: './mahjong/index.html',
+      status: 'live',
+      kind: 'game',
+      categoryId: 'strategy_board_card',
+      subcategoryId: 'traditional_card',
+      icon: '🀄🀅',
+      accent: '#10b981',
+      ctaClass: 'mahjong',
+      aiAssist: true,
+      tempo: 'think',
+      isNew: true,
+      ja: {
+        title: '麻雀（Mahjong）',
+        shortTitle: '麻雀',
+        pill: 'AI打牌サポート＆4人卓',
+        desc: '河の捨て牌・ドラ・残り枚数・危険度と手牌を総合評価して最大打点の捨て牌を提案するAIサポート付き4人打ち麻雀！リアルなツモ・打牌アニメーションとCPU速度調整に対応。',
+        ctaLabel: '🀄 麻雀',
+        linkLabel: '▶ 麻雀をプレイする',
+        tags: ['AI最大打点サポート', 'リアル打牌演出', 'CPU速度調整']
+      },
+      en: {
+        title: 'Mahjong (Riichi)',
+        shortTitle: 'Mahjong',
+        pill: 'AI Discard Advisor & 4P Table',
+        desc: '4-player Riichi Mahjong featuring a real-time river+hand AI discard advisor for maximum expected points, realistic draw/discard animations, and adjustable CPU thinking speed.',
+        ctaLabel: '🀄 Mahjong',
+        linkLabel: '▶ Play Mahjong',
+        tags: ['AI Max-EV Advisor', 'Tile Animations', 'CPU Speed Control']
       }
     },
     {

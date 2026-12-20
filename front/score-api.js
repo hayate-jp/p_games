@@ -30,6 +30,7 @@
     hnfd: { order: 'desc', unitJa: '文', unitEn: 'pts', labelJa: '花札', labelEn: 'Hanafuda' },
     sltr: { order: 'desc', unitJa: 'pt', unitEn: 'pts', labelJa: 'ソリティア', labelEn: 'Solitaire' },
     uno: { order: 'desc', unitJa: 'pt', unitEn: 'pts', labelJa: 'UNO', labelEn: 'UNO' },
+    mahjong: { order: 'desc', unitJa: '点', unitEn: 'pts', labelJa: '麻雀', labelEn: 'Mahjong' },
     sudoku: { order: 'asc', unitJa: '秒', unitEn: 's', labelJa: '数独', labelEn: 'Sudoku', format: 'time' },
     mns: { order: 'asc', unitJa: '秒', unitEn: 's', labelJa: 'マインスイーパー', labelEn: 'Minesweeper', format: 'time' },
     ttls: { order: 'desc', unitJa: 'pt', unitEn: 'pts', labelJa: 'テトリス', labelEn: 'Tetris NEO' },
