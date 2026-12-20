@@ -306,6 +306,19 @@
     </div>
   </div>
 
+  <!-- Landscape Orientation Guard Overlay (Portrait Mobile / Narrow Screens) -->
+  <div id="landscape-guard" class="landscape-guard" role="dialog" aria-modal="true" aria-labelledby="landscape-guard-title">
+    <div class="landscape-guard-card">
+      <div class="rotate-phone-icon" aria-hidden="true">📱</div>
+      <h2 id="landscape-guard-title" class="landscape-guard-title" data-i18n="landscape_title">横向き画面でプレイしてください</h2>
+      <p class="landscape-guard-desc" data-i18n="landscape_desc">4人打ち麻雀卓の牌や河を見やすく操作するため、端末を横向き（ランドスケープ）に回転してください。</p>
+      <div class="landscape-guard-actions">
+        <button type="button" id="landscape-lock-btn" class="primary-btn" data-i18n="landscape_lock_btn">横向き全画面で開く</button>
+        <a href="../index.html" class="secondary-btn landscape-back-link" data-i18n="portal_back">← ポータルへ戻る</a>
+      </div>
+    </div>
+  </div>
+
   <script src="../common/storage.js" defer></script>
   <script src="../common/audio-ui.js" defer></script>
   <script src="../ga-tracker.js" defer></script>

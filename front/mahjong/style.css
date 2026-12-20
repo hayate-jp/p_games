@@ -1491,9 +1491,87 @@ button.mj-tile.is-disabled {
 }
 
 /* ============================================================
-   Responsive Breakpoints
+   Landscape Orientation Guard Overlay
    ============================================================ */
-@media (max-width: 900px) {
+.landscape-guard {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: radial-gradient(circle at center, rgba(15, 81, 55, 0.96) 0%, rgba(7, 17, 27, 0.98) 75%);
+  backdrop-filter: blur(8px);
+  padding: 20px;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.landscape-guard-card {
+  width: min(380px, 100%);
+  background: rgba(15, 23, 42, 0.92);
+  border: 1.5px solid rgba(251, 191, 36, 0.45);
+  border-radius: 16px;
+  padding: 26px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+}
+
+.rotate-phone-icon {
+  font-size: 3.1rem;
+  line-height: 1;
+  animation: rotatePhoneHint 2.1s ease-in-out infinite;
+}
+
+@keyframes rotatePhoneHint {
+  0%, 15% { transform: rotate(0deg); }
+  45%, 75% { transform: rotate(-90deg); }
+  100% { transform: rotate(0deg); }
+}
+
+.landscape-guard-title {
+  margin: 0;
+  font-size: 1.15rem;
+  color: #fde68a;
+}
+
+.landscape-guard-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #cbd5e1;
+  line-height: 1.6;
+}
+
+.landscape-guard-actions {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.landscape-back-link {
+  text-decoration: none;
+  text-align: center;
+}
+
+/* Force landscape on portrait screens narrower than 900px */
+@media (orientation: portrait) and (max-width: 900px) {
+  .landscape-guard {
+    display: flex;
+  }
+
+  body {
+    overflow: hidden;
+  }
+}
+
+/* ============================================================
+   Responsive Breakpoints (Landscape-First)
+   ============================================================ */
+@media (max-width: 960px) {
   :root {
     --tile-w: 36px;
     --tile-h: 52px;
@@ -1515,78 +1593,48 @@ button.mj-tile.is-disabled {
     gap: 2px;
   }
 
-  .mj-tile.tile-dora {
-    width: 21px;
-    height: 29px;
-  }
-
+  .mj-tile.tile-dora,
   .mj-tile.tile-back.tile-dora {
     width: 21px;
     height: 29px;
   }
 }
 
-@media (max-width: 680px) {
+/* Compact Landscape Mode for Smartphones (e.g. 667x375 ~ 932x430) */
+@media (orientation: landscape) and (max-height: 540px) {
   :root {
-    --tile-w: 28px;
-    --tile-h: 42px;
-    --river-w: 17px;
-    --river-h: 24px;
+    --tile-w: 34px;
+    --tile-h: 48px;
+    --river-w: 19px;
+    --river-h: 26px;
     --river-gap: 1.5px;
-    --hub-size: 118px;
-    --meld-w: 22px;
+    --hub-size: 124px;
+    --meld-w: 23px;
     --meld-h: 32px;
-    --cpu-w: 13px;
-    --cpu-h: 19px;
+    --cpu-w: 14px;
+    --cpu-h: 21px;
   }
 
   .app-shell {
-    padding: 6px 6px 20px;
-    gap: 8px;
-  }
-
-  .mahjong-table {
-    padding: 8px 6px;
-    border-width: 4px;
-  }
-
-  .table-middle {
-    grid-template-columns: 1fr;
+    padding: 6px 8px 16px;
     gap: 6px;
   }
 
-  .seat-left,
-  .seat-right {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    padding: 4px 8px;
+  .app-header,
+  .control-bar,
+  .ai-panel {
+    padding: 6px 10px;
   }
 
-  .seat-hand-col {
-    flex: 0 1 auto;
-    flex-direction: row;
+  .mahjong-table {
+    padding: 6px 8px;
+    border-width: 4px;
+    gap: 5px;
   }
 
-  .cpu-hand-side {
-    flex-direction: row;
-    max-width: none;
-  }
-
-  .seat-left .cpu-hand-side .mj-tile.tile-back,
-  .seat-right .cpu-hand-side .mj-tile.tile-back {
-    width: var(--cpu-w);
-    height: var(--cpu-h);
-    border-left: 1px solid rgba(167, 243, 208, 0.35);
-    border-right: 1px solid rgba(167, 243, 208, 0.35);
-    border-bottom: 3px solid var(--tile-ivory-shade);
-  }
-
-  .mj-tile.is-cpu-tsumo-left,
-  .mj-tile.is-cpu-tsumo-right {
-    margin-top: 0;
-    margin-bottom: 0;
-    margin-left: 6px;
+  .table-middle {
+    grid-template-columns: 88px minmax(0, 1fr) 88px;
+    gap: 6px;
   }
 
   .river-square {
@@ -1596,7 +1644,7 @@ button.mj-tile.is-disabled {
 
   .center-hub {
     padding: 4px;
-    gap: 3px;
+    gap: 2px;
   }
 
   .round-badge {
@@ -1617,16 +1665,13 @@ button.mj-tile.is-disabled {
     height: 23px;
   }
 
-  .player-hand-wrap {
-    justify-content: flex-start;
+  .seat-bottom {
+    padding: 6px 8px;
     gap: 4px;
   }
 
-  .player-hand {
-    gap: 2px;
-  }
-
-  .round-standings {
-    grid-template-columns: 1fr;
+  .player-hand-wrap {
+    min-height: calc(var(--tile-h) + 14px);
+    padding: 8px 2px 2px;
   }
 }

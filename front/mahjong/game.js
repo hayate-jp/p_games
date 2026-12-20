@@ -80,6 +80,9 @@
       ai_support_off: 'AI打牌サポート: OFF',
       no_call_on: '鳴きなし: ON',
       no_call_off: '鳴きなし: OFF',
+      landscape_title: '横向き画面でプレイしてください',
+      landscape_desc: '4人打ち麻雀卓の牌や河を見やすく操作するため、端末を横向き（ランドスケープ）に回転してください。',
+      landscape_lock_btn: '横向き全画面で開く',
       best_label: 'ベスト',
       reset_btn: '新規対局',
       dora_label: 'ドラ表示',
@@ -177,6 +180,9 @@
       ai_support_off: 'AI Advisor: OFF',
       no_call_on: 'No Calls: ON',
       no_call_off: 'No Calls: OFF',
+      landscape_title: 'Please Rotate to Landscape',
+      landscape_desc: 'Rotate your device to landscape mode for the full 4-player Mahjong table layout.',
+      landscape_lock_btn: 'Open Landscape Fullscreen',
       best_label: 'Best',
       reset_btn: 'New Match',
       dora_label: 'Dora Ind.',
@@ -308,6 +314,7 @@
     finalGamesValue: document.getElementById('final-games-value'),
     modalReplayBtn: document.getElementById('modal-replay-btn'),
     modalCloseBtn: document.getElementById('modal-close-btn'),
+    landscapeLockBtn: document.getElementById('landscape-lock-btn'),
     seats: [0, 1, 2, 3].map(function (i) {
       return {
         root: document.getElementById('seat-' + i),
@@ -3853,6 +3860,32 @@
     bindAction(dom.modalCloseBtn, function () {
       if (dom.gameoverModal) dom.gameoverModal.classList.add('hidden');
     });
+
+    if (dom.landscapeLockBtn) {
+      const canLock =
+        typeof document.documentElement.requestFullscreen === 'function' ||
+        (window.screen && window.screen.orientation && typeof window.screen.orientation.lock === 'function');
+      if (!canLock) {
+        dom.landscapeLockBtn.classList.add('hidden');
+      } else {
+        bindAction(dom.landscapeLockBtn, async function () {
+          try {
+            if (!document.fullscreenElement && typeof document.documentElement.requestFullscreen === 'function') {
+              await document.documentElement.requestFullscreen();
+            }
+          } catch (_err) {
+            // Fullscreen may be blocked on some browsers
+          }
+          try {
+            if (window.screen && window.screen.orientation && typeof window.screen.orientation.lock === 'function') {
+              await window.screen.orientation.lock('landscape');
+            }
+          } catch (_err) {
+            // Orientation lock is not supported on all browsers (e.g. iOS Safari)
+          }
+        });
+      }
+    }
 
     // Clear any floating animation clones safely on resize
     window.addEventListener('resize', function () {
