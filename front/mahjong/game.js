@@ -2354,7 +2354,10 @@
     if (seat === 0 && dom.tsumoSlot) {
       targetEl = dom.tsumoSlot.querySelector('.mj-tile');
     } else if (dom.seats[seat].hand) {
-      targetEl = dom.seats[seat].hand.lastElementChild || dom.seats[seat].hand;
+      targetEl =
+        dom.seats[seat].hand.querySelector('.is-cpu-tsumo') ||
+        dom.seats[seat].hand.lastElementChild ||
+        dom.seats[seat].hand;
     }
 
     if (fromRect && targetEl) {
@@ -3657,11 +3660,32 @@
           }
         }
       } else {
-        // CPU closed hand
+        // CPU closed hand: authentic rail alignment with separated drawn tile
+        // Seat 1 (Right / Shimocha): drawn tile at top (player's right)
+        // Seat 2 (Top / Toimen): drawn tile at left (player's right)
+        // Seat 3 (Left / Kamicha): drawn tile at bottom (player's right)
         ui.hand.innerHTML = '';
-        const count = p.hand.length + (p.drawnTile ? 1 : 0);
-        for (let i = 0; i < count; i++) {
+        const hasDrawn = Boolean(p.drawnTile);
+        const tsumoAtStart = s === 1 || s === 2;
+        const tsumoCls =
+          s === 1
+            ? 'is-cpu-tsumo is-cpu-tsumo-right'
+            : s === 2
+              ? 'is-cpu-tsumo is-cpu-tsumo-top'
+              : 'is-cpu-tsumo is-cpu-tsumo-left';
+
+        if (hasDrawn && tsumoAtStart) {
+          ui.hand.appendChild(
+            createTileEl({ id: -1, type: 0, isRed: false }, { faceDown: true, className: tsumoCls })
+          );
+        }
+        for (let i = 0; i < p.hand.length; i++) {
           ui.hand.appendChild(createTileEl({ id: -1, type: 0, isRed: false }, { faceDown: true }));
+        }
+        if (hasDrawn && !tsumoAtStart) {
+          ui.hand.appendChild(
+            createTileEl({ id: -1, type: 0, isRed: false }, { faceDown: true, className: tsumoCls })
+          );
         }
       }
     }

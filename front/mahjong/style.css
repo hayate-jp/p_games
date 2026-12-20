@@ -435,21 +435,21 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 
 .seat-hand-row {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-wrap: nowrap;
+  gap: 10px;
 }
 
 /* Middle Grid */
 .table-middle {
   display: grid;
-  grid-template-columns: 148px minmax(0, 1fr) 148px;
+  grid-template-columns: 126px minmax(0, 1fr) 126px;
   gap: 8px;
   align-items: stretch;
   position: relative;
@@ -460,27 +460,41 @@ body {
 .seat-right {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 6px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 8px 6px;
+}
+
+.seat-left .seat-meta,
+.seat-right .seat-meta {
+  justify-content: center;
+  text-align: center;
 }
 
 .seat-hand-col {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  justify-content: center;
   align-items: center;
+  gap: 8px;
 }
 
 .cpu-hand {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 2px;
   justify-content: center;
   align-items: center;
 }
 
+.cpu-hand-top {
+  flex-direction: row;
+}
+
 .cpu-hand-side {
-  max-width: 132px;
+  flex-direction: column;
 }
 
 /* Center Arena & Authentic 4-Way 6-Tile Rivers */
@@ -1020,6 +1034,49 @@ button.mj-tile.is-disabled {
   padding: 0;
 }
 
+/* Authentic standing 3D opponent hand tiles */
+.cpu-hand-top .mj-tile.tile-back {
+  width: var(--cpu-w);
+  height: var(--cpu-h);
+  border-bottom: 5px solid var(--tile-ivory-shade);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 2px 0 #d6cbb3,
+    0 4px 6px rgba(0, 0, 0, 0.42);
+}
+
+.seat-left .cpu-hand-side .mj-tile.tile-back {
+  width: var(--cpu-h);
+  height: var(--cpu-w);
+  border-right: 6px solid var(--tile-ivory-shade);
+  background: linear-gradient(90deg, var(--tile-back-dark) 0%, var(--tile-back) 58%, #1ea26f 100%);
+  box-shadow:
+    inset 1px 0 0 rgba(255, 255, 255, 0.25),
+    2px 2px 5px rgba(0, 0, 0, 0.42);
+}
+
+.seat-right .cpu-hand-side .mj-tile.tile-back {
+  width: var(--cpu-h);
+  height: var(--cpu-w);
+  border-left: 6px solid var(--tile-ivory-shade);
+  background: linear-gradient(270deg, var(--tile-back-dark) 0%, var(--tile-back) 58%, #1ea26f 100%);
+  box-shadow:
+    inset -1px 0 0 rgba(255, 255, 255, 0.25),
+    -2px 2px 5px rgba(0, 0, 0, 0.42);
+}
+
+.mj-tile.is-cpu-tsumo-top {
+  margin-right: 8px;
+}
+
+.mj-tile.is-cpu-tsumo-left {
+  margin-top: 7px;
+}
+
+.mj-tile.is-cpu-tsumo-right {
+  margin-bottom: 7px;
+}
+
 .mj-tile.tile-back.tile-meld {
   width: var(--meld-w);
   height: var(--meld-h);
@@ -1450,7 +1507,7 @@ button.mj-tile.is-disabled {
   }
 
   .table-middle {
-    grid-template-columns: 112px minmax(0, 1fr) 112px;
+    grid-template-columns: 98px minmax(0, 1fr) 98px;
   }
 
   .hub-dora-row {
@@ -1502,15 +1559,34 @@ button.mj-tile.is-disabled {
   .seat-right {
     flex-direction: row;
     align-items: center;
+    justify-content: space-between;
     padding: 4px 8px;
   }
 
   .seat-hand-col {
+    flex: 0 1 auto;
     flex-direction: row;
   }
 
   .cpu-hand-side {
+    flex-direction: row;
     max-width: none;
+  }
+
+  .seat-left .cpu-hand-side .mj-tile.tile-back,
+  .seat-right .cpu-hand-side .mj-tile.tile-back {
+    width: var(--cpu-w);
+    height: var(--cpu-h);
+    border-left: 1px solid rgba(167, 243, 208, 0.35);
+    border-right: 1px solid rgba(167, 243, 208, 0.35);
+    border-bottom: 3px solid var(--tile-ivory-shade);
+  }
+
+  .mj-tile.is-cpu-tsumo-left,
+  .mj-tile.is-cpu-tsumo-right {
+    margin-top: 0;
+    margin-bottom: 0;
+    margin-left: 6px;
   }
 
   .river-square {
