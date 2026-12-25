@@ -9,6 +9,11 @@
   const geoStore = window.PStorage ? window.PStorage.namespace('geo') : null;
   const DEFAULT_CENTER = [35.681236, 139.767125]; // Tokyo Station
   const DEFAULT_ZOOM = 13;
+  const MAX_IMAGES_PER_MEMO = 3;
+  const MAX_IMAGE_EDGE_PX = 960;
+  const TARGET_IMAGE_DATA_URL_MAX_LEN = 180000;
+  const HARD_IMAGE_DATA_URL_MAX_LEN = 250000;
+  const IMAGE_DATA_URL_RE = /^data:image\/(?:jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 
   const TILE_LAYERS = {
     osm: {
@@ -73,6 +78,18 @@
       modal_coords_label: '座標',
       modal_acc_label: '精度',
       default_memo_text: '（メモなし・現在地チェックイン）',
+      default_photo_memo_text: '📷 写真メモ',
+      image_input_label: '写真・画像添付',
+      add_image_btn: '画像を追加',
+      image_dropzone_hint: '最大3枚・自動で圧縮されます',
+      image_processing: '画像を圧縮しています…',
+      image_limit_exceeded: '画像は1つの投稿につき最大{max}枚まで添付できます。',
+      image_invalid_type: '画像ファイル（JPEG / PNG / WebP / GIF等）を選択してください。',
+      image_load_error: '画像の読み込みまたは圧縮に失敗しました。別の画像でお試しください。',
+      image_too_large: '画像サイズが大きすぎるため添付できませんでした。',
+      image_remove_label: '画像を削除',
+      image_alt: '添付画像 {index}',
+      status_storage_quota_error: 'ローカル保存容量の上限に達したため保存できませんでした。不要なメモを削除するか、ログインしてクラウド保存をご利用ください。',
       gps_tooltip: 'タップしてここにメモを記録',
       lang_btn: 'EN',
       account_login: '🔑 ログイン',
@@ -134,6 +151,18 @@
       modal_coords_label: 'Coords',
       modal_acc_label: 'Accuracy',
       default_memo_text: '(Check-in without text)',
+      default_photo_memo_text: '📷 Photo memo',
+      image_input_label: 'Attach Photos',
+      add_image_btn: 'Add Images',
+      image_dropzone_hint: 'Up to 3 images, auto-compressed',
+      image_processing: 'Compressing images…',
+      image_limit_exceeded: 'You can attach up to {max} images per memo.',
+      image_invalid_type: 'Please select valid image files (JPEG, PNG, WebP, GIF, etc.).',
+      image_load_error: 'Failed to load or compress the image. Please try another file.',
+      image_too_large: 'The image is too large to attach.',
+      image_remove_label: 'Remove image',
+      image_alt: 'Attached image {index}',
+      status_storage_quota_error: 'Local storage quota exceeded. Delete older memos or log in to use cloud storage.',
       gps_tooltip: 'Tap to record a memo here',
       lang_btn: '日本語',
       account_login: '🔑 Login',
@@ -300,6 +329,78 @@
     return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
   }
 
+  function sanitizeImageList(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((item) => typeof item === 'string' && IMAGE_DATA_URL_RE.test(item.trim()))
+      .map((item) => item.trim())
+      .slice(0, MAX_IMAGES_PER_MEMO);
+  }
+
+  function loadImageFromFile(file) {
+    return new Promise((resolve, reject) => {
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        resolve(img);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error('IMAGE_LOAD_ERROR'));
+      };
+      img.src = objectUrl;
+    });
+  }
+
+  async function compressImageFile(file) {
+    if (!file || (file.type && !file.type.startsWith('image/'))) {
+      throw new Error('IMAGE_INVALID_TYPE');
+    }
+
+    const img = await loadImageFromFile(file);
+    const srcW = img.naturalWidth || img.width || 0;
+    const srcH = img.naturalHeight || img.height || 0;
+    if (srcW <= 0 || srcH <= 0) {
+      throw new Error('IMAGE_LOAD_ERROR');
+    }
+
+    const encodeAtScale = (maxEdge, qualities) => {
+      const ratio = Math.min(1, maxEdge / Math.max(srcW, srcH));
+      const dstW = Math.max(1, Math.round(srcW * ratio));
+      const dstH = Math.max(1, Math.round(srcH * ratio));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = dstW;
+      canvas.height = dstH;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('IMAGE_LOAD_ERROR');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, dstW, dstH);
+      ctx.drawImage(img, 0, 0, dstW, dstH);
+
+      let best = '';
+      for (const q of qualities) {
+        const dataUrl = canvas.toDataURL('image/jpeg', q);
+        best = dataUrl;
+        if (dataUrl.length <= TARGET_IMAGE_DATA_URL_MAX_LEN) {
+          return dataUrl;
+        }
+      }
+      return best;
+    };
+
+    let result = encodeAtScale(MAX_IMAGE_EDGE_PX, [0.78, 0.65, 0.52, 0.4]);
+    if (result.length > HARD_IMAGE_DATA_URL_MAX_LEN) {
+      result = encodeAtScale(Math.round(MAX_IMAGE_EDGE_PX * 0.65), [0.6, 0.45, 0.35]);
+    }
+    if (result.length > HARD_IMAGE_DATA_URL_MAX_LEN || !IMAGE_DATA_URL_RE.test(result)) {
+      throw new Error('IMAGE_TOO_LARGE');
+    }
+    return result;
+  }
+
   /* ========================================================================
      5. Location Memo Map Application
      ======================================================================== */
@@ -319,8 +420,22 @@
       this.memoModal = document.getElementById('memo-modal');
       this.modalInfoEl = document.getElementById('modal-info');
       this.memoInputEl = document.getElementById('memo-input');
+      this.memoImageInputEl = document.getElementById('memo-image-input');
+      this.addImageBtn = document.getElementById('add-image-btn');
+      this.imageDropzoneEl = document.getElementById('image-dropzone');
+      this.modalImageCountEl = document.getElementById('modal-image-count');
+      this.modalImageErrorEl = document.getElementById('modal-image-error');
+      this.modalImagePreviewEl = document.getElementById('modal-image-preview');
       this.saveMemoBtn = document.getElementById('save-memo-btn');
       this.cancelModalBtn = document.getElementById('cancel-modal-btn');
+
+      // Lightbox references
+      this.lightboxEl = document.getElementById('image-lightbox');
+      this.lightboxImgEl = document.getElementById('lightbox-img');
+      this.lightboxCloseBtn = document.getElementById('lightbox-close-btn');
+      this.lightboxPrevBtn = document.getElementById('lightbox-prev-btn');
+      this.lightboxNextBtn = document.getElementById('lightbox-next-btn');
+      this.lightboxCounterEl = document.getElementById('lightbox-counter');
 
       // Auxiliary controls
       this.tileSelect = document.getElementById('tile-select');
@@ -344,6 +459,10 @@
       this.memos = this.isCloudMode() ? [] : this.loadMemos();
       this.currentPosition = null; // { lat, lng, accuracy }
       this.pendingDraft = null; // { createdAtIso, lat, lng, accuracy }
+      this.pendingImages = []; // Array<string> of compressed data URLs
+      this.imageProcessing = false;
+      this.lightboxImages = [];
+      this.lightboxIndex = 0;
       this.watchId = null;
       this.drawerExpanded = false;
       this.lastStatusState = { key: 'status_init', vars: null, tone: 'normal' };
@@ -502,15 +621,21 @@
             typeof m.lat === 'number' &&
             typeof m.lng === 'number'
         )
-        .map((m) => ({
-          id: m.id,
-          createdAtIso: m.createdAtIso || m.createdAt || new Date().toISOString(),
-          createdAtLocal: formatDateLocal(m.createdAtIso || m.createdAt || new Date().toISOString(), this.lang),
-          lat: m.lat,
-          lng: m.lng,
-          accuracy: Number.isFinite(Number(m.accuracy)) ? Math.round(Number(m.accuracy)) : 0,
-          text: typeof m.text === 'string' && m.text.trim() ? m.text : this.t('default_memo_text')
-        }));
+        .map((m) => {
+          const images = sanitizeImageList(m.images);
+          const fallbackText =
+            images.length > 0 ? this.t('default_photo_memo_text') : this.t('default_memo_text');
+          return {
+            id: m.id,
+            createdAtIso: m.createdAtIso || m.createdAt || new Date().toISOString(),
+            createdAtLocal: formatDateLocal(m.createdAtIso || m.createdAt || new Date().toISOString(), this.lang),
+            lat: m.lat,
+            lng: m.lng,
+            accuracy: Number.isFinite(Number(m.accuracy)) ? Math.round(Number(m.accuracy)) : 0,
+            text: typeof m.text === 'string' && m.text.trim() ? m.text : fallbackText,
+            images
+          };
+        });
 
       this.renderMemoList();
       this.renderSavedPins();
@@ -577,6 +702,7 @@
       this.refreshCurrentMarkerTooltip();
       if (this.pendingDraft && this.memoModal.classList.contains('open')) {
         this.renderModalInfo();
+        this.renderModalImagePreview();
       }
     }
 
@@ -749,7 +875,100 @@
         }
       });
 
+      // Image attachment actions (file picker, drag & drop, clipboard paste)
+      if (this.addImageBtn && this.memoImageInputEl) {
+        this.addImageBtn.addEventListener('click', () => {
+          if (this.imageProcessing || this.pendingImages.length >= MAX_IMAGES_PER_MEMO) return;
+          this.memoImageInputEl.value = '';
+          this.memoImageInputEl.click();
+        });
+
+        this.memoImageInputEl.addEventListener('change', (e) => {
+          const files = e.target && e.target.files ? Array.from(e.target.files) : [];
+          if (files.length > 0) {
+            this.handleImageFiles(files);
+          }
+          this.memoImageInputEl.value = '';
+        });
+      }
+
+      if (this.imageDropzoneEl) {
+        this.imageDropzoneEl.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          this.imageDropzoneEl.classList.add('is-dragover');
+        });
+        this.imageDropzoneEl.addEventListener('dragleave', () => {
+          this.imageDropzoneEl.classList.remove('is-dragover');
+        });
+        this.imageDropzoneEl.addEventListener('drop', (e) => {
+          e.preventDefault();
+          this.imageDropzoneEl.classList.remove('is-dragover');
+          const files = e.dataTransfer && e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
+          if (files.length > 0) {
+            this.handleImageFiles(files);
+          }
+        });
+      }
+
+      window.addEventListener('paste', (e) => {
+        if (!this.memoModal.classList.contains('open')) return;
+        const items = e.clipboardData && e.clipboardData.items ? Array.from(e.clipboardData.items) : [];
+        const imageFiles = items
+          .filter((item) => item.kind === 'file' && item.type && item.type.startsWith('image/'))
+          .map((item) => item.getAsFile())
+          .filter(Boolean);
+        if (imageFiles.length > 0) {
+          this.handleImageFiles(imageFiles);
+        }
+      });
+
+      // Popup thumbnail click delegation
+      if (this.mapEl) {
+        this.mapEl.addEventListener('click', (e) => {
+          const btn = e.target && typeof e.target.closest === 'function'
+            ? e.target.closest('.popup-thumb-btn')
+            : null;
+          if (!btn) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const memoId = btn.getAttribute('data-memo-id');
+          const imgIdx = Number.parseInt(btn.getAttribute('data-image-index') || '0', 10);
+          const memo = this.memos.find((m) => m.id === memoId);
+          if (memo && Array.isArray(memo.images) && memo.images.length > 0) {
+            this.openLightbox(memo.images, Number.isFinite(imgIdx) ? imgIdx : 0);
+          }
+        });
+      }
+
+      // Lightbox controls
+      if (this.lightboxCloseBtn) {
+        this.lightboxCloseBtn.addEventListener('click', () => this.closeLightbox());
+      }
+      if (this.lightboxPrevBtn) {
+        this.lightboxPrevBtn.addEventListener('click', () => this.stepLightbox(-1));
+      }
+      if (this.lightboxNextBtn) {
+        this.lightboxNextBtn.addEventListener('click', () => this.stepLightbox(1));
+      }
+      if (this.lightboxEl) {
+        this.lightboxEl.addEventListener('click', (e) => {
+          if (e.target === this.lightboxEl) {
+            this.closeLightbox();
+          }
+        });
+      }
+
       window.addEventListener('keydown', (e) => {
+        if (this.lightboxEl && this.lightboxEl.classList.contains('open')) {
+          if (e.key === 'Escape') {
+            this.closeLightbox();
+          } else if (e.key === 'ArrowLeft') {
+            this.stepLightbox(-1);
+          } else if (e.key === 'ArrowRight') {
+            this.stepLightbox(1);
+          }
+          return;
+        }
         if (e.key === 'Escape' && this.memoModal.classList.contains('open')) {
           this.closeMemoModal();
         }
@@ -947,9 +1166,14 @@
         lng: this.currentPosition.lng,
         accuracy: this.currentPosition.accuracy
       };
+      this.pendingImages = [];
+      this.imageProcessing = false;
+      this.setModalImageError('');
 
       this.renderModalInfo();
+      this.renderModalImagePreview();
       this.memoInputEl.value = '';
+      if (this.memoImageInputEl) this.memoImageInputEl.value = '';
       this.memoModal.classList.add('open');
       this.memoModal.setAttribute('aria-hidden', 'false');
       setTimeout(() => this.memoInputEl.focus(), 60);
@@ -965,18 +1189,130 @@
       ].join('');
     }
 
+    setModalImageError(message) {
+      if (!this.modalImageErrorEl) return;
+      if (message) {
+        this.modalImageErrorEl.textContent = message;
+        this.modalImageErrorEl.hidden = false;
+      } else {
+        this.modalImageErrorEl.textContent = '';
+        this.modalImageErrorEl.hidden = true;
+      }
+    }
+
+    renderModalImagePreview() {
+      if (this.modalImageCountEl) {
+        this.modalImageCountEl.textContent = this.imageProcessing
+          ? this.t('image_processing')
+          : `${this.pendingImages.length} / ${MAX_IMAGES_PER_MEMO}`;
+      }
+      if (this.addImageBtn) {
+        this.addImageBtn.disabled =
+          this.imageProcessing || this.pendingImages.length >= MAX_IMAGES_PER_MEMO;
+      }
+      if (!this.modalImagePreviewEl) return;
+
+      this.modalImagePreviewEl.innerHTML = '';
+      if (this.pendingImages.length === 0) {
+        this.modalImagePreviewEl.hidden = true;
+        return;
+      }
+
+      this.modalImagePreviewEl.hidden = false;
+      const frag = document.createDocumentFragment();
+      this.pendingImages.forEach((dataUrl, idx) => {
+        const item = document.createElement('div');
+        item.className = 'image-preview-item';
+
+        const img = document.createElement('img');
+        img.className = 'image-preview-img';
+        img.src = dataUrl;
+        img.alt = this.t('image_alt', { index: idx + 1 });
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'image-preview-remove';
+        removeBtn.setAttribute('aria-label', this.t('image_remove_label'));
+        removeBtn.textContent = '✕';
+        removeBtn.addEventListener('click', () => {
+          this.pendingImages.splice(idx, 1);
+          this.setModalImageError('');
+          this.renderModalImagePreview();
+        });
+
+        item.appendChild(img);
+        item.appendChild(removeBtn);
+        frag.appendChild(item);
+      });
+
+      this.modalImagePreviewEl.appendChild(frag);
+    }
+
+    async handleImageFiles(files) {
+      if (!Array.isArray(files) || files.length === 0) return;
+      if (this.imageProcessing) return;
+
+      const remaining = MAX_IMAGES_PER_MEMO - this.pendingImages.length;
+      if (remaining <= 0) {
+        this.setModalImageError(this.t('image_limit_exceeded', { max: MAX_IMAGES_PER_MEMO }));
+        return;
+      }
+
+      const targets = files.slice(0, remaining);
+      let errorMsg =
+        files.length > remaining
+          ? this.t('image_limit_exceeded', { max: MAX_IMAGES_PER_MEMO })
+          : '';
+
+      this.imageProcessing = true;
+      if (this.saveMemoBtn) this.saveMemoBtn.disabled = true;
+      this.renderModalImagePreview();
+
+      try {
+        for (const file of targets) {
+          try {
+            const compressed = await compressImageFile(file);
+            if (this.pendingImages.length < MAX_IMAGES_PER_MEMO) {
+              this.pendingImages.push(compressed);
+            }
+          } catch (err) {
+            const code = err && err.message ? err.message : '';
+            if (code === 'IMAGE_INVALID_TYPE') {
+              errorMsg = this.t('image_invalid_type');
+            } else if (code === 'IMAGE_TOO_LARGE') {
+              errorMsg = this.t('image_too_large');
+            } else {
+              errorMsg = this.t('image_load_error');
+            }
+          }
+        }
+      } finally {
+        this.imageProcessing = false;
+        if (this.saveMemoBtn) this.saveMemoBtn.disabled = false;
+        this.setModalImageError(errorMsg);
+        this.renderModalImagePreview();
+      }
+    }
+
     closeMemoModal() {
       this.memoModal.classList.remove('open');
       this.memoModal.setAttribute('aria-hidden', 'true');
       this.pendingDraft = null;
+      this.pendingImages = [];
+      this.imageProcessing = false;
+      this.setModalImageError('');
+      this.renderModalImagePreview();
     }
 
     async savePendingMemo() {
-      if (!this.pendingDraft) return;
+      if (!this.pendingDraft || this.imageProcessing) return;
       if (this.saveMemoBtn && this.saveMemoBtn.disabled) return;
 
       const rawText = this.memoInputEl.value.trim();
-      const memoText = rawText || this.t('default_memo_text');
+      const images = this.pendingImages.slice(0, MAX_IMAGES_PER_MEMO);
+      const memoText =
+        rawText ||
+        (images.length > 0 ? this.t('default_photo_memo_text') : this.t('default_memo_text'));
       const createdAtLocal = formatDateLocal(this.pendingDraft.createdAtIso, this.lang);
 
       const newMemo = {
@@ -986,7 +1322,8 @@
         lat: this.pendingDraft.lat,
         lng: this.pendingDraft.lng,
         accuracy: this.pendingDraft.accuracy,
-        text: memoText
+        text: memoText,
+        images
       };
 
       if (this.isCloudMode() && window.ScoreAPI && typeof window.ScoreAPI.createGeoMemo === 'function') {
@@ -1005,6 +1342,7 @@
             return;
           }
           const saved = res.memo || newMemo;
+          const savedImages = sanitizeImageList(saved.images !== undefined ? saved.images : images);
           const savedMemo = {
             id: saved.id || newMemo.id,
             createdAtIso: saved.createdAtIso || newMemo.createdAtIso,
@@ -1012,7 +1350,8 @@
             lat: Number.isFinite(Number(saved.lat)) ? Number(saved.lat) : newMemo.lat,
             lng: Number.isFinite(Number(saved.lng)) ? Number(saved.lng) : newMemo.lng,
             accuracy: Number.isFinite(Number(saved.accuracy)) ? Math.round(Number(saved.accuracy)) : newMemo.accuracy,
-            text: typeof saved.text === 'string' && saved.text.trim() ? saved.text : memoText
+            text: typeof saved.text === 'string' && saved.text.trim() ? saved.text : memoText,
+            images: savedImages
           };
 
           this.memos.unshift(savedMemo);
@@ -1025,6 +1364,7 @@
           trackAnalytics('memo_saved', {
             total_memos: this.memos.length,
             has_custom_text: rawText.length > 0,
+            image_count: savedImages.length,
             storage_mode: 'cloud',
             language: this.lang
           });
@@ -1035,7 +1375,13 @@
       }
 
       this.memos.unshift(newMemo);
-      this.persistMemos();
+      const persisted = this.persistMemos();
+      if (!persisted) {
+        this.memos.shift();
+        this.setModalImageError(this.t('status_storage_quota_error'));
+        this.setStatus('status_storage_quota_error', null, 'error');
+        return;
+      }
       this.addSavedPin(newMemo, true);
       this.renderMemoList();
       this.closeMemoModal();
@@ -1046,6 +1392,7 @@
       trackAnalytics('memo_saved', {
         total_memos: this.memos.length,
         has_custom_text: rawText.length > 0,
+        image_count: images.length,
         storage_mode: 'local',
         language: this.lang
       });
@@ -1058,13 +1405,15 @@
     loadMemos() {
       const filterValid = (arr) =>
         Array.isArray(arr)
-          ? arr.filter(
-              (m) =>
-                m &&
-                typeof m.id === 'string' &&
-                typeof m.lat === 'number' &&
-                typeof m.lng === 'number'
-            )
+          ? arr
+              .filter(
+                (m) =>
+                  m &&
+                  typeof m.id === 'string' &&
+                  typeof m.lat === 'number' &&
+                  typeof m.lng === 'number'
+              )
+              .map((m) => Object.assign({}, m, { images: sanitizeImageList(m.images) }))
           : [];
 
       if (geoStore) {
@@ -1084,26 +1433,96 @@
     }
 
     persistMemos() {
-      if (geoStore) {
-        geoStore.setJSON('memos', this.memos);
-        return;
-      }
+      const serialized = JSON.stringify(this.memos);
+      const storageKey = geoStore ? 'v1:geo:memos' : LEGACY_STORAGE_KEY;
       try {
-        localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(this.memos));
-      } catch (_err) {
-        // Ignore storage quota / private mode failures
+        localStorage.setItem(storageKey, serialized);
+        if (geoStore) {
+          geoStore.setJSON('memos', this.memos);
+        }
+        return true;
+      } catch (err) {
+        if (err && (err.name === 'QuotaExceededError' || err.code === 22 || err.code === 1014)) {
+          return false;
+        }
+        // Private browsing / storage disabled fallback via PStorage memory map
+        if (geoStore) {
+          geoStore.setJSON('memos', this.memos);
+          return true;
+        }
+        return false;
       }
     }
 
     buildPopupHtml(memo) {
       const displayTime = formatDateLocal(memo.createdAtIso, this.lang);
+      const images = sanitizeImageList(memo.images);
+      let imagesHtml = '';
+      if (images.length > 0) {
+        const countClass = `count-${Math.min(3, images.length)}`;
+        const thumbs = images
+          .map(
+            (src, idx) => `
+              <button type="button" class="popup-thumb-btn" data-memo-id="${escapeHtml(memo.id)}" data-image-index="${idx}">
+                <img class="popup-thumb-img" src="${escapeHtml(src)}" alt="${escapeHtml(this.t('image_alt', { index: idx + 1 }))}" loading="lazy" />
+              </button>
+            `
+          )
+          .join('');
+        imagesHtml = `<div class="popup-images ${countClass}">${thumbs}</div>`;
+      }
       return `
         <div class="popup-card">
           <div class="popup-time">🕒 ${escapeHtml(displayTime)}</div>
           <div class="popup-coords">📍 ${escapeHtml(formatCoords(memo.lat, memo.lng))}</div>
           <div class="popup-body">${escapeHtml(memo.text)}</div>
+          ${imagesHtml}
         </div>
       `;
+    }
+
+    openLightbox(images, startIndex = 0) {
+      if (!this.lightboxEl || !this.lightboxImgEl) return;
+      const valid = sanitizeImageList(images);
+      if (valid.length === 0) return;
+
+      this.lightboxImages = valid;
+      this.lightboxIndex = Math.max(0, Math.min(valid.length - 1, startIndex));
+      this.renderLightbox();
+      this.lightboxEl.classList.add('open');
+      this.lightboxEl.setAttribute('aria-hidden', 'false');
+    }
+
+    renderLightbox() {
+      if (!this.lightboxImgEl || this.lightboxImages.length === 0) return;
+      const total = this.lightboxImages.length;
+      const current = this.lightboxImages[this.lightboxIndex];
+      this.lightboxImgEl.src = current;
+      this.lightboxImgEl.alt = this.t('image_alt', { index: this.lightboxIndex + 1 });
+
+      const showNav = total > 1;
+      if (this.lightboxPrevBtn) this.lightboxPrevBtn.hidden = !showNav;
+      if (this.lightboxNextBtn) this.lightboxNextBtn.hidden = !showNav;
+      if (this.lightboxCounterEl) {
+        this.lightboxCounterEl.hidden = !showNav;
+        this.lightboxCounterEl.textContent = `${this.lightboxIndex + 1} / ${total}`;
+      }
+    }
+
+    stepLightbox(delta) {
+      if (this.lightboxImages.length <= 1) return;
+      const total = this.lightboxImages.length;
+      this.lightboxIndex = (this.lightboxIndex + delta + total) % total;
+      this.renderLightbox();
+    }
+
+    closeLightbox() {
+      if (!this.lightboxEl) return;
+      this.lightboxEl.classList.remove('open');
+      this.lightboxEl.setAttribute('aria-hidden', 'true');
+      if (this.lightboxImgEl) this.lightboxImgEl.src = '';
+      this.lightboxImages = [];
+      this.lightboxIndex = 0;
     }
 
     renderSavedPins() {
@@ -1186,6 +1605,37 @@
         textEl.className = 'memo-text';
         textEl.textContent = memo.text;
 
+        li.appendChild(top);
+        li.appendChild(textEl);
+
+        const images = sanitizeImageList(memo.images);
+        if (images.length > 0) {
+          const imagesWrap = document.createElement('div');
+          imagesWrap.className = `memo-images count-${Math.min(3, images.length)}`;
+          images.forEach((src, idx) => {
+            const thumbBtn = document.createElement('button');
+            thumbBtn.type = 'button';
+            thumbBtn.className = 'memo-thumb-btn';
+            thumbBtn.setAttribute('aria-label', this.t('image_alt', { index: idx + 1 }));
+
+            const imgEl = document.createElement('img');
+            imgEl.className = 'memo-thumb-img';
+            imgEl.src = src;
+            imgEl.alt = this.t('image_alt', { index: idx + 1 });
+            imgEl.loading = 'lazy';
+
+            thumbBtn.appendChild(imgEl);
+            thumbBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              this.audio.unlock();
+              this.audio.playSoftClick();
+              this.openLightbox(images, idx);
+            });
+            imagesWrap.appendChild(thumbBtn);
+          });
+          li.appendChild(imagesWrap);
+        }
+
         const actions = document.createElement('div');
         actions.className = 'memo-item-actions';
 
@@ -1212,8 +1662,6 @@
         actions.appendChild(jumpBtn);
         actions.appendChild(delBtn);
 
-        li.appendChild(top);
-        li.appendChild(textEl);
         li.appendChild(actions);
 
         li.addEventListener('click', () => {

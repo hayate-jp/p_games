@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS geo_memos (
   lng REAL NOT NULL,
   accuracy INTEGER NOT NULL DEFAULT 0,
   memo_text TEXT NOT NULL,
+  images_json TEXT NOT NULL DEFAULT '[]',
   recorded_at TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (user_id, id),

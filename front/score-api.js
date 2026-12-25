@@ -519,12 +519,13 @@
     }
   }
 
-  async function fetchWithTimeout(url, options) {
+  async function fetchWithTimeout(url, options, timeoutMs) {
+    const ms = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : REQUEST_TIMEOUT_MS;
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = controller
       ? setTimeout(function () {
           controller.abort();
-        }, REQUEST_TIMEOUT_MS)
+        }, ms)
       : null;
 
     try {
@@ -765,11 +766,15 @@
     const qs = opts.limit ? '?limit=' + encodeURIComponent(String(opts.limit)) : '';
 
     try {
-      const res = await fetchWithTimeout(apiBase + '/api/me/geo-memos' + qs, {
-        method: 'GET',
-        headers: buildAuthHeaders({ Accept: 'application/json' }),
-        cache: 'no-store'
-      });
+      const res = await fetchWithTimeout(
+        apiBase + '/api/me/geo-memos' + qs,
+        {
+          method: 'GET',
+          headers: buildAuthHeaders({ Accept: 'application/json' }),
+          cache: 'no-store'
+        },
+        15000
+      );
       if (res.status === 401) {
         setAuthSession(null, null);
         return {
@@ -810,22 +815,33 @@
 
     const payload = memo && typeof memo === 'object' ? memo : {};
 
-    try {
-      const res = await fetchWithTimeout(apiBase + '/api/me/geo-memos', {
-        method: 'POST',
-        headers: buildAuthHeaders({
-          'Content-Type': 'application/json',
-          Accept: 'application/json'
-        }),
-        body: JSON.stringify({
-          id: payload.id,
-          lat: payload.lat,
-          lng: payload.lng,
-          accuracy: payload.accuracy,
-          text: payload.text,
-          createdAtIso: payload.createdAtIso
+    const images = Array.isArray(payload.images)
+      ? payload.images.filter(function (item) {
+          return typeof item === 'string' && item.trim().length > 0;
         })
-      });
+      : [];
+
+    try {
+      const res = await fetchWithTimeout(
+        apiBase + '/api/me/geo-memos',
+        {
+          method: 'POST',
+          headers: buildAuthHeaders({
+            'Content-Type': 'application/json',
+            Accept: 'application/json'
+          }),
+          body: JSON.stringify({
+            id: payload.id,
+            lat: payload.lat,
+            lng: payload.lng,
+            accuracy: payload.accuracy,
+            text: payload.text,
+            images: images,
+            createdAtIso: payload.createdAtIso
+          })
+        },
+        20000
+      );
       if (res.status === 401) {
         setAuthSession(null, null);
         return {

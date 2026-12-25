@@ -103,10 +103,39 @@
         <textarea id="memo-input" class="memo-textarea" rows="4" maxlength="500" placeholder="この場所での出来事や気づきを記録…"></textarea>
       </div>
 
+      <div class="modal-field">
+        <div class="field-label-row">
+          <label for="memo-image-input" class="field-label" data-i18n="image_input_label">写真・画像添付</label>
+          <span id="modal-image-count" class="image-count-hint">0 / 3</span>
+        </div>
+        <div id="image-dropzone" class="image-dropzone">
+          <input id="memo-image-input" type="file" accept="image/*" multiple hidden />
+          <button id="add-image-btn" type="button" class="ui-btn small-btn image-add-btn">
+            <span aria-hidden="true">📷</span>
+            <span data-i18n="add_image_btn">画像を追加</span>
+          </button>
+          <span class="image-dropzone-hint" data-i18n="image_dropzone_hint">最大3枚・自動で圧縮されます</span>
+        </div>
+        <div id="modal-image-error" class="image-error-msg" role="alert" hidden></div>
+        <div id="modal-image-preview" class="image-preview-grid" hidden></div>
+      </div>
+
       <div class="modal-footer">
         <button id="cancel-modal-btn" type="button" class="ui-btn" data-i18n="cancel_btn">キャンセル</button>
         <button id="save-memo-btn" type="button" class="ui-btn primary-btn" data-i18n="save_btn">保存する</button>
       </div>
+    </div>
+  </div>
+
+  <div id="image-lightbox" class="lightbox-backdrop" role="dialog" aria-modal="true" aria-label="Image preview" aria-hidden="true">
+    <div class="lightbox-dialog">
+      <button id="lightbox-close-btn" type="button" class="lightbox-close-btn" aria-label="閉じる">✕</button>
+      <div class="lightbox-stage">
+        <button id="lightbox-prev-btn" type="button" class="lightbox-nav-btn" aria-label="前の画像" hidden>‹</button>
+        <img id="lightbox-img" class="lightbox-img" src="" alt="" />
+        <button id="lightbox-next-btn" type="button" class="lightbox-nav-btn" aria-label="次の画像" hidden>›</button>
+      </div>
+      <div id="lightbox-counter" class="lightbox-counter" hidden></div>
     </div>
   </div>
 

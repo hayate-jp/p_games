@@ -40,6 +40,7 @@ const GAME_ID_ALIAS = Object.freeze({
 });
 
 const MAX_BODY_BYTES = 4096;
+const MAX_GEO_MEMO_BODY_BYTES = 768 * 1024;
 const MAX_META_BYTES = 512;
 const MAX_PLAYER_NAME_LEN = 16;
 const DEFAULT_LIMIT = 10;
@@ -51,6 +52,9 @@ const MAX_GEO_MEMOS_LIMIT = 500;
 const MAX_GEO_MEMOS_PER_USER = 500;
 const MAX_GEO_MEMO_TEXT_LEN = 500;
 const MAX_GEO_MEMO_ID_LEN = 64;
+const MAX_GEO_MEMO_IMAGES = 3;
+const MAX_GEO_MEMO_IMAGE_DATA_LEN = 260000;
+const MAX_GEO_MEMO_IMAGES_TOTAL_LEN = 700000;
 const DEFAULT_RATE_LIMIT_SECONDS = 5;
 
 // ユーザー認証・パスワードハッシュ設定（Web Crypto API PBKDF2-SHA256）
@@ -296,9 +300,10 @@ function jsonResponse(payload, status, corsHeaders, extraHeaders) {
   });
 }
 
-async function readJsonBody(request, corsHeaders) {
+async function readJsonBody(request, corsHeaders, maxBytes = MAX_BODY_BYTES) {
+  const limitBytes = Number.isFinite(maxBytes) && maxBytes > 0 ? maxBytes : MAX_BODY_BYTES;
   const contentLength = Number.parseInt(request.headers.get('Content-Length') || '0', 10);
-  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+  if (Number.isFinite(contentLength) && contentLength > limitBytes) {
     return { errorResponse: jsonResponse({ ok: false, error: 'Payload too large.' }, 413, corsHeaders) };
   }
 
@@ -309,7 +314,7 @@ async function readJsonBody(request, corsHeaders) {
     return { errorResponse: jsonResponse({ ok: false, error: 'Failed to read request body.' }, 400, corsHeaders) };
   }
 
-  if (rawText.length > MAX_BODY_BYTES) {
+  if (rawText.length > limitBytes) {
     return { errorResponse: jsonResponse({ ok: false, error: 'Payload too large.' }, 413, corsHeaders) };
   }
 
@@ -817,6 +822,61 @@ function normalizeRecordedAtIso(raw) {
   return new Date().toISOString();
 }
 
+const IMAGE_DATA_URL_RE = /^data:image\/(?:jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+
+function sanitizeGeoMemoImages(raw) {
+  if (raw === undefined || raw === null) {
+    return { ok: true, images: [], imagesJson: '[]' };
+  }
+  if (!Array.isArray(raw)) {
+    return { ok: false, error: 'images must be an array of image data URLs.' };
+  }
+  if (raw.length > MAX_GEO_MEMO_IMAGES) {
+    return { ok: false, error: `Maximum of ${MAX_GEO_MEMO_IMAGES} images per memo allowed.` };
+  }
+
+  const sanitized = [];
+  let totalLen = 0;
+  for (let i = 0; i < raw.length; i++) {
+    const item = raw[i];
+    if (typeof item !== 'string') {
+      return { ok: false, error: 'Each image must be a base64 data URL string.' };
+    }
+    const trimmed = item.trim();
+    if (trimmed.length === 0) continue;
+    if (trimmed.length > MAX_GEO_MEMO_IMAGE_DATA_LEN) {
+      return { ok: false, error: 'Image size exceeds the allowed limit per image.' };
+    }
+    if (!IMAGE_DATA_URL_RE.test(trimmed)) {
+      return { ok: false, error: 'Unsupported image format. Only JPEG, PNG, WebP, and GIF are allowed.' };
+    }
+    totalLen += trimmed.length;
+    if (totalLen > MAX_GEO_MEMO_IMAGES_TOTAL_LEN) {
+      return { ok: false, error: 'Total attached image size exceeds the allowed limit.' };
+    }
+    sanitized.push(trimmed);
+  }
+
+  return {
+    ok: true,
+    images: sanitized,
+    imagesJson: JSON.stringify(sanitized)
+  };
+}
+
+function safeParseGeoMemoImages(imagesJson) {
+  if (typeof imagesJson !== 'string' || !imagesJson) return [];
+  try {
+    const parsed = JSON.parse(imagesJson);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item) => typeof item === 'string' && IMAGE_DATA_URL_RE.test(item))
+      .slice(0, MAX_GEO_MEMO_IMAGES);
+  } catch (_err) {
+    return [];
+  }
+}
+
 function serializeGeoMemoRow(row) {
   return {
     id: row.id,
@@ -824,6 +884,7 @@ function serializeGeoMemoRow(row) {
     lng: Number(row.lng),
     accuracy: Number.isFinite(Number(row.accuracy)) ? Math.max(0, Math.round(Number(row.accuracy))) : 0,
     text: String(row.memo_text || ''),
+    images: safeParseGeoMemoImages(row.images_json),
     createdAtIso: row.recorded_at,
     createdAt: row.created_at
   };
@@ -846,7 +907,7 @@ async function handleGetMyGeoMemos(request, url, env, corsHeaders) {
   );
 
   const result = await env.DB.prepare(
-    `SELECT id, lat, lng, accuracy, memo_text, recorded_at, created_at
+    `SELECT id, lat, lng, accuracy, memo_text, images_json, recorded_at, created_at
      FROM geo_memos
      WHERE user_id = ?
      ORDER BY recorded_at DESC, created_at DESC
@@ -879,7 +940,7 @@ async function handlePostMyGeoMemo(request, env, corsHeaders) {
     );
   }
 
-  const parsed = await readJsonBody(request, corsHeaders);
+  const parsed = await readJsonBody(request, corsHeaders, MAX_GEO_MEMO_BODY_BYTES);
   if (parsed.errorResponse) return parsed.errorResponse;
   const body = parsed.body;
 
@@ -912,6 +973,10 @@ async function handlePostMyGeoMemo(request, env, corsHeaders) {
     : 0;
 
   const memoText = sanitizeGeoMemoText(typeof body.text === 'string' ? body.text : '');
+  const imagesResult = sanitizeGeoMemoImages(body.images);
+  if (!imagesResult.ok) {
+    return jsonResponse({ ok: false, error: imagesResult.error }, 400, corsHeaders);
+  }
   const recordedAt = normalizeRecordedAtIso(body.createdAtIso || body.recordedAt);
 
   let memoId = '';
@@ -955,20 +1020,21 @@ async function handlePostMyGeoMemo(request, env, corsHeaders) {
   }
 
   await env.DB.prepare(
-    `INSERT INTO geo_memos (user_id, id, lat, lng, accuracy, memo_text, recorded_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO geo_memos (user_id, id, lat, lng, accuracy, memo_text, images_json, recorded_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(user_id, id) DO UPDATE SET
        lat = excluded.lat,
        lng = excluded.lng,
        accuracy = excluded.accuracy,
        memo_text = excluded.memo_text,
+       images_json = excluded.images_json,
        recorded_at = excluded.recorded_at`
   )
-    .bind(session.user.id, memoId, lat, lng, accuracy, memoText, recordedAt)
+    .bind(session.user.id, memoId, lat, lng, accuracy, memoText, imagesResult.imagesJson, recordedAt)
     .run();
 
   const savedRow = await env.DB.prepare(
-    `SELECT id, lat, lng, accuracy, memo_text, recorded_at, created_at
+    `SELECT id, lat, lng, accuracy, memo_text, images_json, recorded_at, created_at
      FROM geo_memos
      WHERE user_id = ? AND id = ?
      LIMIT 1`
@@ -987,6 +1053,7 @@ async function handlePostMyGeoMemo(request, env, corsHeaders) {
             lng,
             accuracy,
             text: memoText,
+            images: imagesResult.images,
             createdAtIso: recordedAt,
             createdAt: formatSqliteUtc(new Date())
           }
