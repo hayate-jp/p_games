@@ -1,0 +1,16 @@
+# Cloudflare Wrangler cache & local secrets
+.wrangler/
+.dev.vars
+.dev.vars.*
+
+# Node.js
+node_modules/
+npm-debug.log*
+
+# Environment & local DB backups
+.env
+.env.*
+backup*.sql
+
+# macOS
+.DS_Store

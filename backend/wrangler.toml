@@ -29,4 +29,4 @@ RATE_LIMIT_SECONDS = "5"
 [[d1_databases]]
 binding = "DB"
 database_name = "p_games_scores"
-database_id = "37ea32ee-a1f9-42ed-b693-85568fcd4f9d"
+database_id = "f12e1c70-9164-4229-af4e-3d18b5679e5e"
