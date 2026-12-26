@@ -65,10 +65,14 @@
     <div class="workspace">
       <section class="map-section" aria-label="地図表示エリア">
         <div id="map" class="map-canvas"></div>
+        <button id="toggle-chrome-btn" type="button" class="map-float-btn" aria-pressed="false" aria-label="上部メニューの表示切替">
+          <span class="chrome-toggle-icon" aria-hidden="true">▲</span>
+          <span class="chrome-toggle-label" data-i18n="chrome_hide">上部を隠す</span>
+        </button>
       </section>
 
       <aside class="memo-sidebar" aria-label="記録メモ一覧">
-        <button id="drawer-handle-btn" type="button" class="drawer-handle mobile-only" aria-label="記録メモ欄の拡大・縮小" aria-expanded="false">
+        <button id="drawer-handle-btn" type="button" class="drawer-handle mobile-only" aria-label="記録メモ欄のサイズ切替" aria-expanded="false">
           <span class="drawer-handle-bar" aria-hidden="true"></span>
         </button>
         <div class="sidebar-header">
@@ -78,11 +82,15 @@
             <span id="storage-mode-badge" class="storage-badge" data-i18n="storage_local">💾 ローカル</span>
           </div>
           <div class="sidebar-actions">
-            <button id="export-json-btn" type="button" class="ui-btn small-btn" title="JSONエクスポート">
+            <button id="export-json-btn" type="button" class="ui-btn small-btn export-json-btn" title="JSONエクスポート">
               <span aria-hidden="true">⬇</span>
               <span data-i18n="export_json">JSON</span>
             </button>
-            <button id="drawer-toggle-btn" type="button" class="ui-btn small-btn drawer-expand-btn mobile-only" aria-expanded="false">
+            <button id="drawer-shrink-btn" type="button" class="ui-btn small-btn drawer-size-btn" aria-label="記録メモ欄を小さくする">
+              <span class="drawer-shrink-icon" aria-hidden="true">▼</span>
+              <span data-i18n="drawer_shrink">小さく</span>
+            </button>
+            <button id="drawer-toggle-btn" type="button" class="ui-btn small-btn drawer-expand-btn" aria-expanded="false">
               <span class="drawer-toggle-icon" aria-hidden="true">⤢</span>
               <span data-i18n="drawer_expand">拡大</span>
             </button>

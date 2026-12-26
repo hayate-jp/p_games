@@ -65,8 +65,12 @@
       err_unknown: '現在地の取得中にエラーが発生しました。時間をおいて再試行してください。',
       memo_list_title: '記録メモ',
       export_json: 'JSON',
+      drawer_shrink: '小さく',
+      drawer_restore: '標準',
       drawer_expand: '拡大',
       drawer_collapse: '縮小',
+      chrome_hide: '上部を隠す',
+      chrome_show: '上部を表示',
       memo_empty: 'まだ記録されたメモがありません。\n「現在地を取得」後に青いマーカーをタップして最初の記録を残しましょう。',
       item_jump: '地図で見る',
       item_edit: '編集',
@@ -143,8 +147,12 @@
       err_unknown: 'An unexpected error occurred while fetching your location.',
       memo_list_title: 'Saved Memos',
       export_json: 'JSON',
+      drawer_shrink: 'Shrink',
+      drawer_restore: 'Normal',
       drawer_expand: 'Expand',
       drawer_collapse: 'Collapse',
+      chrome_hide: 'Hide Top',
+      chrome_show: 'Show Top',
       memo_empty: 'No location memos recorded yet.\nPress "Locate Me" and tap your blue marker to save your first note.',
       item_jump: 'Locate',
       item_edit: 'Edit',
@@ -449,13 +457,16 @@
       this.lightboxCounterEl = document.getElementById('lightbox-counter');
 
       // Auxiliary controls
+      this.appShell = document.querySelector('.app-shell');
       this.tileSelect = document.getElementById('tile-select');
       this.accountBtn = document.getElementById('account-btn');
       this.logoutBtn = document.getElementById('logout-btn');
       this.storageModeBadge = document.getElementById('storage-mode-badge');
       this.langToggleBtn = document.getElementById('lang-toggle-btn');
       this.soundToggleBtn = document.getElementById('sound-toggle-btn');
+      this.toggleChromeBtn = document.getElementById('toggle-chrome-btn');
       this.exportJsonBtn = document.getElementById('export-json-btn');
+      this.drawerShrinkBtn = document.getElementById('drawer-shrink-btn');
       this.drawerToggleBtn = document.getElementById('drawer-toggle-btn');
       this.drawerHandleBtn = document.getElementById('drawer-handle-btn');
       this.memoSidebar = document.querySelector('.memo-sidebar');
@@ -477,7 +488,8 @@
       this.lightboxImages = [];
       this.lightboxIndex = 0;
       this.watchId = null;
-      this.drawerExpanded = false;
+      this.chromeHidden = false;
+      this.drawerState = 'normal'; // 'collapsed' | 'normal' | 'expanded'
       this.lastStatusState = { key: 'status_init', vars: null, tone: 'normal' };
 
       // Leaflet instances
@@ -517,10 +529,15 @@
       }
       this.renderMemoList();
       this.renderSavedPins();
+      this.setChromeHidden(false, false);
+      this.setDrawerState('normal', false);
 
       if (this.isCloudMode()) {
         this.syncCloudMemos();
       }
+
+      // GPS追従をデフォルトONで開始
+      this.startWatchPosition({ silent: true });
 
       initAnalytics(this.lang);
       trackAnalytics('app_loaded', {
@@ -698,7 +715,11 @@
         if (key === 'watch_btn') {
           el.textContent = this.watchId !== null ? this.t('watch_btn_on') : this.t('watch_btn');
         } else if (key === 'drawer_expand') {
-          el.textContent = this.drawerExpanded ? this.t('drawer_collapse') : this.t('drawer_expand');
+          if (this.drawerState === 'expanded') el.textContent = this.t('drawer_collapse');
+          else if (this.drawerState === 'collapsed') el.textContent = this.t('drawer_restore');
+          else el.textContent = this.t('drawer_expand');
+        } else if (key === 'chrome_hide') {
+          el.textContent = this.chromeHidden ? this.t('chrome_show') : this.t('chrome_hide');
         } else {
           el.textContent = this.t(key);
         }
@@ -853,10 +874,32 @@
         this.exportMemosJson();
       });
 
+      if (this.toggleChromeBtn) {
+        this.toggleChromeBtn.addEventListener('click', () => {
+          this.audio.unlock();
+          this.audio.playSoftClick();
+          this.setChromeHidden(!this.chromeHidden, true);
+        });
+      }
+
+      if (this.drawerShrinkBtn) {
+        this.drawerShrinkBtn.addEventListener('click', () => {
+          this.audio.unlock();
+          this.audio.playSoftClick();
+          this.setDrawerState('collapsed', true);
+        });
+      }
+
       this.drawerToggleBtn.addEventListener('click', () => {
         this.audio.unlock();
         this.audio.playSoftClick();
-        this.setDrawerExpanded(!this.drawerExpanded);
+        if (this.drawerState === 'collapsed') {
+          this.setDrawerState('normal', true);
+        } else if (this.drawerState === 'normal') {
+          this.setDrawerState('expanded', true);
+        } else {
+          this.setDrawerState('normal', true);
+        }
       });
 
       if (this.drawerHandleBtn) {
@@ -870,7 +913,13 @@
           }
           this.audio.unlock();
           this.audio.playSoftClick();
-          this.setDrawerExpanded(!this.drawerExpanded);
+          if (this.drawerState === 'collapsed') {
+            this.setDrawerState('normal', true);
+          } else if (this.drawerState === 'normal') {
+            this.setDrawerState('expanded', true);
+          } else {
+            this.setDrawerState('normal', true);
+          }
         });
 
         this.drawerHandleBtn.addEventListener(
@@ -897,7 +946,15 @@
               swiped = true;
               this.audio.unlock();
               this.audio.playSoftClick();
-              this.setDrawerExpanded(deltaY < 0);
+              if (deltaY < 0) {
+                // Upward swipe: collapsed -> normal -> expanded
+                if (this.drawerState === 'collapsed') this.setDrawerState('normal', true);
+                else if (this.drawerState === 'normal') this.setDrawerState('expanded', true);
+              } else {
+                // Downward swipe: expanded -> normal -> collapsed
+                if (this.drawerState === 'expanded') this.setDrawerState('normal', true);
+                else if (this.drawerState === 'normal') this.setDrawerState('collapsed', true);
+              }
             }
           },
           { passive: true }
@@ -1039,8 +1096,8 @@
           this.closeMemoModal();
           return;
         }
-        if (e.key === 'Escape' && this.drawerExpanded) {
-          this.setDrawerExpanded(false);
+        if (e.key === 'Escape' && this.drawerState === 'expanded') {
+          this.setDrawerState('normal', true);
         }
       });
 
@@ -1097,29 +1154,24 @@
       );
     }
 
-    toggleWatchPosition() {
-      if (this.watchId !== null) {
-        navigator.geolocation.clearWatch(this.watchId);
-        this.watchId = null;
-        this.watchBtn.classList.remove('is-watching');
-        this.watchBtn.setAttribute('aria-pressed', 'false');
-        const span = this.watchBtn.querySelector('[data-i18n="watch_btn"]');
-        if (span) span.textContent = this.t('watch_btn');
-        this.setStatus('status_watch_off', null, 'normal');
-        this.audio.playSoftClick();
-        return;
+    startWatchPosition({ silent = false } = {}) {
+      if (this.watchId !== null) return true;
+      if (!this.checkGeolocationSupport()) return false;
+
+      if (!silent || !this.syncInFlight) {
+        this.setStatus('status_locating', null, 'loading');
       }
 
-      if (!this.checkGeolocationSupport()) return;
-
-      this.setStatus('status_locating', null, 'loading');
       this.watchId = navigator.geolocation.watchPosition(
         (pos) => {
           const isFirst = !this.currentPosition;
           this.handlePositionUpdate(pos, isFirst);
-          if (isFirst) this.audio.playLocateSuccess();
+          if (isFirst && !silent) this.audio.playLocateSuccess();
         },
         (err) => {
+          if (err && err.code === 1) {
+            this.stopWatchPosition({ silent: true });
+          }
           this.handleGeolocationError(err);
         },
         {
@@ -1133,8 +1185,34 @@
       this.watchBtn.setAttribute('aria-pressed', 'true');
       const span = this.watchBtn.querySelector('[data-i18n="watch_btn"]');
       if (span) span.textContent = this.t('watch_btn_on');
-      this.setStatus('status_watch_on', null, 'success');
-      this.audio.playSoftClick();
+      if (!silent) {
+        this.setStatus('status_watch_on', null, 'success');
+        this.audio.playSoftClick();
+      }
+      return true;
+    }
+
+    stopWatchPosition({ silent = false } = {}) {
+      if (this.watchId !== null) {
+        navigator.geolocation.clearWatch(this.watchId);
+        this.watchId = null;
+      }
+      this.watchBtn.classList.remove('is-watching');
+      this.watchBtn.setAttribute('aria-pressed', 'false');
+      const span = this.watchBtn.querySelector('[data-i18n="watch_btn"]');
+      if (span) span.textContent = this.t('watch_btn');
+      if (!silent) {
+        this.setStatus('status_watch_off', null, 'normal');
+        this.audio.playSoftClick();
+      }
+    }
+
+    toggleWatchPosition() {
+      if (this.watchId !== null) {
+        this.stopWatchPosition({ silent: false });
+        return;
+      }
+      this.startWatchPosition({ silent: false });
     }
 
     handlePositionUpdate(pos, shouldFly) {
@@ -1863,34 +1941,74 @@
       this.memoListEl.appendChild(frag);
     }
 
-    setDrawerExpanded(expanded) {
-      this.drawerExpanded = Boolean(expanded);
-      if (this.memoSidebar) {
-        this.memoSidebar.classList.toggle('expanded', this.drawerExpanded);
+    setChromeHidden(hidden, invalidate = true) {
+      this.chromeHidden = Boolean(hidden);
+      if (this.appShell) {
+        this.appShell.classList.toggle('chrome-hidden', this.chromeHidden);
       }
+      if (this.toggleChromeBtn) {
+        this.toggleChromeBtn.setAttribute('aria-pressed', this.chromeHidden ? 'true' : 'false');
+        this.toggleChromeBtn.classList.toggle('is-active', this.chromeHidden);
+        const icon = this.toggleChromeBtn.querySelector('.chrome-toggle-icon');
+        if (icon) icon.textContent = this.chromeHidden ? '▼' : '▲';
+        const label = this.toggleChromeBtn.querySelector('[data-i18n="chrome_hide"]');
+        if (label) {
+          label.textContent = this.chromeHidden ? this.t('chrome_show') : this.t('chrome_hide');
+        }
+      }
+      if (invalidate && this.map) {
+        this.map.invalidateSize();
+        setTimeout(() => {
+          if (this.map) this.map.invalidateSize();
+        }, 120);
+      }
+    }
+
+    setDrawerState(nextState, invalidate = true) {
+      const state =
+        nextState === 'collapsed' || nextState === 'expanded' ? nextState : 'normal';
+      this.drawerState = state;
+
+      if (this.memoSidebar) {
+        this.memoSidebar.classList.toggle('collapsed', state === 'collapsed');
+        this.memoSidebar.classList.toggle('expanded', state === 'expanded');
+      }
+
+      if (this.drawerShrinkBtn) {
+        this.drawerShrinkBtn.hidden = state === 'collapsed';
+      }
+
       if (this.drawerToggleBtn) {
-        this.drawerToggleBtn.setAttribute('aria-expanded', this.drawerExpanded ? 'true' : 'false');
+        this.drawerToggleBtn.setAttribute('aria-expanded', state === 'expanded' ? 'true' : 'false');
         const icon = this.drawerToggleBtn.querySelector('.drawer-toggle-icon');
         if (icon) {
-          icon.textContent = this.drawerExpanded ? '⤡' : '⤢';
+          if (state === 'expanded') icon.textContent = '⤡';
+          else if (state === 'collapsed') icon.textContent = '▲';
+          else icon.textContent = '⤢';
         }
-        const label = this.drawerToggleBtn.querySelector('[data-i18n]');
+        const label = this.drawerToggleBtn.querySelector('[data-i18n="drawer_expand"]');
         if (label) {
-          label.textContent = this.drawerExpanded ? this.t('drawer_collapse') : this.t('drawer_expand');
+          if (state === 'expanded') label.textContent = this.t('drawer_collapse');
+          else if (state === 'collapsed') label.textContent = this.t('drawer_restore');
+          else label.textContent = this.t('drawer_expand');
         }
       }
+
       if (this.drawerHandleBtn) {
-        this.drawerHandleBtn.setAttribute('aria-expanded', this.drawerExpanded ? 'true' : 'false');
+        this.drawerHandleBtn.setAttribute('aria-expanded', state === 'expanded' ? 'true' : 'false');
       }
-      setTimeout(() => {
-        if (this.map) this.map.invalidateSize();
-      }, 260);
+
+      if (invalidate) {
+        setTimeout(() => {
+          if (this.map) this.map.invalidateSize();
+        }, 260);
+      }
     }
 
     jumpToMemo(memo) {
       if (!this.map) return;
-      if (this.drawerExpanded) {
-        this.setDrawerExpanded(false);
+      if (this.drawerState === 'expanded') {
+        this.setDrawerState('normal', true);
       }
       this.audio.playSoftClick();
       this.map.flyTo([memo.lat, memo.lng], Math.max(this.map.getZoom(), 16), {

@@ -73,6 +73,11 @@ body {
   background: var(--bg-app);
 }
 
+.app-shell.chrome-hidden .app-header,
+.app-shell.chrome-hidden .action-bar {
+  display: none;
+}
+
 /* ==========================================================================
    Top Header & Action Bar
    ========================================================================== */
@@ -282,6 +287,42 @@ body {
   z-index: 1;
 }
 
+.map-float-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  background: rgba(15, 23, 42, 0.84);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36);
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+
+.map-float-btn:hover {
+  background: rgba(30, 41, 59, 0.94);
+  border-color: rgba(56, 189, 248, 0.65);
+  transform: translateY(-1px);
+}
+
+.map-float-btn.is-active {
+  border-color: rgba(56, 189, 248, 0.72);
+  background: rgba(14, 165, 233, 0.28);
+  color: #e0f2fe;
+}
+
 .memo-sidebar {
   position: relative;
   z-index: 900;
@@ -293,6 +334,77 @@ body {
   border-left: 1px solid var(--border-subtle);
   flex-shrink: 0;
   min-height: 0;
+  transition: width 0.22s ease;
+}
+
+.memo-sidebar.expanded {
+  width: min(640px, 65vw);
+  max-width: 65vw;
+}
+
+.memo-sidebar.collapsed {
+  width: 58px;
+  min-width: 58px;
+}
+
+.memo-sidebar.collapsed .memo-list {
+  display: none;
+}
+
+.memo-sidebar.collapsed .sidebar-header {
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 6px;
+  gap: 10px;
+  border-bottom: none;
+}
+
+.memo-sidebar.collapsed .sidebar-title-group {
+  flex-direction: column;
+  gap: 6px;
+}
+
+.memo-sidebar.collapsed .sidebar-title,
+.memo-sidebar.collapsed .storage-badge,
+.memo-sidebar.collapsed .export-json-btn,
+.memo-sidebar.collapsed .drawer-size-btn {
+  display: none;
+}
+
+.memo-sidebar.collapsed .sidebar-actions {
+  flex-direction: column;
+}
+
+.memo-sidebar.collapsed .drawer-expand-btn {
+  width: 40px;
+  padding: 0;
+}
+
+.memo-sidebar.collapsed .drawer-expand-btn [data-i18n] {
+  display: none;
+}
+
+.drawer-expand-btn {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(14, 165, 233, 0.18);
+  color: #bae6fd;
+}
+
+.memo-sidebar.expanded .drawer-expand-btn {
+  border-color: rgba(16, 185, 129, 0.58);
+  background: rgba(16, 185, 129, 0.2);
+  color: #a7f3d0;
+}
+
+.drawer-size-btn {
+  border-color: rgba(148, 163, 184, 0.36);
+  background: rgba(30, 41, 59, 0.85);
+  color: var(--text-sub);
+}
+
+.drawer-size-btn:hover {
+  border-color: rgba(148, 163, 184, 0.65);
+  color: var(--text-main);
 }
 
 .sidebar-header {
@@ -1039,6 +1151,45 @@ body {
     transition: height 0.24s ease;
   }
 
+  .memo-sidebar.collapsed {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .memo-sidebar.collapsed .sidebar-header {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 10px;
+    gap: 6px;
+    border-bottom: none;
+  }
+
+  .memo-sidebar.collapsed .sidebar-title-group {
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  .memo-sidebar.collapsed .sidebar-title,
+  .memo-sidebar.collapsed .storage-badge,
+  .memo-sidebar.collapsed .export-json-btn {
+    display: inline-flex;
+  }
+
+  .memo-sidebar.collapsed .sidebar-actions {
+    flex-direction: row;
+  }
+
+  .memo-sidebar.collapsed .drawer-expand-btn {
+    width: auto;
+    padding: 0 9px;
+  }
+
+  .memo-sidebar.collapsed .drawer-expand-btn [data-i18n] {
+    display: inline;
+  }
+
   .memo-sidebar.expanded {
     position: fixed;
     inset: 0;
@@ -1094,18 +1245,6 @@ body {
 
   .sidebar-title {
     font-size: 0.88rem;
-  }
-
-  .drawer-expand-btn {
-    border-color: rgba(56, 189, 248, 0.55);
-    background: rgba(14, 165, 233, 0.18);
-    color: #bae6fd;
-  }
-
-  .memo-sidebar.expanded .drawer-expand-btn {
-    border-color: rgba(16, 185, 129, 0.58);
-    background: rgba(16, 185, 129, 0.2);
-    color: #a7f3d0;
   }
 
   .memo-sidebar.expanded .memo-list {
