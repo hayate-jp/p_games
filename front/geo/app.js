@@ -52,6 +52,7 @@
       status_watch_on: '現在地の継続追従をONにしました。移動に合わせて位置を更新します。',
       status_watch_off: '現在地の継続追従をOFFにしました。',
       status_saved: '現在地のメモを保存しました（全{count}件）。',
+      status_updated: 'メモを更新しました。',
       status_deleted: 'メモを削除しました。',
       status_exported: '{count}件のメモをJSONファイルで書き出しました。',
       status_export_empty: 'エクスポートできる記録メモがありません。',
@@ -68,12 +69,15 @@
       drawer_collapse: '縮小',
       memo_empty: 'まだ記録されたメモがありません。\n「現在地を取得」後に青いマーカーをタップして最初の記録を残しましょう。',
       item_jump: '地図で見る',
+      item_edit: '編集',
       item_delete: '削除',
       modal_title: '現在地にメモを記録',
+      modal_edit_title: '記録メモを編集',
       memo_input_label: 'メモ内容',
       memo_placeholder: 'この場所での出来事や気づきを記録…（空欄でも日時・場所のみで保存可）',
       cancel_btn: 'キャンセル',
       save_btn: '保存する',
+      update_btn: '更新する',
       modal_datetime_label: '記録日時',
       modal_coords_label: '座標',
       modal_acc_label: '精度',
@@ -102,6 +106,7 @@
       status_cloud_error: 'クラウドのメモ読み込みに失敗しました（{reason}）。',
       status_cloud_saving: 'クラウドにメモを保存しています…',
       status_cloud_saved: '現在地のメモをクラウドに保存しました（全{count}件）。',
+      status_cloud_updated: 'クラウドのメモを更新しました。',
       status_cloud_save_error: 'クラウドへの保存に失敗しました（{reason}）。時間をおいて再試行してください。',
       status_cloud_deleted: 'クラウドからメモを削除しました。',
       status_cloud_delete_error: 'クラウドからの削除に失敗しました（{reason}）。',
@@ -125,6 +130,7 @@
       status_watch_on: 'Continuous GPS tracking enabled. Your marker will update as you move.',
       status_watch_off: 'Continuous GPS tracking disabled.',
       status_saved: 'Location memo saved ({count} total).',
+      status_updated: 'Memo updated.',
       status_deleted: 'Memo deleted.',
       status_exported: 'Exported {count} memo(s) as JSON.',
       status_export_empty: 'There are no saved memos to export.',
@@ -141,12 +147,15 @@
       drawer_collapse: 'Collapse',
       memo_empty: 'No location memos recorded yet.\nPress "Locate Me" and tap your blue marker to save your first note.',
       item_jump: 'Locate',
+      item_edit: 'Edit',
       item_delete: 'Delete',
       modal_title: 'Record Memo at Current Location',
+      modal_edit_title: 'Edit Location Memo',
       memo_input_label: 'Memo',
       memo_placeholder: 'Write a quick note about this place… (leave blank for timestamp check-in)',
       cancel_btn: 'Cancel',
       save_btn: 'Save Memo',
+      update_btn: 'Update',
       modal_datetime_label: 'Timestamp',
       modal_coords_label: 'Coords',
       modal_acc_label: 'Accuracy',
@@ -175,6 +184,7 @@
       status_cloud_error: 'Failed to load cloud memos ({reason}).',
       status_cloud_saving: 'Saving memo to the cloud…',
       status_cloud_saved: 'Location memo saved to the cloud ({count} total).',
+      status_cloud_updated: 'Memo updated in the cloud.',
       status_cloud_save_error: 'Failed to save memo to the cloud ({reason}). Please retry.',
       status_cloud_deleted: 'Memo deleted from the cloud.',
       status_cloud_delete_error: 'Failed to delete memo from the cloud ({reason}).',
@@ -418,6 +428,7 @@
       this.memoCountEl = document.getElementById('memo-count');
       this.memoListEl = document.getElementById('memo-list');
       this.memoModal = document.getElementById('memo-modal');
+      this.modalHeadingEl = document.getElementById('modal-heading');
       this.modalInfoEl = document.getElementById('modal-info');
       this.memoInputEl = document.getElementById('memo-input');
       this.memoImageInputEl = document.getElementById('memo-image-input');
@@ -460,6 +471,7 @@
       this.memos = this.isCloudMode() ? [] : this.loadMemos();
       this.currentPosition = null; // { lat, lng, accuracy }
       this.pendingDraft = null; // { createdAtIso, lat, lng, accuracy }
+      this.editingMemoId = null; // non-null string when editing an existing memo
       this.pendingImages = []; // Array<string> of compressed data URLs
       this.imageProcessing = false;
       this.lightboxImages = [];
@@ -702,6 +714,7 @@
       this.refreshSavedPopups();
       this.refreshCurrentMarkerTooltip();
       if (this.pendingDraft && this.memoModal.classList.contains('open')) {
+        this.updateModalModeLabels();
         this.renderModalInfo();
         this.renderModalImagePreview();
       }
@@ -961,12 +974,26 @@
         }
       });
 
-      // Popup thumbnail click delegation
+      // Popup thumbnail & edit button click delegation
       if (this.mapEl) {
         this.mapEl.addEventListener('click', (e) => {
-          const btn = e.target && typeof e.target.closest === 'function'
-            ? e.target.closest('.popup-thumb-btn')
-            : null;
+          if (!e.target || typeof e.target.closest !== 'function') return;
+
+          const editBtn = e.target.closest('.popup-edit-btn');
+          if (editBtn) {
+            e.preventDefault();
+            e.stopPropagation();
+            const memoId = editBtn.getAttribute('data-memo-id');
+            const memo = this.memos.find((m) => m.id === memoId);
+            if (memo) {
+              this.audio.unlock();
+              this.audio.playSoftClick();
+              this.openEditMemoModal(memo);
+            }
+            return;
+          }
+
+          const btn = e.target.closest('.popup-thumb-btn');
           if (!btn) return;
           e.preventDefault();
           e.stopPropagation();
@@ -1196,6 +1223,18 @@
        Memo Recording Modal (.open Class Control)
        ---------------------------------------------------------------------- */
 
+    updateModalModeLabels() {
+      const isEdit = Boolean(this.editingMemoId);
+      if (this.modalHeadingEl) {
+        this.modalHeadingEl.textContent = isEdit
+          ? this.t('modal_edit_title')
+          : this.t('modal_title');
+      }
+      if (this.saveMemoBtn) {
+        this.saveMemoBtn.textContent = isEdit ? this.t('update_btn') : this.t('save_btn');
+      }
+    }
+
     openMemoModal() {
       if (!this.currentPosition) {
         this.locateOnce(true);
@@ -1203,6 +1242,7 @@
       }
 
       const nowIso = new Date().toISOString();
+      this.editingMemoId = null;
       this.pendingDraft = {
         createdAtIso: nowIso,
         lat: this.currentPosition.lat,
@@ -1213,6 +1253,7 @@
       this.imageProcessing = false;
       this.setModalImageError('');
 
+      this.updateModalModeLabels();
       this.renderModalInfo();
       this.renderModalImagePreview();
       this.memoInputEl.value = '';
@@ -1220,6 +1261,38 @@
       this.memoModal.classList.add('open');
       this.memoModal.setAttribute('aria-hidden', 'false');
       setTimeout(() => this.memoInputEl.focus(), 60);
+    }
+
+    openEditMemoModal(memo) {
+      if (!memo || typeof memo.id !== 'string') return;
+
+      this.editingMemoId = memo.id;
+      this.pendingDraft = {
+        createdAtIso: memo.createdAtIso,
+        lat: memo.lat,
+        lng: memo.lng,
+        accuracy: Number.isFinite(Number(memo.accuracy)) ? Math.round(Number(memo.accuracy)) : 0
+      };
+      this.pendingImages = sanitizeImageList(memo.images);
+      this.imageProcessing = false;
+      this.setModalImageError('');
+
+      this.updateModalModeLabels();
+      this.renderModalInfo();
+      this.renderModalImagePreview();
+      this.memoInputEl.value = typeof memo.text === 'string' ? memo.text : '';
+      if (this.memoImageInputEl) this.memoImageInputEl.value = '';
+      this.memoModal.classList.add('open');
+      this.memoModal.setAttribute('aria-hidden', 'false');
+      setTimeout(() => {
+        this.memoInputEl.focus();
+        const len = this.memoInputEl.value.length;
+        try {
+          this.memoInputEl.setSelectionRange(len, len);
+        } catch (_err) {
+          // Ignore selection errors
+        }
+      }, 60);
     }
 
     renderModalInfo() {
@@ -1340,16 +1413,23 @@
     closeMemoModal() {
       this.memoModal.classList.remove('open');
       this.memoModal.setAttribute('aria-hidden', 'true');
+      this.editingMemoId = null;
       this.pendingDraft = null;
       this.pendingImages = [];
       this.imageProcessing = false;
       this.setModalImageError('');
+      this.updateModalModeLabels();
       this.renderModalImagePreview();
     }
 
     async savePendingMemo() {
       if (!this.pendingDraft || this.imageProcessing) return;
       if (this.saveMemoBtn && this.saveMemoBtn.disabled) return;
+
+      const isEdit = Boolean(this.editingMemoId);
+      const targetId = isEdit
+        ? this.editingMemoId
+        : `memo_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
       const rawText = this.memoInputEl.value.trim();
       const images = this.pendingImages.slice(0, MAX_IMAGES_PER_MEMO);
@@ -1359,7 +1439,7 @@
       const createdAtLocal = formatDateLocal(this.pendingDraft.createdAtIso, this.lang);
 
       const newMemo = {
-        id: `memo_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        id: targetId,
         createdAtIso: this.pendingDraft.createdAtIso,
         createdAtLocal,
         lat: this.pendingDraft.lat,
@@ -1367,6 +1447,26 @@
         accuracy: this.pendingDraft.accuracy,
         text: memoText,
         images
+      };
+
+      const applySavedMemoToState = (memoObj) => {
+        if (isEdit) {
+          const idx = this.memos.findIndex((m) => m.id === memoObj.id);
+          if (idx !== -1) {
+            this.memos[idx] = memoObj;
+          } else {
+            this.memos.unshift(memoObj);
+          }
+          const marker = this.savedMarkers.get(memoObj.id);
+          if (marker) {
+            marker.setPopupContent(this.buildPopupHtml(memoObj));
+          } else {
+            this.addSavedPin(memoObj, false);
+          }
+        } else {
+          this.memos.unshift(memoObj);
+          this.addSavedPin(memoObj, true);
+        }
       };
 
       if (this.isCloudMode() && window.ScoreAPI && typeof window.ScoreAPI.createGeoMemo === 'function') {
@@ -1397,14 +1497,17 @@
             images: savedImages
           };
 
-          this.memos.unshift(savedMemo);
-          this.addSavedPin(savedMemo, true);
+          applySavedMemoToState(savedMemo);
           this.renderMemoList();
           this.closeMemoModal();
           this.audio.playMemoSaved();
-          this.setStatus('status_cloud_saved', { count: this.memos.length }, 'success');
+          this.setStatus(
+            isEdit ? 'status_cloud_updated' : 'status_cloud_saved',
+            isEdit ? null : { count: this.memos.length },
+            'success'
+          );
 
-          trackAnalytics('memo_saved', {
+          trackAnalytics(isEdit ? 'memo_updated' : 'memo_saved', {
             total_memos: this.memos.length,
             has_custom_text: rawText.length > 0,
             image_count: savedImages.length,
@@ -1417,22 +1520,49 @@
         return;
       }
 
-      this.memos.unshift(newMemo);
+      const prevMemoIdx = isEdit ? this.memos.findIndex((m) => m.id === targetId) : -1;
+      const prevMemoCopy = prevMemoIdx !== -1 ? this.memos[prevMemoIdx] : null;
+
+      if (isEdit && prevMemoIdx !== -1) {
+        this.memos[prevMemoIdx] = newMemo;
+      } else {
+        this.memos.unshift(newMemo);
+      }
+
       const persisted = this.persistMemos();
       if (!persisted) {
-        this.memos.shift();
+        if (isEdit && prevMemoIdx !== -1 && prevMemoCopy) {
+          this.memos[prevMemoIdx] = prevMemoCopy;
+        } else {
+          this.memos.shift();
+        }
         this.setModalImageError(this.t('status_storage_quota_error'));
         this.setStatus('status_storage_quota_error', null, 'error');
         return;
       }
-      this.addSavedPin(newMemo, true);
+
+      if (isEdit) {
+        const marker = this.savedMarkers.get(newMemo.id);
+        if (marker) {
+          marker.setPopupContent(this.buildPopupHtml(newMemo));
+        } else {
+          this.addSavedPin(newMemo, false);
+        }
+      } else {
+        this.addSavedPin(newMemo, true);
+      }
+
       this.renderMemoList();
       this.closeMemoModal();
 
       this.audio.playMemoSaved();
-      this.setStatus('status_saved', { count: this.memos.length }, 'success');
+      this.setStatus(
+        isEdit ? 'status_updated' : 'status_saved',
+        isEdit ? null : { count: this.memos.length },
+        'success'
+      );
 
-      trackAnalytics('memo_saved', {
+      trackAnalytics(isEdit ? 'memo_updated' : 'memo_saved', {
         total_memos: this.memos.length,
         has_custom_text: rawText.length > 0,
         image_count: images.length,
@@ -1520,6 +1650,9 @@
           <div class="popup-coords">📍 ${escapeHtml(formatCoords(memo.lat, memo.lng))}</div>
           <div class="popup-body">${escapeHtml(memo.text)}</div>
           ${imagesHtml}
+          <div class="popup-actions">
+            <button type="button" class="popup-edit-btn" data-memo-id="${escapeHtml(memo.id)}">✏️ ${escapeHtml(this.t('item_edit'))}</button>
+          </div>
         </div>
       `;
     }
@@ -1692,6 +1825,17 @@
           this.jumpToMemo(memo);
         });
 
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'item-btn edit-btn';
+        editBtn.textContent = `✏️ ${this.t('item_edit')}`;
+        editBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.audio.unlock();
+          this.audio.playSoftClick();
+          this.openEditMemoModal(memo);
+        });
+
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'item-btn delete-btn';
@@ -1703,6 +1847,7 @@
         });
 
         actions.appendChild(jumpBtn);
+        actions.appendChild(editBtn);
         actions.appendChild(delBtn);
 
         li.appendChild(actions);
