@@ -68,6 +68,9 @@
       </section>
 
       <aside class="memo-sidebar" aria-label="記録メモ一覧">
+        <button id="drawer-handle-btn" type="button" class="drawer-handle mobile-only" aria-label="記録メモ欄の拡大・縮小" aria-expanded="false">
+          <span class="drawer-handle-bar" aria-hidden="true"></span>
+        </button>
         <div class="sidebar-header">
           <div class="sidebar-title-group">
             <h2 class="sidebar-title" data-i18n="memo_list_title">記録メモ</h2>
@@ -79,7 +82,8 @@
               <span aria-hidden="true">⬇</span>
               <span data-i18n="export_json">JSON</span>
             </button>
-            <button id="drawer-toggle-btn" type="button" class="ui-btn small-btn mobile-only" aria-expanded="false">
+            <button id="drawer-toggle-btn" type="button" class="ui-btn small-btn drawer-expand-btn mobile-only" aria-expanded="false">
+              <span class="drawer-toggle-icon" aria-hidden="true">⤢</span>
               <span data-i18n="drawer_expand">拡大</span>
             </button>
           </div>

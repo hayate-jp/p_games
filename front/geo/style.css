@@ -997,18 +997,104 @@ body {
   .memo-sidebar {
     width: 100%;
     max-width: 100%;
-    height: 35dvh;
+    height: 36dvh;
     border-left: none;
     border-top: 1px solid var(--border-strong);
     transition: height 0.24s ease;
   }
 
   .memo-sidebar.expanded {
-    height: 62dvh;
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: none;
+    background: #0f172a;
+    animation: drawer-expand-enter 0.2s ease-out;
+  }
+
+  .drawer-handle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 22px;
+    padding: 0;
+    border: none;
+    background: rgba(15, 23, 42, 0.92);
+    cursor: pointer;
+    flex-shrink: 0;
+    touch-action: none;
+  }
+
+  .drawer-handle-bar {
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.55);
+    transition: background-color 0.16s ease, width 0.16s ease;
+  }
+
+  .drawer-handle:active .drawer-handle-bar,
+  .memo-sidebar.expanded .drawer-handle-bar {
+    width: 52px;
+    background: rgba(56, 189, 248, 0.85);
+  }
+
+  .sidebar-header {
+    padding: 8px 10px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .sidebar-title-group {
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .sidebar-title {
+    font-size: 0.88rem;
+  }
+
+  .drawer-expand-btn {
+    border-color: rgba(56, 189, 248, 0.55);
+    background: rgba(14, 165, 233, 0.18);
+    color: #bae6fd;
+  }
+
+  .memo-sidebar.expanded .drawer-expand-btn {
+    border-color: rgba(16, 185, 129, 0.58);
+    background: rgba(16, 185, 129, 0.2);
+    color: #a7f3d0;
+  }
+
+  .memo-sidebar.expanded .memo-list {
+    padding: 12px 14px 28px;
+    gap: 12px;
+  }
+
+  .memo-sidebar.expanded .memo-thumb-img {
+    height: 112px;
+  }
+
+  .memo-sidebar.expanded .memo-images.count-1 .memo-thumb-img {
+    height: 200px;
+  }
+
+  .memo-sidebar.expanded .memo-images.count-2 .memo-thumb-img {
+    height: 140px;
   }
 
   .mobile-only {
     display: inline-flex;
+  }
+
+  .drawer-handle.mobile-only {
+    display: flex;
   }
 
   .app-header,
@@ -1033,5 +1119,16 @@ body {
     min-width: 100%;
     padding: 5px 9px;
     font-size: 0.74rem;
+  }
+}
+
+@keyframes drawer-expand-enter {
+  0% {
+    transform: translateY(24px);
+    opacity: 0.92;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
   }
 }

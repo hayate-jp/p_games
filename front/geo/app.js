@@ -446,6 +446,7 @@
       this.soundToggleBtn = document.getElementById('sound-toggle-btn');
       this.exportJsonBtn = document.getElementById('export-json-btn');
       this.drawerToggleBtn = document.getElementById('drawer-toggle-btn');
+      this.drawerHandleBtn = document.getElementById('drawer-handle-btn');
       this.memoSidebar = document.querySelector('.memo-sidebar');
 
       // Application State
@@ -840,17 +841,55 @@
       });
 
       this.drawerToggleBtn.addEventListener('click', () => {
-        this.drawerExpanded = !this.drawerExpanded;
-        this.memoSidebar.classList.toggle('expanded', this.drawerExpanded);
-        this.drawerToggleBtn.setAttribute('aria-expanded', this.drawerExpanded ? 'true' : 'false');
-        const label = this.drawerToggleBtn.querySelector('[data-i18n]');
-        if (label) {
-          label.textContent = this.drawerExpanded ? this.t('drawer_collapse') : this.t('drawer_expand');
-        }
-        setTimeout(() => {
-          if (this.map) this.map.invalidateSize();
-        }, 260);
+        this.audio.unlock();
+        this.audio.playSoftClick();
+        this.setDrawerExpanded(!this.drawerExpanded);
       });
+
+      if (this.drawerHandleBtn) {
+        let touchStartY = null;
+        let swiped = false;
+
+        this.drawerHandleBtn.addEventListener('click', () => {
+          if (swiped) {
+            swiped = false;
+            return;
+          }
+          this.audio.unlock();
+          this.audio.playSoftClick();
+          this.setDrawerExpanded(!this.drawerExpanded);
+        });
+
+        this.drawerHandleBtn.addEventListener(
+          'touchstart',
+          (e) => {
+            if (e.touches && e.touches.length === 1) {
+              touchStartY = e.touches[0].clientY;
+              swiped = false;
+            }
+          },
+          { passive: true }
+        );
+
+        this.drawerHandleBtn.addEventListener(
+          'touchend',
+          (e) => {
+            if (touchStartY === null || !e.changedTouches || e.changedTouches.length === 0) {
+              touchStartY = null;
+              return;
+            }
+            const deltaY = e.changedTouches[0].clientY - touchStartY;
+            touchStartY = null;
+            if (Math.abs(deltaY) >= 28) {
+              swiped = true;
+              this.audio.unlock();
+              this.audio.playSoftClick();
+              this.setDrawerExpanded(deltaY < 0);
+            }
+          },
+          { passive: true }
+        );
+      }
 
       // Modal actions
       this.saveMemoBtn.addEventListener('click', () => {
@@ -971,6 +1010,10 @@
         }
         if (e.key === 'Escape' && this.memoModal.classList.contains('open')) {
           this.closeMemoModal();
+          return;
+        }
+        if (e.key === 'Escape' && this.drawerExpanded) {
+          this.setDrawerExpanded(false);
         }
       });
 
@@ -1675,8 +1718,35 @@
       this.memoListEl.appendChild(frag);
     }
 
+    setDrawerExpanded(expanded) {
+      this.drawerExpanded = Boolean(expanded);
+      if (this.memoSidebar) {
+        this.memoSidebar.classList.toggle('expanded', this.drawerExpanded);
+      }
+      if (this.drawerToggleBtn) {
+        this.drawerToggleBtn.setAttribute('aria-expanded', this.drawerExpanded ? 'true' : 'false');
+        const icon = this.drawerToggleBtn.querySelector('.drawer-toggle-icon');
+        if (icon) {
+          icon.textContent = this.drawerExpanded ? '⤡' : '⤢';
+        }
+        const label = this.drawerToggleBtn.querySelector('[data-i18n]');
+        if (label) {
+          label.textContent = this.drawerExpanded ? this.t('drawer_collapse') : this.t('drawer_expand');
+        }
+      }
+      if (this.drawerHandleBtn) {
+        this.drawerHandleBtn.setAttribute('aria-expanded', this.drawerExpanded ? 'true' : 'false');
+      }
+      setTimeout(() => {
+        if (this.map) this.map.invalidateSize();
+      }, 260);
+    }
+
     jumpToMemo(memo) {
       if (!this.map) return;
+      if (this.drawerExpanded) {
+        this.setDrawerExpanded(false);
+      }
       this.audio.playSoftClick();
       this.map.flyTo([memo.lat, memo.lng], Math.max(this.map.getZoom(), 16), {
         duration: 0.7
