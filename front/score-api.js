@@ -836,6 +836,7 @@
             lng: payload.lng,
             accuracy: payload.accuracy,
             text: payload.text,
+            placeName: typeof payload.placeName === 'string' ? payload.placeName : '',
             images: images,
             createdAtIso: payload.createdAtIso
           })

@@ -347,7 +347,8 @@ body {
   min-width: 58px;
 }
 
-.memo-sidebar.collapsed .memo-list {
+.memo-sidebar.collapsed .memo-list,
+.memo-sidebar.collapsed .memo-search-bar {
   display: none;
 }
 
@@ -478,6 +479,70 @@ body {
   gap: 6px;
 }
 
+.memo-search-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: rgba(15, 23, 42, 0.56);
+  flex-shrink: 0;
+}
+
+.search-icon {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.memo-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: #0f172a;
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.8rem;
+  outline: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.memo-search-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.22);
+}
+
+.memo-search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.search-clear-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(30, 41, 59, 0.9);
+  color: var(--text-sub);
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.search-clear-btn:hover {
+  background: rgba(244, 63, 94, 0.25);
+  border-color: rgba(244, 63, 94, 0.55);
+  color: #fecdd3;
+}
+
 /* ==========================================================================
    Memo List Items
    ========================================================================== */
@@ -541,6 +606,17 @@ body {
   font-family: var(--font-mono);
   font-size: 0.7rem;
   color: var(--text-muted);
+}
+
+.memo-place {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #6ee7b7;
+  line-height: 1.35;
+  word-break: break-word;
 }
 
 .memo-text {
@@ -736,6 +812,15 @@ body {
   margin-bottom: 7px;
 }
 
+.popup-place {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #6ee7b7;
+  margin-bottom: 5px;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
 .popup-body {
   font-size: 0.85rem;
   line-height: 1.48;
@@ -882,6 +967,31 @@ body {
   font-size: 0.8rem;
   font-weight: 700;
   color: var(--text-sub);
+}
+
+.memo-place-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: #0f172a;
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.86rem;
+  outline: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.memo-place-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.22);
+}
+
+.place-refresh-btn {
+  min-height: 26px;
+  padding: 0 8px;
+  font-size: 0.72rem;
 }
 
 .memo-textarea {

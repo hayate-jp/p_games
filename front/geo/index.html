@@ -97,6 +97,12 @@
           </div>
         </div>
 
+        <div class="memo-search-bar">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input id="memo-search-input" type="search" class="memo-search-input" placeholder="地名・メモで検索…" aria-label="記録メモを検索" />
+          <button id="memo-search-clear-btn" type="button" class="search-clear-btn" aria-label="検索をクリア" hidden>✕</button>
+        </div>
+
         <ul id="memo-list" class="memo-list"></ul>
       </aside>
     </div>
@@ -109,6 +115,17 @@
       </div>
 
       <div id="modal-info" class="modal-info"></div>
+
+      <div class="modal-field">
+        <div class="field-label-row">
+          <label for="memo-place-input" class="field-label" data-i18n="place_input_label">場所・地名</label>
+          <button id="refresh-place-btn" type="button" class="ui-btn small-btn place-refresh-btn">
+            <span aria-hidden="true">🔄</span>
+            <span data-i18n="place_refresh_btn">再取得</span>
+          </button>
+        </div>
+        <input id="memo-place-input" type="text" class="memo-place-input" maxlength="120" placeholder="座標から地名を自動取得…" />
+      </div>
 
       <div class="modal-field">
         <label for="memo-input" class="field-label" data-i18n="memo_input_label">メモ内容</label>

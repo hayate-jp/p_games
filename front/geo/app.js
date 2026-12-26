@@ -13,7 +13,10 @@
   const MAX_IMAGE_EDGE_PX = 960;
   const TARGET_IMAGE_DATA_URL_MAX_LEN = 180000;
   const HARD_IMAGE_DATA_URL_MAX_LEN = 250000;
+  const MAX_PLACE_NAME_LEN = 120;
+  const REVERSE_GEOCODE_TIMEOUT_MS = 5000;
   const IMAGE_DATA_URL_RE = /^data:image\/(?:jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+  const placeNameCache = new Map();
 
   const TILE_LAYERS = {
     osm: {
@@ -72,6 +75,12 @@
       chrome_hide: '上部を隠す',
       chrome_show: '上部を表示',
       memo_empty: 'まだ記録されたメモがありません。\n「現在地を取得」後に青いマーカーをタップして最初の記録を残しましょう。',
+      memo_search_empty: '「{query}」に一致する記録メモがありません。',
+      search_placeholder: '地名・メモで検索…',
+      place_input_label: '場所・地名',
+      place_placeholder: '座標から地名を自動取得（手動入力も可）',
+      place_fetching: '座標から地名を取得しています…',
+      place_refresh_btn: '再取得',
       item_jump: '地図で見る',
       item_edit: '編集',
       item_delete: '削除',
@@ -154,6 +163,12 @@
       chrome_hide: 'Hide Top',
       chrome_show: 'Show Top',
       memo_empty: 'No location memos recorded yet.\nPress "Locate Me" and tap your blue marker to save your first note.',
+      memo_search_empty: 'No memos match "{query}".',
+      search_placeholder: 'Search by place or memo…',
+      place_input_label: 'Place / Address',
+      place_placeholder: 'Auto-detected from coordinates (editable)',
+      place_fetching: 'Looking up place name…',
+      place_refresh_btn: 'Refresh',
       item_jump: 'Locate',
       item_edit: 'Edit',
       item_delete: 'Delete',
@@ -347,6 +362,100 @@
     return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
   }
 
+  function sanitizePlaceName(raw) {
+    if (typeof raw !== 'string') return '';
+    return raw
+      .replace(/[\u0000-\u001F\u007F]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, MAX_PLACE_NAME_LEN);
+  }
+
+  function formatReverseGeocodePlace(data, lang) {
+    if (!data || typeof data !== 'object') return '';
+    const addr = data.address && typeof data.address === 'object' ? data.address : {};
+    const spotName = typeof data.name === 'string' ? data.name.trim() : '';
+
+    const pushUnique = (list, val) => {
+      const s = typeof val === 'string' ? val.trim() : '';
+      if (!s) return;
+      if (!list.some((existing) => existing === s || existing.includes(s))) {
+        list.push(s);
+      }
+    };
+
+    if (lang === 'ja') {
+      const areaParts = [];
+      pushUnique(areaParts, addr.province || addr.state);
+      pushUnique(areaParts, addr.city || addr.town || addr.village || addr.municipality || addr.county);
+      pushUnique(areaParts, addr.city_district);
+      pushUnique(areaParts, addr.suburb || addr.quarter || addr.neighbourhood || addr.hamlet);
+      if (areaParts.length === 0) {
+        pushUnique(areaParts, addr.road);
+      }
+
+      const areaStr = areaParts.join(' ');
+      if (spotName && areaStr && !areaStr.includes(spotName) && !spotName.includes(areaStr)) {
+        return sanitizePlaceName(`${spotName}（${areaStr}）`);
+      }
+      if (areaStr) return sanitizePlaceName(areaStr);
+      if (spotName) return sanitizePlaceName(spotName);
+      return sanitizePlaceName(data.display_name || '');
+    }
+
+    const enParts = [];
+    pushUnique(enParts, spotName);
+    pushUnique(enParts, addr.neighbourhood || addr.suburb || addr.quarter || addr.road);
+    pushUnique(enParts, addr.city || addr.town || addr.village || addr.municipality);
+    pushUnique(enParts, addr.state || addr.province);
+    if (enParts.length > 0) {
+      return sanitizePlaceName(enParts.join(', '));
+    }
+    return sanitizePlaceName(data.display_name || '');
+  }
+
+  async function reverseGeocodeCoords(lat, lng, lang, { force = false } = {}) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || typeof fetch !== 'function') {
+      return '';
+    }
+    const langKey = lang === 'en' ? 'en' : 'ja';
+    const cacheKey = `${langKey}:${lat.toFixed(4)},${lng.toFixed(4)}`;
+    if (!force && placeNameCache.has(cacheKey)) {
+      return placeNameCache.get(cacheKey);
+    }
+
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller
+      ? setTimeout(() => controller.abort(), REVERSE_GEOCODE_TIMEOUT_MS)
+      : null;
+
+    try {
+      const url =
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2` +
+        `&lat=${encodeURIComponent(lat.toFixed(6))}` +
+        `&lon=${encodeURIComponent(lng.toFixed(6))}` +
+        `&zoom=16&addressdetails=1` +
+        `&accept-language=${encodeURIComponent(langKey)}`;
+      const res = await fetch(url, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        signal: controller ? controller.signal : undefined
+      });
+      if (!res.ok) return '';
+      const data = await res.json().catch(() => null);
+      const formatted = formatReverseGeocodePlace(data, langKey);
+      if (formatted) {
+        if (placeNameCache.size > 200) placeNameCache.clear();
+        placeNameCache.set(cacheKey, formatted);
+      }
+      return formatted;
+    } catch (_err) {
+      return '';
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
   function sanitizeImageList(raw) {
     if (!Array.isArray(raw)) return [];
     return raw
@@ -438,6 +547,8 @@
       this.memoModal = document.getElementById('memo-modal');
       this.modalHeadingEl = document.getElementById('modal-heading');
       this.modalInfoEl = document.getElementById('modal-info');
+      this.memoPlaceInputEl = document.getElementById('memo-place-input');
+      this.refreshPlaceBtn = document.getElementById('refresh-place-btn');
       this.memoInputEl = document.getElementById('memo-input');
       this.memoImageInputEl = document.getElementById('memo-image-input');
       this.addImageBtn = document.getElementById('add-image-btn');
@@ -466,6 +577,8 @@
       this.soundToggleBtn = document.getElementById('sound-toggle-btn');
       this.toggleChromeBtn = document.getElementById('toggle-chrome-btn');
       this.exportJsonBtn = document.getElementById('export-json-btn');
+      this.memoSearchInputEl = document.getElementById('memo-search-input');
+      this.memoSearchClearBtn = document.getElementById('memo-search-clear-btn');
       this.drawerShrinkBtn = document.getElementById('drawer-shrink-btn');
       this.drawerToggleBtn = document.getElementById('drawer-toggle-btn');
       this.drawerHandleBtn = document.getElementById('drawer-handle-btn');
@@ -483,6 +596,9 @@
       this.currentPosition = null; // { lat, lng, accuracy }
       this.pendingDraft = null; // { createdAtIso, lat, lng, accuracy }
       this.editingMemoId = null; // non-null string when editing an existing memo
+      this.placeFetchSeq = 0;
+      this.placeEditedManually = false;
+      this.searchQuery = '';
       this.pendingImages = []; // Array<string> of compressed data URLs
       this.imageProcessing = false;
       this.lightboxImages = [];
@@ -663,6 +779,7 @@
             lng: m.lng,
             accuracy: Number.isFinite(Number(m.accuracy)) ? Math.round(Number(m.accuracy)) : 0,
             text: typeof m.text === 'string' && m.text.trim() ? m.text : fallbackText,
+            placeName: sanitizePlaceName(m.placeName || ''),
             images
           };
         });
@@ -727,6 +844,12 @@
 
       this.langToggleBtn.textContent = this.t('lang_btn');
       this.memoInputEl.placeholder = this.t('memo_placeholder');
+      if (this.memoPlaceInputEl) {
+        this.memoPlaceInputEl.placeholder = this.t('place_placeholder');
+      }
+      if (this.memoSearchInputEl) {
+        this.memoSearchInputEl.placeholder = this.t('search_placeholder');
+      }
 
       // Re-render dynamic texts in active language
       this.renderAccountControls();
@@ -873,6 +996,45 @@
         this.audio.unlock();
         this.exportMemosJson();
       });
+
+      if (this.memoSearchInputEl) {
+        this.memoSearchInputEl.addEventListener('input', () => {
+          this.searchQuery = this.memoSearchInputEl.value || '';
+          if (this.memoSearchClearBtn) {
+            this.memoSearchClearBtn.hidden = this.searchQuery.length === 0;
+          }
+          this.renderMemoList();
+          this.syncPinVisibility();
+        });
+      }
+
+      if (this.memoSearchClearBtn) {
+        this.memoSearchClearBtn.addEventListener('click', () => {
+          this.searchQuery = '';
+          if (this.memoSearchInputEl) {
+            this.memoSearchInputEl.value = '';
+            this.memoSearchInputEl.focus();
+          }
+          this.memoSearchClearBtn.hidden = true;
+          this.renderMemoList();
+          this.syncPinVisibility();
+        });
+      }
+
+      if (this.memoPlaceInputEl) {
+        this.memoPlaceInputEl.addEventListener('input', () => {
+          this.placeEditedManually = true;
+        });
+      }
+
+      if (this.refreshPlaceBtn) {
+        this.refreshPlaceBtn.addEventListener('click', () => {
+          this.audio.unlock();
+          this.audio.playSoftClick();
+          this.placeEditedManually = false;
+          this.fetchPlaceNameForDraft({ force: true });
+        });
+      }
 
       if (this.toggleChromeBtn) {
         this.toggleChromeBtn.addEventListener('click', () => {
@@ -1329,21 +1491,28 @@
       };
       this.pendingImages = [];
       this.imageProcessing = false;
+      this.placeEditedManually = false;
       this.setModalImageError('');
 
       this.updateModalModeLabels();
       this.renderModalInfo();
       this.renderModalImagePreview();
+      if (this.memoPlaceInputEl) {
+        this.memoPlaceInputEl.value = '';
+        this.memoPlaceInputEl.placeholder = this.t('place_placeholder');
+      }
       this.memoInputEl.value = '';
       if (this.memoImageInputEl) this.memoImageInputEl.value = '';
       this.memoModal.classList.add('open');
       this.memoModal.setAttribute('aria-hidden', 'false');
+      this.fetchPlaceNameForDraft({ force: false });
       setTimeout(() => this.memoInputEl.focus(), 60);
     }
 
     openEditMemoModal(memo) {
       if (!memo || typeof memo.id !== 'string') return;
 
+      const existingPlace = sanitizePlaceName(memo.placeName || '');
       this.editingMemoId = memo.id;
       this.pendingDraft = {
         createdAtIso: memo.createdAtIso,
@@ -1353,15 +1522,23 @@
       };
       this.pendingImages = sanitizeImageList(memo.images);
       this.imageProcessing = false;
+      this.placeEditedManually = Boolean(existingPlace);
       this.setModalImageError('');
 
       this.updateModalModeLabels();
       this.renderModalInfo();
       this.renderModalImagePreview();
+      if (this.memoPlaceInputEl) {
+        this.memoPlaceInputEl.value = existingPlace;
+        this.memoPlaceInputEl.placeholder = this.t('place_placeholder');
+      }
       this.memoInputEl.value = typeof memo.text === 'string' ? memo.text : '';
       if (this.memoImageInputEl) this.memoImageInputEl.value = '';
       this.memoModal.classList.add('open');
       this.memoModal.setAttribute('aria-hidden', 'false');
+      if (!existingPlace) {
+        this.fetchPlaceNameForDraft({ force: false });
+      }
       setTimeout(() => {
         this.memoInputEl.focus();
         const len = this.memoInputEl.value.length;
@@ -1371,6 +1548,30 @@
           // Ignore selection errors
         }
       }, 60);
+    }
+
+    async fetchPlaceNameForDraft({ force = false } = {}) {
+      if (!this.pendingDraft || !this.memoPlaceInputEl) return;
+      const draft = this.pendingDraft;
+      const seq = ++this.placeFetchSeq;
+
+      this.memoPlaceInputEl.placeholder = this.t('place_fetching');
+      if (this.refreshPlaceBtn) this.refreshPlaceBtn.disabled = true;
+
+      try {
+        const place = await reverseGeocodeCoords(draft.lat, draft.lng, this.lang, { force });
+        if (seq !== this.placeFetchSeq || !this.pendingDraft) return;
+        if (place && (!this.placeEditedManually || force)) {
+          this.memoPlaceInputEl.value = place;
+        }
+      } finally {
+        if (seq === this.placeFetchSeq) {
+          if (this.memoPlaceInputEl) {
+            this.memoPlaceInputEl.placeholder = this.t('place_placeholder');
+          }
+          if (this.refreshPlaceBtn) this.refreshPlaceBtn.disabled = false;
+        }
+      }
     }
 
     renderModalInfo() {
@@ -1491,10 +1692,14 @@
     closeMemoModal() {
       this.memoModal.classList.remove('open');
       this.memoModal.setAttribute('aria-hidden', 'true');
+      this.placeFetchSeq += 1;
+      this.placeEditedManually = false;
       this.editingMemoId = null;
       this.pendingDraft = null;
       this.pendingImages = [];
       this.imageProcessing = false;
+      if (this.memoPlaceInputEl) this.memoPlaceInputEl.value = '';
+      if (this.refreshPlaceBtn) this.refreshPlaceBtn.disabled = false;
       this.setModalImageError('');
       this.updateModalModeLabels();
       this.renderModalImagePreview();
@@ -1510,6 +1715,9 @@
         : `memo_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
       const rawText = this.memoInputEl.value.trim();
+      const placeName = sanitizePlaceName(
+        this.memoPlaceInputEl ? this.memoPlaceInputEl.value : ''
+      );
       const images = this.pendingImages.slice(0, MAX_IMAGES_PER_MEMO);
       const memoText =
         rawText ||
@@ -1524,6 +1732,7 @@
         lng: this.pendingDraft.lng,
         accuracy: this.pendingDraft.accuracy,
         text: memoText,
+        placeName,
         images
       };
 
@@ -1572,11 +1781,13 @@
             lng: Number.isFinite(Number(saved.lng)) ? Number(saved.lng) : newMemo.lng,
             accuracy: Number.isFinite(Number(saved.accuracy)) ? Math.round(Number(saved.accuracy)) : newMemo.accuracy,
             text: typeof saved.text === 'string' && saved.text.trim() ? saved.text : memoText,
+            placeName: sanitizePlaceName(saved.placeName !== undefined ? saved.placeName : placeName),
             images: savedImages
           };
 
           applySavedMemoToState(savedMemo);
           this.renderMemoList();
+          this.syncPinVisibility();
           this.closeMemoModal();
           this.audio.playMemoSaved();
           this.setStatus(
@@ -1631,6 +1842,7 @@
       }
 
       this.renderMemoList();
+      this.syncPinVisibility();
       this.closeMemoModal();
 
       this.audio.playMemoSaved();
@@ -1664,7 +1876,12 @@
                   typeof m.lat === 'number' &&
                   typeof m.lng === 'number'
               )
-              .map((m) => Object.assign({}, m, { images: sanitizeImageList(m.images) }))
+              .map((m) =>
+                Object.assign({}, m, {
+                  placeName: sanitizePlaceName(m.placeName || ''),
+                  images: sanitizeImageList(m.images)
+                })
+              )
           : [];
 
       if (geoStore) {
@@ -1707,6 +1924,10 @@
 
     buildPopupHtml(memo) {
       const displayTime = formatDateLocal(memo.createdAtIso, this.lang);
+      const placeName = sanitizePlaceName(memo.placeName || '');
+      const placeHtml = placeName
+        ? `<div class="popup-place">📌 ${escapeHtml(placeName)}</div>`
+        : '';
       const images = sanitizeImageList(memo.images);
       let imagesHtml = '';
       if (images.length > 0) {
@@ -1725,6 +1946,7 @@
       return `
         <div class="popup-card">
           <div class="popup-time">🕒 ${escapeHtml(displayTime)}</div>
+          ${placeHtml}
           <div class="popup-coords">📍 ${escapeHtml(formatCoords(memo.lat, memo.lng))}</div>
           <div class="popup-body">${escapeHtml(memo.text)}</div>
           ${imagesHtml}
@@ -1789,6 +2011,40 @@
       for (const memo of this.memos) {
         this.addSavedPin(memo, false);
       }
+      this.syncPinVisibility();
+    }
+
+    getFilteredMemos() {
+      const q = (this.searchQuery || '').trim().toLowerCase();
+      if (!q) return this.memos;
+      const tokens = q.split(/\s+/).filter(Boolean);
+      if (tokens.length === 0) return this.memos;
+
+      return this.memos.filter((memo) => {
+        const haystack = [
+          memo.placeName || '',
+          memo.text || '',
+          formatDateLocal(memo.createdAtIso, this.lang),
+          formatCoords(memo.lat, memo.lng)
+        ]
+          .join(' ')
+          .toLowerCase();
+        return tokens.every((token) => haystack.includes(token));
+      });
+    }
+
+    syncPinVisibility() {
+      if (!this.map) return;
+      const visibleIds = new Set(this.getFilteredMemos().map((m) => m.id));
+      for (const [id, marker] of this.savedMarkers.entries()) {
+        const shouldShow = visibleIds.has(id);
+        const isShown = this.map.hasLayer(marker);
+        if (shouldShow && !isShown) {
+          marker.addTo(this.map);
+        } else if (!shouldShow && isShown) {
+          this.map.removeLayer(marker);
+        }
+      }
     }
 
     addSavedPin(memo, openPopupNow) {
@@ -1824,7 +2080,11 @@
     }
 
     renderMemoList() {
-      this.memoCountEl.textContent = String(this.memos.length);
+      const filteredMemos = this.getFilteredMemos();
+      const isSearching = (this.searchQuery || '').trim().length > 0;
+      this.memoCountEl.textContent = isSearching
+        ? `${filteredMemos.length}/${this.memos.length}`
+        : String(this.memos.length);
       this.memoListEl.innerHTML = '';
 
       if (this.memos.length === 0) {
@@ -1835,8 +2095,16 @@
         return;
       }
 
+      if (filteredMemos.length === 0) {
+        const li = document.createElement('li');
+        li.className = 'memo-empty';
+        li.textContent = this.t('memo_search_empty', { query: this.searchQuery.trim() });
+        this.memoListEl.appendChild(li);
+        return;
+      }
+
       const frag = document.createDocumentFragment();
-      for (const memo of this.memos) {
+      for (const memo of filteredMemos) {
         const li = document.createElement('li');
         li.className = 'memo-item';
         li.dataset.memoId = memo.id;
@@ -1855,11 +2123,20 @@
         top.appendChild(timeEl);
         top.appendChild(coordsEl);
 
+        li.appendChild(top);
+
+        const placeName = sanitizePlaceName(memo.placeName || '');
+        if (placeName) {
+          const placeEl = document.createElement('div');
+          placeEl.className = 'memo-place';
+          placeEl.textContent = `📌 ${placeName}`;
+          li.appendChild(placeEl);
+        }
+
         const textEl = document.createElement('p');
         textEl.className = 'memo-text';
         textEl.textContent = memo.text;
 
-        li.appendChild(top);
         li.appendChild(textEl);
 
         const images = sanitizeImageList(memo.images);

@@ -51,6 +51,7 @@ const DEFAULT_GEO_MEMOS_LIMIT = 200;
 const MAX_GEO_MEMOS_LIMIT = 500;
 const MAX_GEO_MEMOS_PER_USER = 500;
 const MAX_GEO_MEMO_TEXT_LEN = 500;
+const MAX_GEO_MEMO_PLACE_LEN = 120;
 const MAX_GEO_MEMO_ID_LEN = 64;
 const MAX_GEO_MEMO_IMAGES = 3;
 const MAX_GEO_MEMO_IMAGE_DATA_LEN = 260000;
@@ -812,6 +813,15 @@ function sanitizeGeoMemoText(raw) {
     .slice(0, MAX_GEO_MEMO_TEXT_LEN);
 }
 
+function sanitizeGeoPlaceName(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_GEO_MEMO_PLACE_LEN);
+}
+
 function normalizeRecordedAtIso(raw) {
   if (typeof raw === 'string' && raw.trim()) {
     const parsed = new Date(raw.trim());
@@ -884,6 +894,7 @@ function serializeGeoMemoRow(row) {
     lng: Number(row.lng),
     accuracy: Number.isFinite(Number(row.accuracy)) ? Math.max(0, Math.round(Number(row.accuracy))) : 0,
     text: String(row.memo_text || ''),
+    placeName: String(row.place_name || ''),
     images: safeParseGeoMemoImages(row.images_json),
     createdAtIso: row.recorded_at,
     createdAt: row.created_at
@@ -907,7 +918,7 @@ async function handleGetMyGeoMemos(request, url, env, corsHeaders) {
   );
 
   const result = await env.DB.prepare(
-    `SELECT id, lat, lng, accuracy, memo_text, images_json, recorded_at, created_at
+    `SELECT id, lat, lng, accuracy, memo_text, place_name, images_json, recorded_at, created_at
      FROM geo_memos
      WHERE user_id = ?
      ORDER BY recorded_at DESC, created_at DESC
@@ -973,6 +984,7 @@ async function handlePostMyGeoMemo(request, env, corsHeaders) {
     : 0;
 
   const memoText = sanitizeGeoMemoText(typeof body.text === 'string' ? body.text : '');
+  const placeName = sanitizeGeoPlaceName(typeof body.placeName === 'string' ? body.placeName : '');
   const imagesResult = sanitizeGeoMemoImages(body.images);
   if (!imagesResult.ok) {
     return jsonResponse({ ok: false, error: imagesResult.error }, 400, corsHeaders);
@@ -1020,21 +1032,22 @@ async function handlePostMyGeoMemo(request, env, corsHeaders) {
   }
 
   await env.DB.prepare(
-    `INSERT INTO geo_memos (user_id, id, lat, lng, accuracy, memo_text, images_json, recorded_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO geo_memos (user_id, id, lat, lng, accuracy, memo_text, place_name, images_json, recorded_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(user_id, id) DO UPDATE SET
        lat = excluded.lat,
        lng = excluded.lng,
        accuracy = excluded.accuracy,
        memo_text = excluded.memo_text,
+       place_name = excluded.place_name,
        images_json = excluded.images_json,
        recorded_at = excluded.recorded_at`
   )
-    .bind(session.user.id, memoId, lat, lng, accuracy, memoText, imagesResult.imagesJson, recordedAt)
+    .bind(session.user.id, memoId, lat, lng, accuracy, memoText, placeName, imagesResult.imagesJson, recordedAt)
     .run();
 
   const savedRow = await env.DB.prepare(
-    `SELECT id, lat, lng, accuracy, memo_text, images_json, recorded_at, created_at
+    `SELECT id, lat, lng, accuracy, memo_text, place_name, images_json, recorded_at, created_at
      FROM geo_memos
      WHERE user_id = ? AND id = ?
      LIMIT 1`
@@ -1053,6 +1066,7 @@ async function handlePostMyGeoMemo(request, env, corsHeaders) {
             lng,
             accuracy,
             text: memoText,
+            placeName,
             images: imagesResult.images,
             createdAtIso: recordedAt,
             createdAt: formatSqliteUtc(new Date())
