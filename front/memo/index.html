@@ -49,9 +49,12 @@
         <textarea
           id="editor"
           class="editor-input"
-          placeholder="# ここにMarkdownを入力..."
+          placeholder="# ここにMarkdownを入力...（「/」または「・」でコマンド候補を表示）"
           spellcheck="false"
           aria-label="Markdown入力欄"
+          aria-autocomplete="list"
+          aria-controls="slash-menu-list"
+          aria-expanded="false"
         ></textarea>
       </section>
 
@@ -63,6 +66,14 @@
         <article id="preview" class="preview-body" aria-live="polite"></article>
       </section>
     </main>
+  </div>
+
+  <div id="slash-menu" class="slash-menu" role="dialog" aria-label="Markdownコマンド候補" hidden>
+    <div class="slash-menu-header">
+      <span class="slash-menu-title">Markdown 挿入</span>
+      <span class="slash-menu-hint">↑↓ 選択 ・ Enter 確定 ・ Esc 閉じる</span>
+    </div>
+    <ul id="slash-menu-list" class="slash-menu-list" role="listbox" aria-label="Markdownコマンド一覧"></ul>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
