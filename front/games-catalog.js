@@ -144,6 +144,12 @@
       categoryId: 'utilities',
       ja: { name: '位置情報・マップツール', trait: '非ゲーム・ローカル記録' },
       en: { name: 'Location & Map Utility', trait: 'Non-Game • Local Storage' }
+    },
+    {
+      id: 'text_utility',
+      categoryId: 'utilities',
+      ja: { name: 'メモ・ドキュメントツール', trait: 'Markdown・自動保存・クラウド同期' },
+      en: { name: 'Memo & Document Utility', trait: 'Markdown • Auto-Save • Cloud Sync' }
     }
   ];
 
@@ -821,6 +827,39 @@
         ctaLabel: '📍 Memo Map',
         linkLabel: '▶ Open Location Memo Map',
         tags: ['Utility Tool', 'OSM & GSI Tiles', 'Local Persistence']
+      }
+    },
+    {
+      id: 'memo',
+      trackGame: 'memo',
+      href: './memo/index.html',
+      status: 'live',
+      kind: 'tool',
+      categoryId: 'utilities',
+      subcategoryId: 'text_utility',
+      icon: '📝✨',
+      accent: '#38bdf8',
+      ctaClass: 'memo',
+      aiAssist: false,
+      tempo: 'utility',
+      isNew: true,
+      ja: {
+        title: 'Markdown Webメモ',
+        shortTitle: 'Markdownメモ',
+        pill: 'メモツール（非ゲーム）',
+        desc: 'GFM対応のリアルタイムプレビュー、自動保存、.md書き出しに対応したスプリットビュー型メモアプリ。ログイン時はD1クラウドへ自動同期できます。',
+        ctaLabel: '📝 Markdownメモ',
+        linkLabel: '▶ Markdownメモを開く',
+        tags: ['非ゲームツール', 'GFMプレビュー', 'クラウド同期対応']
+      },
+      en: {
+        title: 'Markdown Web Memo',
+        shortTitle: 'Markdown Memo',
+        pill: 'Memo Utility (Non-Game)',
+        desc: 'Split-view Markdown editor with real-time sanitized GFM preview, auto-save, UTF-8 .md export, theme switch, and optional D1 cloud sync.',
+        ctaLabel: '📝 Markdown Memo',
+        linkLabel: '▶ Open Markdown Memo',
+        tags: ['Utility Tool', 'GFM Preview', 'Cloud Sync']
       }
     }
   ];
