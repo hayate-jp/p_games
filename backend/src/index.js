@@ -11,6 +11,8 @@
  *   - GET     /api/me/geo-memos?limit=<1..500>
  *   - POST    /api/me/geo-memos
  *   - DELETE  /api/me/geo-memos/:id
+ *   - GET     /api/me/md-memo
+ *   - PUT     /api/me/md-memo
  *   - GET     /api/scores?gameId=<id>&order=<desc|asc>&limit=<1..50>
  *   - POST    /api/scores
  *   - OPTIONS /api/*
@@ -41,6 +43,8 @@ const GAME_ID_ALIAS = Object.freeze({
 
 const MAX_BODY_BYTES = 4096;
 const MAX_GEO_MEMO_BODY_BYTES = 768 * 1024;
+const MAX_MD_MEMO_BODY_BYTES = 512 * 1024;
+const MAX_MD_MEMO_CONTENT_LEN = 200000;
 const MAX_META_BYTES = 512;
 const MAX_PLAYER_NAME_LEN = 16;
 const DEFAULT_LIMIT = 10;
@@ -262,7 +266,7 @@ function resolveCors(request, env) {
       allowed: true,
       headers: {
         'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+        'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type, Authorization',
         'Access-Control-Max-Age': '86400'
       }
@@ -279,7 +283,7 @@ function resolveCors(request, env) {
     allowed: isAllowedOrigin,
     headers: {
       'Access-Control-Allow-Origin': isAllowedOrigin && origin ? origin : allowList[0],
-      'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
       'Access-Control-Max-Age': '86400',
       Vary: 'Origin'
@@ -1129,6 +1133,119 @@ async function handleDeleteMyGeoMemo(request, rawMemoId, env, corsHeaders) {
   );
 }
 
+async function handleGetMyMdMemo(request, env, corsHeaders) {
+  const session = await resolveAuthSession(request, env);
+  if (!session.valid || !session.user) {
+    return jsonResponse(
+      { ok: false, code: 'UNAUTHORIZED', error: 'Authentication required.' },
+      401,
+      corsHeaders
+    );
+  }
+
+  const row = await env.DB.prepare(
+    `SELECT content, updated_at, created_at
+     FROM md_memos
+     WHERE user_id = ?
+     LIMIT 1`
+  )
+    .bind(session.user.id)
+    .first();
+
+  if (!row) {
+    return jsonResponse(
+      {
+        ok: true,
+        user: session.user,
+        memo: {
+          exists: false,
+          content: '',
+          updatedAt: null,
+          createdAt: null
+        }
+      },
+      200,
+      corsHeaders
+    );
+  }
+
+  return jsonResponse(
+    {
+      ok: true,
+      user: session.user,
+      memo: {
+        exists: true,
+        content: typeof row.content === 'string' ? row.content : '',
+        updatedAt: row.updated_at || null,
+        createdAt: row.created_at || null
+      }
+    },
+    200,
+    corsHeaders
+  );
+}
+
+async function handlePutMyMdMemo(request, env, corsHeaders) {
+  const session = await resolveAuthSession(request, env);
+  if (!session.valid || !session.user) {
+    return jsonResponse(
+      { ok: false, code: 'UNAUTHORIZED', error: 'Authentication required.' },
+      401,
+      corsHeaders
+    );
+  }
+
+  const parsed = await readJsonBody(request, corsHeaders, MAX_MD_MEMO_BODY_BYTES);
+  if (parsed.errorResponse) return parsed.errorResponse;
+  const body = parsed.body;
+
+  if (typeof body.content !== 'string') {
+    return jsonResponse(
+      { ok: false, error: 'content must be a string.' },
+      400,
+      corsHeaders
+    );
+  }
+
+  if (body.content.length > MAX_MD_MEMO_CONTENT_LEN) {
+    return jsonResponse(
+      {
+        ok: false,
+        code: 'CONTENT_TOO_LARGE',
+        error: `Memo content exceeds maximum length of ${MAX_MD_MEMO_CONTENT_LEN} characters.`
+      },
+      400,
+      corsHeaders
+    );
+  }
+
+  const content = body.content.replace(/\u0000/g, '');
+  const nowSqlite = formatSqliteUtc(new Date());
+
+  await env.DB.prepare(
+    `INSERT INTO md_memos (user_id, content, updated_at, created_at)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(user_id) DO UPDATE SET
+       content = excluded.content,
+       updated_at = excluded.updated_at`
+  )
+    .bind(session.user.id, content, nowSqlite, nowSqlite)
+    .run();
+
+  return jsonResponse(
+    {
+      ok: true,
+      memo: {
+        exists: true,
+        content: content,
+        updatedAt: nowSqlite
+      }
+    },
+    200,
+    corsHeaders
+  );
+}
+
 async function fetchTopScores(env, gameId, order, limit, currentUserId) {
   const sql =
     order === 'asc'
@@ -1313,7 +1430,7 @@ export default {
         {
           ok: true,
           service: 'p-games-score-api',
-          features: ['scores', 'auth', 'my_scores', 'geo_memos'],
+          features: ['scores', 'auth', 'my_scores', 'geo_memos', 'md_memo'],
           games: Object.keys(GAME_RULES)
         },
         200,
@@ -1382,6 +1499,16 @@ export default {
           }
           const rawMemoId = url.pathname.slice('/api/me/geo-memos/'.length);
           return await handleDeleteMyGeoMemo(request, rawMemoId, env, cors.headers);
+        }
+
+        if (url.pathname === '/api/me/md-memo') {
+          if (request.method === 'GET') {
+            return await handleGetMyMdMemo(request, env, cors.headers);
+          }
+          if (request.method === 'PUT' || request.method === 'POST') {
+            return await handlePutMyMdMemo(request, env, cors.headers);
+          }
+          return jsonResponse({ ok: false, error: 'Method not allowed.' }, 405, cors.headers);
         }
 
         if (url.pathname === '/api/scores') {

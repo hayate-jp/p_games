@@ -926,6 +926,110 @@
     }
   }
 
+  async function fetchMdMemo() {
+    const token = getAuthToken();
+    if (!token) {
+      return { ok: false, code: 'UNAUTHORIZED', error: t('ログインが必要です。', 'Login required.') };
+    }
+    const apiBase = await resolveApiBaseUrl();
+    if (!apiBase) {
+      return { ok: false, error: t('APIサーバーに接続できません。', 'API server is unavailable.') };
+    }
+
+    try {
+      const res = await fetchWithTimeout(
+        apiBase + '/api/me/md-memo',
+        {
+          method: 'GET',
+          headers: buildAuthHeaders({ Accept: 'application/json' }),
+          cache: 'no-store'
+        },
+        15000
+      );
+      if (res.status === 401) {
+        setAuthSession(null, null);
+        return {
+          ok: false,
+          code: 'UNAUTHORIZED',
+          error: t('セッションの有効期限が切れました。再度ログインしてください。', 'Session expired. Please log in again.')
+        };
+      }
+      const data = await res.json().catch(function () {
+        return null;
+      });
+      if (!res.ok || !data || !data.ok) {
+        return { ok: false, error: (data && data.error) || 'HTTP ' + res.status };
+      }
+      return {
+        ok: true,
+        user: data.user,
+        memo: data.memo || { exists: false, content: '', updatedAt: null }
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: t('Markdownメモの取得に失敗しました。', 'Failed to fetch Markdown memo.'),
+        detail: err && err.message ? err.message : ''
+      };
+    }
+  }
+
+  async function saveMdMemo(content) {
+    const token = getAuthToken();
+    if (!token) {
+      return { ok: false, code: 'UNAUTHORIZED', error: t('ログインが必要です。', 'Login required.') };
+    }
+    const apiBase = await resolveApiBaseUrl();
+    if (!apiBase) {
+      return { ok: false, error: t('APIサーバーに接続できません。', 'API server is unavailable.') };
+    }
+
+    try {
+      const res = await fetchWithTimeout(
+        apiBase + '/api/me/md-memo',
+        {
+          method: 'PUT',
+          headers: buildAuthHeaders({
+            'Content-Type': 'application/json',
+            Accept: 'application/json'
+          }),
+          body: JSON.stringify({
+            content: typeof content === 'string' ? content : ''
+          })
+        },
+        15000
+      );
+      if (res.status === 401) {
+        setAuthSession(null, null);
+        return {
+          ok: false,
+          code: 'UNAUTHORIZED',
+          error: t('セッションの有効期限が切れました。再度ログインしてください。', 'Session expired. Please log in again.')
+        };
+      }
+      const data = await res.json().catch(function () {
+        return null;
+      });
+      if (!res.ok || !data || !data.ok) {
+        return {
+          ok: false,
+          code: data && data.code ? data.code : '',
+          error: (data && data.error) || 'HTTP ' + res.status
+        };
+      }
+      return {
+        ok: true,
+        memo: data.memo || { exists: true, content: content, updatedAt: null }
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: t('Markdownメモの保存に失敗しました。', 'Failed to save Markdown memo.'),
+        detail: err && err.message ? err.message : ''
+      };
+    }
+  }
+
   /**
    * ランキングを取得する（API未設定・オフライン時はローカルランキングを返却）
    */
@@ -2134,6 +2238,8 @@
     fetchGeoMemos: fetchGeoMemos,
     createGeoMemo: createGeoMemo,
     deleteGeoMemo: deleteGeoMemo,
+    fetchMdMemo: fetchMdMemo,
+    saveMdMemo: saveMdMemo,
     getLocalBest: getLocalBest,
     getLocalScores: getLocalScores,
     formatScore: formatScore,

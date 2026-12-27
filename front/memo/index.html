@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Markdown Webメモ | リアルタイムプレビュー・自動保存</title>
+  <meta name="description" content="Markdownのリアルタイムプレビュー、ローカル自動保存、.md書き出しに対応した軽量Webメモアプリ。" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body data-theme="dark">
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-left">
+        <a id="back-link" href="../index.html" class="ui-btn back-btn" aria-label="トップ一覧へ戻る">
+          <span aria-hidden="true">←</span>
+          <span class="btn-label">一覧</span>
+        </a>
+        <div class="brand">
+          <h1 class="brand-title">Markdown メモ</h1>
+          <span id="storage-mode-badge" class="storage-badge" data-mode="local">💾 ローカル</span>
+          <span id="save-status" class="save-status" role="status" aria-live="polite">準備中...</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="account-btn" type="button" class="ui-btn account-btn" aria-label="アカウント">🔑 ログイン</button>
+        <button id="logout-btn" type="button" class="ui-btn logout-btn" hidden>ログアウト</button>
+        <button id="theme-toggle-btn" type="button" class="ui-btn" aria-label="テーマ切替" aria-pressed="false">
+          <span class="theme-icon" aria-hidden="true">☀️</span>
+          <span class="btn-label">ライト</span>
+        </button>
+        <button id="download-btn" type="button" class="ui-btn primary-btn" aria-label="Markdownファイルをダウンロード">
+          <span aria-hidden="true">⬇</span>
+          <span class="btn-label">.md保存</span>
+        </button>
+        <button id="clear-btn" type="button" class="ui-btn danger-btn" aria-label="メモをクリア">
+          <span aria-hidden="true">🗑</span>
+          <span class="btn-label">クリア</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace" aria-label="Markdownエディタとプレビュー">
+      <section class="pane editor-pane" aria-label="Markdown入力エリア">
+        <div class="pane-header">
+          <h2 class="pane-title">エディタ</h2>
+          <span id="editor-meta" class="pane-meta" aria-live="polite">0文字 / 1行</span>
+        </div>
+        <textarea
+          id="editor"
+          class="editor-input"
+          placeholder="# ここにMarkdownを入力..."
+          spellcheck="false"
+          aria-label="Markdown入力欄"
+        ></textarea>
+      </section>
+
+      <section class="pane preview-pane" aria-label="プレビュー表示エリア">
+        <div class="pane-header">
+          <h2 class="pane-title">プレビュー</h2>
+          <span class="pane-meta">GFM / サニタイズ有効</span>
+        </div>
+        <article id="preview" class="preview-body" aria-live="polite"></article>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+  <script src="../ga-tracker.js"></script>
+  <script src="../score-api.js"></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>

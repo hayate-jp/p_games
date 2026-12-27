@@ -76,3 +76,12 @@ CREATE TABLE IF NOT EXISTS geo_memos (
 -- ユーザー別現在地メモの新しい順取得用インデックス
 CREATE INDEX IF NOT EXISTS idx_geo_memos_user_recorded
   ON geo_memos (user_id, recorded_at DESC, created_at DESC);
+
+-- Markdown Webメモ（ユーザー個人専用データ）
+CREATE TABLE IF NOT EXISTS md_memos (
+  user_id INTEGER PRIMARY KEY,
+  content TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
