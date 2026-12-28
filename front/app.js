@@ -54,6 +54,7 @@
       ranking_btn: '🏆 ランキング',
       account_login_btn: '🔑 ログイン / 登録',
       account_my_scores: '📊 マイスコア',
+      nav_bbs: '💬 掲示板',
       best_prefix: '自己ベスト',
       empty_msg: '選択中のフィルタ条件に一致するタイトルがありません。',
       empty_reset: 'フィルタをリセット',
@@ -82,6 +83,7 @@
       ranking_btn: '🏆 Ranking',
       account_login_btn: '🔑 Login / Sign Up',
       account_my_scores: '📊 My Scores',
+      nav_bbs: '💬 Board',
       best_prefix: 'Best',
       empty_msg: 'No titles match the current filter combination.',
       empty_reset: 'Reset Filters',
@@ -263,6 +265,12 @@
       });
       dom.headerCategoryNav.appendChild(a);
     });
+
+    const bbsLink = document.createElement('a');
+    bbsLink.className = 'header-cat-link header-bbs-link';
+    bbsLink.href = '#bbsSection';
+    bbsLink.textContent = dictVal('nav_bbs');
+    dom.headerCategoryNav.appendChild(bbsLink);
   }
 
   function renderHeroStats() {

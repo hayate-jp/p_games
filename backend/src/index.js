@@ -15,6 +15,11 @@
  *   - PUT     /api/me/md-memo
  *   - GET     /api/scores?gameId=<id>&order=<desc|asc>&limit=<1..50>
  *   - POST    /api/scores
+ *   - GET     /api/bbs?category=<all|impression|request|bug|other>&limit=<1..50>&offset=<0..>
+ *   - POST    /api/bbs
+ *   - POST    /api/bbs/:id/like
+ *   - PUT     /api/bbs/:id/reply   (admin only)
+ *   - DELETE  /api/bbs/:id         (admin only)
  *   - OPTIONS /api/*
  */
 
@@ -61,6 +66,14 @@ const MAX_GEO_MEMO_IMAGES = 3;
 const MAX_GEO_MEMO_IMAGE_DATA_LEN = 260000;
 const MAX_GEO_MEMO_IMAGES_TOTAL_LEN = 700000;
 const DEFAULT_RATE_LIMIT_SECONDS = 5;
+const BBS_CATEGORIES = new Set(['impression', 'request', 'bug', 'other']);
+const BBS_EXTRA_TARGETS = new Set(['', 'portal', 'geo', 'memo']);
+const MAX_BBS_AUTHOR_LEN = 20;
+const MAX_BBS_BODY_LEN = 400;
+const MAX_BBS_REPLY_LEN = 500;
+const DEFAULT_BBS_LIMIT = 20;
+const MAX_BBS_LIMIT = 50;
+const DEFAULT_BBS_RATE_LIMIT_SECONDS = 30;
 
 // ユーザー認証・パスワードハッシュ設定（Web Crypto API PBKDF2-SHA256）
 const PBKDF2_ITERATIONS = 100000; // Cloudflare Workers Web Crypto API 上限
@@ -78,6 +91,7 @@ const AUTH_MAX_ATTEMPTS = 12;
 // Worker インスタンス内の簡易レート制限キャッシュ（D1チェックと併用）
 const memoryThrottle = new Map();
 const authThrottle = new Map();
+const bbsPostThrottle = new Map();
 
 function normalizeGameId(raw) {
   if (typeof raw !== 'string') return '';
@@ -1412,6 +1426,452 @@ async function handlePostScore(request, env, corsHeaders) {
   );
 }
 
+// ============================================================
+// ひとこと掲示板（BBS）API
+// ============================================================
+
+function isAdminUser(user, env) {
+  if (!user || !user.loginId) return false;
+  const raw = String((env && env.ADMIN_LOGIN_IDS) || '').trim();
+  if (!raw) return false;
+  const target = String(user.loginId).trim().toLowerCase();
+  const allowed = raw
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  return allowed.includes(target);
+}
+
+function normalizeBbsCategory(raw, allowAll = false) {
+  if (typeof raw !== 'string') return allowAll ? 'all' : 'impression';
+  const trimmed = raw.trim().toLowerCase();
+  if (allowAll && (trimmed === '' || trimmed === 'all')) return 'all';
+  return BBS_CATEGORIES.has(trimmed) ? trimmed : allowAll ? 'all' : 'impression';
+}
+
+function normalizeBbsGameId(raw) {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed || trimmed === 'portal') return '';
+  if (BBS_EXTRA_TARGETS.has(trimmed)) return trimmed;
+  const canonical = normalizeGameId(trimmed);
+  return canonical || '';
+}
+
+function sanitizeBbsAuthor(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_BBS_AUTHOR_LEN);
+}
+
+function sanitizeBbsText(raw, maxLen) {
+  if (typeof raw !== 'string') return '';
+  return raw
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    .slice(0, maxLen);
+}
+
+function parseBbsPostId(raw) {
+  if (typeof raw !== 'string' || !/^\d{1,12}$/.test(raw)) return 0;
+  const n = Number.parseInt(raw, 10);
+  return Number.isSafeInteger(n) && n > 0 ? n : 0;
+}
+
+async function checkBbsPostRateLimit(env, clientHash) {
+  const limitSecRaw = Number.parseInt(
+    String(env.BBS_RATE_LIMIT_SECONDS ?? DEFAULT_BBS_RATE_LIMIT_SECONDS),
+    10
+  );
+  const limitSec =
+    Number.isFinite(limitSecRaw) && limitSecRaw >= 0
+      ? Math.min(limitSecRaw, 600)
+      : DEFAULT_BBS_RATE_LIMIT_SECONDS;
+
+  if (limitSec === 0) return { limited: false, retryAfter: 0 };
+
+  const nowMs = Date.now();
+  const limitMs = limitSec * 1000;
+  const lastMemMs = bbsPostThrottle.get(clientHash) || 0;
+
+  if (nowMs - lastMemMs < limitMs) {
+    return {
+      limited: true,
+      retryAfter: Math.max(1, Math.ceil((limitMs - (nowMs - lastMemMs)) / 1000))
+    };
+  }
+
+  const row = await env.DB.prepare(
+    'SELECT created_at FROM bbs_posts WHERE client_hash = ? ORDER BY created_at DESC LIMIT 1'
+  )
+    .bind(clientHash)
+    .first();
+
+  if (row && row.created_at) {
+    const lastDbMs = parseSqliteUtcMs(row.created_at);
+    if (lastDbMs > 0 && nowMs - lastDbMs < limitMs) {
+      bbsPostThrottle.set(clientHash, lastDbMs);
+      return {
+        limited: true,
+        retryAfter: Math.max(1, Math.ceil((limitMs - (nowMs - lastDbMs)) / 1000))
+      };
+    }
+  }
+
+  if (bbsPostThrottle.size > 1000) {
+    bbsPostThrottle.clear();
+  }
+  bbsPostThrottle.set(clientHash, nowMs);
+  return { limited: false, retryAfter: 0 };
+}
+
+function formatBbsRow(row, likedSet) {
+  const id = Number(row.id);
+  return {
+    id: id,
+    authorName: String(row.author_name || ''),
+    isRegistered: row.user_id !== null && row.user_id !== undefined,
+    category: String(row.category || 'impression'),
+    gameId: String(row.game_id || ''),
+    body: String(row.body || ''),
+    likesCount: Math.max(0, Number(row.likes_count) || 0),
+    likedByMe: likedSet ? likedSet.has(id) : false,
+    adminReply: String(row.admin_reply || ''),
+    adminReplyBy: String(row.admin_reply_by || ''),
+    adminRepliedAt: row.admin_replied_at || null,
+    createdAt: row.created_at || ''
+  };
+}
+
+async function handleGetBbs(request, url, env, corsHeaders) {
+  const category = normalizeBbsCategory(url.searchParams.get('category') || 'all', true);
+  const limit = clampLimit(url.searchParams.get('limit'), DEFAULT_BBS_LIMIT, MAX_BBS_LIMIT);
+  const rawOffset = Number.parseInt(String(url.searchParams.get('offset') || '0'), 10);
+  const offset = Number.isFinite(rawOffset) ? Math.max(0, Math.min(10000, rawOffset)) : 0;
+
+  const [auth, clientHash] = await Promise.all([
+    resolveAuthSession(request, env),
+    computeClientHash(request, env)
+  ]);
+  const isAdmin = auth.valid && isAdminUser(auth.user, env);
+
+  let countRow;
+  let listRes;
+  if (category === 'all') {
+    [countRow, listRes] = await Promise.all([
+      env.DB.prepare('SELECT COUNT(*) AS cnt FROM bbs_posts').first(),
+      env.DB.prepare(
+        `SELECT id, user_id, author_name, category, game_id, body, likes_count,
+                admin_reply, admin_reply_by, admin_replied_at, created_at
+         FROM bbs_posts
+         ORDER BY id DESC
+         LIMIT ? OFFSET ?`
+      )
+        .bind(limit, offset)
+        .all()
+    ]);
+  } else {
+    [countRow, listRes] = await Promise.all([
+      env.DB.prepare('SELECT COUNT(*) AS cnt FROM bbs_posts WHERE category = ?')
+        .bind(category)
+        .first(),
+      env.DB.prepare(
+        `SELECT id, user_id, author_name, category, game_id, body, likes_count,
+                admin_reply, admin_reply_by, admin_replied_at, created_at
+         FROM bbs_posts
+         WHERE category = ?
+         ORDER BY id DESC
+         LIMIT ? OFFSET ?`
+      )
+        .bind(category, limit, offset)
+        .all()
+    ]);
+  }
+
+  const rows = (listRes && listRes.results) || [];
+  const total = Number(countRow && countRow.cnt) || 0;
+
+  const likedSet = new Set();
+  if (rows.length > 0 && clientHash) {
+    const ids = rows.map((r) => Number(r.id));
+    const placeholders = ids.map(() => '?').join(', ');
+    const likeRes = await env.DB.prepare(
+      `SELECT post_id FROM bbs_likes WHERE client_hash = ? AND post_id IN (${placeholders})`
+    )
+      .bind(clientHash, ...ids)
+      .all();
+    const likeRows = (likeRes && likeRes.results) || [];
+    for (let i = 0; i < likeRows.length; i++) {
+      likedSet.add(Number(likeRows[i].post_id));
+    }
+  }
+
+  const posts = rows.map((row) => formatBbsRow(row, likedSet));
+  return jsonResponse(
+    {
+      ok: true,
+      category: category,
+      total: total,
+      limit: limit,
+      offset: offset,
+      hasMore: offset + posts.length < total,
+      isAdmin: isAdmin,
+      posts: posts
+    },
+    200,
+    corsHeaders
+  );
+}
+
+async function handlePostBbs(request, env, corsHeaders) {
+  const parsed = await readJsonBody(request, corsHeaders);
+  if (parsed.errorResponse) return parsed.errorResponse;
+  const body = parsed.body;
+
+  const auth = await resolveAuthSession(request, env);
+  if (auth.present && !auth.valid) {
+    return jsonResponse(
+      { ok: false, error: 'Session expired or invalid. Please log in again.' },
+      401,
+      corsHeaders
+    );
+  }
+  const userId = auth.valid && auth.user ? auth.user.id : null;
+  const isAdmin = auth.valid && isAdminUser(auth.user, env);
+
+  const category = normalizeBbsCategory(body.category || 'impression', false);
+  const gameId = normalizeBbsGameId(body.gameId || '');
+  const rawAuthor = sanitizeBbsAuthor(body.authorName || '');
+  const authorName = rawAuthor || (auth.valid && auth.user ? sanitizeBbsAuthor(auth.user.displayName) : '');
+  const content = sanitizeBbsText(body.body || '', MAX_BBS_BODY_LEN);
+
+  if (!content) {
+    return jsonResponse(
+      { ok: false, error: 'Message body is required.' },
+      400,
+      corsHeaders
+    );
+  }
+
+  const clientHash = await computeClientHash(request, env);
+  if (!isAdmin) {
+    const rate = await checkBbsPostRateLimit(env, clientHash);
+    if (rate.limited) {
+      return jsonResponse(
+        {
+          ok: false,
+          error: 'Too many posts. Please wait a moment before posting again.',
+          retryAfter: rate.retryAfter
+        },
+        429,
+        corsHeaders,
+        { 'Retry-After': String(rate.retryAfter) }
+      );
+    }
+  }
+
+  const insertRes = await env.DB.prepare(
+    `INSERT INTO bbs_posts (user_id, author_name, category, game_id, body, client_hash)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  )
+    .bind(userId, authorName, category, gameId, content, clientHash)
+    .run();
+
+  const insertedId =
+    insertRes && insertRes.meta && insertRes.meta.last_row_id
+      ? Number(insertRes.meta.last_row_id)
+      : null;
+
+  const createdRow = insertedId
+    ? await env.DB.prepare(
+        `SELECT id, user_id, author_name, category, game_id, body, likes_count,
+                admin_reply, admin_reply_by, admin_replied_at, created_at
+         FROM bbs_posts WHERE id = ? LIMIT 1`
+      )
+        .bind(insertedId)
+        .first()
+    : null;
+
+  return jsonResponse(
+    {
+      ok: true,
+      post: createdRow
+        ? formatBbsRow(createdRow, null)
+        : {
+            id: insertedId,
+            authorName: authorName,
+            isRegistered: userId !== null,
+            category: category,
+            gameId: gameId,
+            body: content,
+            likesCount: 0,
+            likedByMe: false,
+            adminReply: '',
+            adminReplyBy: '',
+            adminRepliedAt: null,
+            createdAt: formatSqliteUtc(new Date())
+          }
+    },
+    201,
+    corsHeaders
+  );
+}
+
+async function handleToggleBbsLike(request, rawPostId, env, corsHeaders) {
+  const postId = parseBbsPostId(rawPostId);
+  if (!postId) {
+    return jsonResponse({ ok: false, error: 'Invalid post ID.' }, 400, corsHeaders);
+  }
+
+  const existingPost = await env.DB.prepare(
+    'SELECT id, likes_count FROM bbs_posts WHERE id = ? LIMIT 1'
+  )
+    .bind(postId)
+    .first();
+  if (!existingPost) {
+    return jsonResponse({ ok: false, error: 'Post not found.' }, 404, corsHeaders);
+  }
+
+  const clientHash = await computeClientHash(request, env);
+  const existingLike = await env.DB.prepare(
+    'SELECT post_id FROM bbs_likes WHERE post_id = ? AND client_hash = ? LIMIT 1'
+  )
+    .bind(postId, clientHash)
+    .first();
+
+  let liked = false;
+  if (existingLike) {
+    await env.DB.prepare('DELETE FROM bbs_likes WHERE post_id = ? AND client_hash = ?')
+      .bind(postId, clientHash)
+      .run();
+    await env.DB.prepare(
+      'UPDATE bbs_posts SET likes_count = CASE WHEN likes_count > 0 THEN likes_count - 1 ELSE 0 END WHERE id = ?'
+    )
+      .bind(postId)
+      .run();
+    liked = false;
+  } else {
+    await env.DB.prepare(
+      'INSERT OR IGNORE INTO bbs_likes (post_id, client_hash) VALUES (?, ?)'
+    )
+      .bind(postId, clientHash)
+      .run();
+    await env.DB.prepare(
+      'UPDATE bbs_posts SET likes_count = likes_count + 1 WHERE id = ?'
+    )
+      .bind(postId)
+      .run();
+    liked = true;
+  }
+
+  const updated = await env.DB.prepare('SELECT likes_count FROM bbs_posts WHERE id = ? LIMIT 1')
+    .bind(postId)
+    .first();
+
+  return jsonResponse(
+    {
+      ok: true,
+      postId: postId,
+      liked: liked,
+      likesCount: Math.max(0, Number(updated && updated.likes_count) || 0)
+    },
+    200,
+    corsHeaders
+  );
+}
+
+async function handlePutBbsReply(request, rawPostId, env, corsHeaders) {
+  const auth = await resolveAuthSession(request, env);
+  if (!auth.valid || !auth.user) {
+    return jsonResponse({ ok: false, error: 'Authentication required.' }, 401, corsHeaders);
+  }
+  if (!isAdminUser(auth.user, env)) {
+    return jsonResponse({ ok: false, error: 'Admin permission required.' }, 403, corsHeaders);
+  }
+
+  const postId = parseBbsPostId(rawPostId);
+  if (!postId) {
+    return jsonResponse({ ok: false, error: 'Invalid post ID.' }, 400, corsHeaders);
+  }
+
+  const parsed = await readJsonBody(request, corsHeaders);
+  if (parsed.errorResponse) return parsed.errorResponse;
+  const replyText = sanitizeBbsText(parsed.body.reply || '', MAX_BBS_REPLY_LEN);
+
+  const existing = await env.DB.prepare('SELECT id FROM bbs_posts WHERE id = ? LIMIT 1')
+    .bind(postId)
+    .first();
+  if (!existing) {
+    return jsonResponse({ ok: false, error: 'Post not found.' }, 404, corsHeaders);
+  }
+
+  if (!replyText) {
+    await env.DB.prepare(
+      `UPDATE bbs_posts
+       SET admin_reply = '', admin_reply_by = '', admin_replied_at = NULL
+       WHERE id = ?`
+    )
+      .bind(postId)
+      .run();
+  } else {
+    const replyBy = sanitizeBbsAuthor(auth.user.displayName) || auth.user.loginId;
+    await env.DB.prepare(
+      `UPDATE bbs_posts
+       SET admin_reply = ?, admin_reply_by = ?, admin_replied_at = datetime('now')
+       WHERE id = ?`
+    )
+      .bind(replyText, replyBy, postId)
+      .run();
+  }
+
+  const updated = await env.DB.prepare(
+    `SELECT id, user_id, author_name, category, game_id, body, likes_count,
+            admin_reply, admin_reply_by, admin_replied_at, created_at
+     FROM bbs_posts WHERE id = ? LIMIT 1`
+  )
+    .bind(postId)
+    .first();
+
+  return jsonResponse(
+    {
+      ok: true,
+      post: updated ? formatBbsRow(updated, null) : null
+    },
+    200,
+    corsHeaders
+  );
+}
+
+async function handleDeleteBbsPost(request, rawPostId, env, corsHeaders) {
+  const auth = await resolveAuthSession(request, env);
+  if (!auth.valid || !auth.user) {
+    return jsonResponse({ ok: false, error: 'Authentication required.' }, 401, corsHeaders);
+  }
+  if (!isAdminUser(auth.user, env)) {
+    return jsonResponse({ ok: false, error: 'Admin permission required.' }, 403, corsHeaders);
+  }
+
+  const postId = parseBbsPostId(rawPostId);
+  if (!postId) {
+    return jsonResponse({ ok: false, error: 'Invalid post ID.' }, 400, corsHeaders);
+  }
+
+  await env.DB.prepare('DELETE FROM bbs_likes WHERE post_id = ?').bind(postId).run();
+  const res = await env.DB.prepare('DELETE FROM bbs_posts WHERE id = ?').bind(postId).run();
+  const changes = res && res.meta ? Number(res.meta.changes) || 0 : 0;
+  if (changes === 0) {
+    return jsonResponse({ ok: false, error: 'Post not found.' }, 404, corsHeaders);
+  }
+
+  return jsonResponse({ ok: true, deletedId: postId }, 200, corsHeaders);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -1430,7 +1890,7 @@ export default {
         {
           ok: true,
           service: 'p-games-score-api',
-          features: ['scores', 'auth', 'my_scores', 'geo_memos', 'md_memo'],
+          features: ['scores', 'auth', 'my_scores', 'geo_memos', 'md_memo', 'bbs'],
           games: Object.keys(GAME_RULES)
         },
         200,
@@ -1519,6 +1979,40 @@ export default {
             return await handlePostScore(request, env, cors.headers);
           }
           return jsonResponse({ ok: false, error: 'Method not allowed.' }, 405, cors.headers);
+        }
+
+        if (url.pathname === '/api/bbs') {
+          if (request.method === 'GET') {
+            return await handleGetBbs(request, url, env, cors.headers);
+          }
+          if (request.method === 'POST') {
+            return await handlePostBbs(request, env, cors.headers);
+          }
+          return jsonResponse({ ok: false, error: 'Method not allowed.' }, 405, cors.headers);
+        }
+
+        if (url.pathname.startsWith('/api/bbs/')) {
+          const rest = url.pathname.slice('/api/bbs/'.length);
+          const likeMatch = rest.match(/^(\d+)\/like$/);
+          if (likeMatch) {
+            if (request.method !== 'POST') {
+              return jsonResponse({ ok: false, error: 'Method not allowed.' }, 405, cors.headers);
+            }
+            return await handleToggleBbsLike(request, likeMatch[1], env, cors.headers);
+          }
+          const replyMatch = rest.match(/^(\d+)\/reply$/);
+          if (replyMatch) {
+            if (request.method !== 'PUT' && request.method !== 'POST') {
+              return jsonResponse({ ok: false, error: 'Method not allowed.' }, 405, cors.headers);
+            }
+            return await handlePutBbsReply(request, replyMatch[1], env, cors.headers);
+          }
+          if (/^\d+$/.test(rest)) {
+            if (request.method !== 'DELETE') {
+              return jsonResponse({ ok: false, error: 'Method not allowed.' }, 405, cors.headers);
+            }
+            return await handleDeleteBbsPost(request, rest, env, cors.headers);
+          }
         }
       } catch (err) {
         console.error('[p-games-score-api]', err);

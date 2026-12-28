@@ -22,6 +22,9 @@ ALLOWED_ORIGINS = "https://hayate-jp.github.io"
 # 同一クライアント（client_hash）＋同一ゲームからの連続POSTを制限する秒数
 RATE_LIMIT_SECONDS = "5"
 
+# 掲示板の管理者権限（返信・削除）を付与する login_id（カンマ区切り、小文字比較）
+ADMIN_LOGIN_IDS = "hayate-jp"
+
 # client_hash 生成用のソルトは Cloudflare 側のシークレット（HASH_SALT）として設定済みです。
 # 再設定する場合は `npx wrangler secret put HASH_SALT` を実行してください。
 # HASH_SALT = "p-games-default-salt-change-me"
