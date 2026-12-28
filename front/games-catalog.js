@@ -117,6 +117,12 @@
       ja: { name: '物理マージ＆ブロック崩し', trait: '物理演算・大連鎖・爽快インフレ' },
       en: { name: 'Physics Merge & Brick Breaker', trait: 'Physics Chains • Overdrive' }
     },
+    {
+      id: 'kids_learning',
+      categoryId: 'puzzle_physics',
+      ja: { name: '学習・キッズクイズ', trait: '4さい〜小3・ごほうびシール帳' },
+      en: { name: 'Kids Learning & Quiz', trait: 'Ages 4–9 • Reward Sticker Book' }
+    },
 
     // 3. アクション＆シューティング
     {
@@ -860,6 +866,39 @@
         ctaLabel: '📝 Markdown Memo',
         linkLabel: '▶ Open Markdown Memo',
         tags: ['Utility Tool', 'GFM Preview', 'Cloud Sync']
+      }
+    },
+    {
+      id: 'kids-quiz',
+      trackGame: 'kids-quiz',
+      href: './kids-quiz/index.html',
+      status: 'live',
+      kind: 'game',
+      categoryId: 'puzzle_physics',
+      subcategoryId: 'kids_learning',
+      icon: '🌈✏️',
+      accent: '#ff7a59',
+      ctaClass: 'kids-quiz',
+      aiAssist: false,
+      tempo: 'casual',
+      isNew: true,
+      ja: {
+        title: 'わくわく！さんすう・こくごクイズ＆ごほうびシールちょう',
+        shortTitle: 'キッズクイズ',
+        pill: '学習クイズ（4さい〜小3）',
+        desc: '4さい〜小学3年生まで年齢に合わせて算数・国語の4たくクイズに挑戦！読み上げ対応・5問クリアごとにごほうびシールが貯まる学習ゲームです。',
+        ctaLabel: '🌈 キッズクイズ',
+        linkLabel: '▶ クイズで あそぶ',
+        tags: ['4さい〜小3向け', '読み上げ対応', 'ごほうびシール帳']
+      },
+      en: {
+        title: 'Kids Math & Japanese Quiz + Sticker Book',
+        shortTitle: 'Kids Quiz',
+        pill: 'Learning Quiz (Ages 4–9)',
+        desc: 'Age-tailored 5-question Math & Japanese quizzes for preschoolers through 3rd graders with speech read-aloud, sound effects, and a collectible sticker book.',
+        ctaLabel: '🌈 Kids Quiz',
+        linkLabel: '▶ Play Kids Quiz',
+        tags: ['Ages 4–9', 'Read-Aloud', 'Sticker Collection']
       }
     }
   ];
