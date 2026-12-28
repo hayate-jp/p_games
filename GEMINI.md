@@ -24,3 +24,4 @@
 ## 6. プロジェクト固有ルール（p_games）
 - 管理者権限（掲示板の返信・削除など）は `backend/wrangler.toml` の `ADMIN_LOGIN_IDS`（カンマ区切り、現在 `hayate-jp`）で管理し、既存の Bearer セッション認証で判定すること。
 - D1 にテーブルやカラムを追加した場合は、`backend/schema.sql` と併せて差分適用用の `backend/migration_*.sql` を作成し、本番反映コマンドを案内すること。
+- 新規ゲームやツールを追加した際は、必ずポータルトップからアクセスできるよう `front/games-catalog.js`（必要に応じ `front/style.css` の `.cta-btn` スタイルも追加）および `front/index.html`（`<noscript>` フォールバック一覧）にリンクを追加すること。

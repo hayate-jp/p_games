@@ -900,6 +900,39 @@
         linkLabel: '▶ Play Kids Quiz',
         tags: ['Ages 4–9', 'Read-Aloud', 'Sticker Collection']
       }
+    },
+    {
+      id: 'map-puzzle',
+      trackGame: 'map_puzzle',
+      href: './map-puzzle/index.html',
+      status: 'live',
+      kind: 'game',
+      categoryId: 'puzzle_physics',
+      subcategoryId: 'falling_spatial',
+      icon: '🗺️',
+      accent: '#38bdf8',
+      ctaClass: 'map-puzzle',
+      aiAssist: false,
+      tempo: 'casual',
+      isNew: true,
+      ja: {
+        title: '地図パズル（日本版／海外版）',
+        shortTitle: '地図パズル',
+        pill: '地理パズル＆4択クイズ',
+        desc: '47都道府県と世界5地域をドラッグ＆マグネットスナップで完成させる日英対応の地図パズル。上級モードは白地図＋県庁所在地・首都4択クイズ付き。',
+        ctaLabel: '🗺️ 地図パズル',
+        linkLabel: '▶ 地図パズルで遊ぶ',
+        tags: ['47都道府県・世界5地域', '上級4択クイズ', '日英対応']
+      },
+      en: {
+        title: 'Map Puzzle (Japan / World)',
+        shortTitle: 'Map Puzzle',
+        pill: 'Geography Puzzle & Quiz',
+        desc: 'Drag-and-snap 47 Japanese prefectures and 5 world regions. Expert mode challenges you with a blank map and 4-choice capital quizzes.',
+        ctaLabel: '🗺️ Map Puzzle',
+        linkLabel: '▶ Play Map Puzzle',
+        tags: ['Japan & World', 'Expert Capital Quiz', 'JA / EN']
+      }
     }
   ];
 

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>地図パズル（日本版／海外版） | Map Puzzle</title>
+  <meta name="description" content="47都道府県と世界5地域をドラッグ＆スナップで完成させる日英対応の地図パズルゲーム。上級モードは県庁所在地・首都4択クイズ付き。" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body data-lang="ja" data-region="japan" data-difficulty="beginner">
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-row header-top">
+        <div class="brand-group">
+          <a href="../index.html" class="ui-btn back-link" id="portal-back-link" aria-label="ポータルトップへ戻る">
+            <span aria-hidden="true">←</span>
+            <span data-i18n="back_portal">一覧へ</span>
+          </a>
+          <div class="brand-title-wrap">
+            <h1 class="app-title" data-i18n="app_title">地図パズル</h1>
+            <span class="app-badge" id="best-badge" aria-live="polite"></span>
+          </div>
+        </div>
+
+        <div class="hud-group">
+          <div class="hud-pill" aria-label="進捗">
+            <span class="hud-icon" aria-hidden="true">🗺️</span>
+            <span id="progress-label">0 / 47</span>
+          </div>
+          <div class="hud-pill" aria-label="経過時間">
+            <span class="hud-icon" aria-hidden="true">⏱️</span>
+            <span id="timer-display">00:00</span>
+          </div>
+          <button type="button" id="ranking-btn" class="ui-btn icon-label-btn hidden" aria-label="ランキング">
+            <span aria-hidden="true">🏆</span>
+            <span class="btn-label" data-i18n="ranking_btn">順位</span>
+          </button>
+          <button type="button" id="reset-btn" class="ui-btn danger-subtle-btn" aria-label="リセット">
+            <span aria-hidden="true">↺</span>
+            <span class="btn-label" data-i18n="reset_btn">リセット</span>
+          </button>
+          <button type="button" id="lang-toggle-btn" class="ui-btn lang-btn" aria-label="言語切替">EN</button>
+          <button type="button" id="mute-btn" class="ui-btn icon-btn" aria-label="効果音切替" aria-pressed="false">🔊</button>
+        </div>
+      </div>
+
+      <div class="header-row controls-bar">
+        <label class="control-field" for="region-mode">
+          <span class="control-label" data-i18n="label_map">地図</span>
+          <select id="region-mode" class="ui-select">
+            <option value="japan" data-i18n="mode_japan">日本版（47都道府県）</option>
+            <option value="world" data-i18n="mode_world">海外版（地域別）</option>
+          </select>
+        </label>
+
+        <label class="control-field hidden" id="sub-region-wrap" for="sub-region-select">
+          <span class="control-label" data-i18n="label_subregion">地域</span>
+          <select id="sub-region-select" class="ui-select">
+            <option value="asia" data-i18n="sub_asia">アジア</option>
+            <option value="europe" data-i18n="sub_europe">ヨーロッパ</option>
+            <option value="americas" data-i18n="sub_americas">北米・中南米</option>
+            <option value="africa" data-i18n="sub_africa">アフリカ</option>
+            <option value="oceania" data-i18n="sub_oceania">オセアニア</option>
+          </select>
+        </label>
+
+        <label class="control-field" for="difficulty-select">
+          <span class="control-label" data-i18n="label_difficulty">難易度</span>
+          <select id="difficulty-select" class="ui-select">
+            <option value="beginner" data-i18n="diff_beginner">初心者（カラー）</option>
+            <option value="intermediate" data-i18n="diff_intermediate">中級者（白地図）</option>
+            <option value="expert" data-i18n="diff_expert">上級者（白地図＋4択）</option>
+          </select>
+        </label>
+
+        <label class="control-field hidden" id="penalty-wrap" for="penalty-mode">
+          <span class="control-label" data-i18n="label_penalty">誤答時</span>
+          <select id="penalty-mode" class="ui-select">
+            <option value="full_reset" data-i18n="pen_full_reset">全ピース戻し（既定）</option>
+            <option value="strike_3" data-i18n="pen_strike_3">3ミスで全戻し</option>
+            <option value="piece_only" data-i18n="pen_piece_only">該当ピースのみ戻す</option>
+          </select>
+        </label>
+
+        <button type="button" id="guide-toggle-btn" class="ui-btn toggle-pill hidden" aria-pressed="true">
+          <span data-i18n="guide_on">薄影ガイド: ON</span>
+        </button>
+
+        <span id="strike-badge" class="strike-badge hidden" aria-live="polite"></span>
+      </div>
+    </header>
+
+    <div id="status-banner" class="status-banner hidden" role="status" aria-live="polite">
+      <span id="status-banner-text"></span>
+    </div>
+
+    <main class="workspace">
+      <section class="board-pane" aria-label="地図パズル盤面">
+        <div id="region-legend" class="region-legend" role="group" aria-label="地方フィルタ"></div>
+
+        <div id="map-viewport" class="map-viewport">
+          <svg
+            id="map-svg"
+            class="map-svg"
+            viewBox="0 0 1000 1000"
+            preserveAspectRatio="xMidYMid meet"
+            role="img"
+            aria-label="地図パズル盤面"
+          ></svg>
+
+          <div class="zoom-controls" role="group" aria-label="ズーム操作">
+            <button type="button" id="zoom-in-btn" class="zoom-btn" aria-label="拡大">＋</button>
+            <button type="button" id="zoom-out-btn" class="zoom-btn" aria-label="縮小">－</button>
+            <button type="button" id="zoom-reset-btn" class="zoom-btn" aria-label="表示リセット">◎</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="tray-pane" aria-label="ピーストレイ">
+        <div class="tray-header">
+          <h2 class="tray-title" data-i18n="tray_title">ピース一覧</h2>
+          <span id="tray-count" class="tray-count">47</span>
+        </div>
+        <div id="piece-tray" class="piece-tray"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- ドラッグ中フローティングプレビュー層 -->
+  <div id="drag-layer" class="drag-layer hidden" aria-hidden="true">
+    <svg id="drag-svg" class="drag-svg" viewBox="0 0 120 120"></svg>
+    <span id="drag-label" class="drag-label"></span>
+  </div>
+
+  <!-- 上級者用：県庁所在地／首都4択モーダル -->
+  <div id="capital-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="capital-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="modal-tag" id="capital-modal-tag">EXPERT QUIZ</span>
+        <h2 id="capital-modal-title" class="modal-title">県庁所在地クイズ</h2>
+      </div>
+      <p id="capital-modal-question" class="modal-question"></p>
+      <div id="capital-options" class="capital-options"></div>
+      <p id="capital-modal-note" class="modal-note"></p>
+    </div>
+  </div>
+
+  <!-- クリア結果モーダル -->
+  <div id="clear-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="clear-modal-title">
+    <div class="modal-card clear-card">
+      <div class="clear-medal" aria-hidden="true">🏆</div>
+      <h2 id="clear-modal-title" class="modal-title" data-i18n="clear_title">完成おめでとう！</h2>
+      <p id="clear-modal-subtitle" class="clear-subtitle"></p>
+      <div class="clear-stats">
+        <div class="stat-box">
+          <span class="stat-label" data-i18n="stat_time">クリアタイム</span>
+          <strong id="clear-time-val" class="stat-val">00:00</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label" data-i18n="stat_best">自己ベスト</span>
+          <strong id="clear-best-val" class="stat-val">00:00</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label" data-i18n="stat_clears">通算クリア</span>
+          <strong id="clear-count-val" class="stat-val">1</strong>
+        </div>
+      </div>
+      <p id="clear-ranking-status" class="modal-note"></p>
+      <div class="clear-actions">
+        <button type="button" id="clear-replay-btn" class="ui-btn primary-btn" data-i18n="play_again">もう一度遊ぶ</button>
+        <button type="button" id="clear-ranking-btn" class="ui-btn hidden" data-i18n="open_ranking">ランキングを見る</button>
+        <button type="button" id="clear-close-btn" class="ui-btn" data-i18n="close_btn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./japan-map-data.js" defer></script>
+  <script src="../ga-tracker.js" defer></script>
+  <script src="../score-api.js" defer></script>
+  <script src="./game.js" defer></script>
+</body>
+</html>
