@@ -43,8 +43,8 @@
       fp1Desc: 'マウス/キー/相対スライド＋いつでもAUTO追尾ON/OFF',
       fp2Title: '🔥 自動OVERDRIVE',
       fp2Desc: 'クリア毎に増殖・貫通火球・衝撃波・ツインレーザーを自動獲得',
-      fp3Title: '🎯 残り3個ホーミング',
-      fp3Desc: 'ラスト3個以下で微弱磁力誘導！取りこぼしストレスゼロ',
+      fp3Title: '🎯 残り5個ホーミング',
+      fp3Desc: 'ラスト5個以下で微弱磁力誘導！取りこぼしストレスゼロ',
       fp4Title: '🧱 消せない鋼鉄障害物',
       fp4Desc: 'Lv.1は0%、Lv.5は画面の半分(50%)が超高難度障害物！',
       startBtn: '⚡ PLAY START',
@@ -75,7 +75,7 @@
       fp2Title: '🔥 Auto OVERDRIVE',
       fp2Desc: 'Auto-gain Multiball, Blaze Pierce, Shockwaves & Twin Lasers on clear',
       fp3Title: '🎯 Finish Homing',
-      fp3Desc: 'Last 3 bricks trigger magnetic homing — zero tedious cleanup!',
+      fp3Desc: 'Last 5 bricks trigger magnetic homing — zero tedious cleanup!',
       fp4Title: '🧱 Indestructible Steel',
       fp4Desc: 'Lv.1 has 0% obstacles; Lv.5 fills half the screen (50%) with steel!',
       startBtn: '⚡ PLAY START',
@@ -104,31 +104,31 @@
       level: 2,
       id: 'lv2_normal',
       nameJa: '標準', nameEn: 'NORMAL',
-      targetPct: 12,
+      targetPct: 8,
       scoreMult: 1.25,
       color: '#22d3ee',
-      descJa: '消せない障害物 約12% — 左右に鋼鉄バンパーが出現（スコア×1.25）',
-      descEn: '~12% indestructible steel bumpers flanking mid-field (Score ×1.25).'
+      descJa: '消せない障害物 約8% — 左右に鋼鉄バンパーが出現（スコア×1.25）',
+      descEn: '~8% indestructible steel bumpers flanking mid-field (Score ×1.25).'
     },
     {
       level: 3,
       id: 'lv3_hard',
       nameJa: '上級', nameEn: 'HARD',
-      targetPct: 25,
+      targetPct: 18,
       scoreMult: 1.6,
       color: '#fbbf24',
-      descJa: '消せない障害物 約25% — 画面の1/4が鋼鉄要塞化！反射角が鍵（×1.6）',
-      descEn: '~25% steel fortress pillars & center baffle — angle shots count (×1.6).'
+      descJa: '消せない障害物 約18% — 鋼鉄要塞が出現！反射角が鍵（×1.6）',
+      descEn: '~18% steel fortress pillars & center baffle — angle shots count (×1.6).'
     },
     {
       level: 4,
       id: 'lv4_expert',
       nameJa: '極', nameEn: 'EXPERT',
-      targetPct: 38,
+      targetPct: 30,
       scoreMult: 2.2,
       color: '#f97316',
-      descJa: '消せない障害物 約38% — 入り組んだ鋼鉄回廊を貫き抜けろ！（×2.2）',
-      descEn: '~38% dense obsidian-steel corridors & shields (Score ×2.2).'
+      descJa: '消せない障害物 約30% — 入り組んだ鋼鉄回廊を貫き抜けろ！（×2.2）',
+      descEn: '~30% dense obsidian-steel corridors & shields (Score ×2.2).'
     },
     {
       level: 5,
@@ -438,7 +438,7 @@
     time: 0,
     stage: 1,
     score: 0,
-    lives: 3,
+    lives: 4,
     combo: 0,
     maxCombo: 0,
     comboGlow: 0,
@@ -493,16 +493,16 @@
   }
 
   function computePaddleWidth() {
-    const base = Math.max(88, Math.min(185, PLAY_W * 0.165));
-    const bonus = state.upgrades.wideMagnet * Math.max(20, PLAY_W * 0.032);
-    return Math.min(PLAY_W * 0.38, base + bonus);
+    const base = Math.max(104, Math.min(240, PLAY_W * 0.19));
+    const bonus = state.upgrades.wideMagnet * Math.max(22, PLAY_W * 0.034);
+    return Math.min(PLAY_W * 0.44, base + bonus);
   }
 
   function getBaseBallSpeed() {
-    const diagFactor = Math.hypot(W, H) * 0.45;
-    const base = Math.max(395, Math.min(590, diagFactor));
-    const diffBonus = state.difficultyIdx * 12;
-    return Math.min(680, base + (state.stage - 1) * 16 + diffBonus);
+    const diagFactor = Math.hypot(W, H) * 0.36;
+    const base = Math.max(350, Math.min(480, diagFactor));
+    const diffBonus = state.difficultyIdx * 10;
+    return Math.min(580, base + (state.stage - 1) * 12 + diffBonus);
   }
 
   function resizeStage() {
@@ -705,7 +705,8 @@
   function buildObstaclesForDifficulty(diffIdx, stageNum) {
     const obs = [];
     const arenaT = WALL_T;
-    const arenaB = PADDLE_Y - 36;
+    const paddleMargin = Math.min(120, Math.max(76, (PADDLE_Y - arenaT) * 0.2));
+    const arenaB = PADDLE_Y - paddleMargin;
     const arenaH = Math.max(200, arenaB - arenaT);
     const arenaArea = PLAY_W * arenaH;
 
@@ -1016,18 +1017,24 @@
           }
         }
         if (blocked) continue;
-        if (cand.y + cand.h > PADDLE_Y - 56) continue;
+        if (cand.y + cand.h > PADDLE_Y - 84) continue;
 
         let kind = 'normal';
         let hp = 1;
         const roll = Math.random();
-        if (roll < 0.095) {
+        const bombRate = stageNum <= 2 ? 0.12 : 0.105;
+        const multiRate = stageNum <= 2 ? 0.13 : 0.115;
+        if (roll < bombRate) {
           kind = 'bomb';
-        } else if (roll < 0.195) {
+        } else if (roll < bombRate + multiRate) {
           kind = 'multi';
-        } else if (r <= 1 + Math.floor(stageNum / 3) && Math.random() < Math.min(0.65, 0.22 + stageNum * 0.07)) {
-          kind = 'armor';
-          hp = Math.min(5, 2 + Math.floor((stageNum + (r === 0 ? 1 : 0)) / 2));
+        } else {
+          const armorMaxRow = stageNum === 1 ? 0 : 1 + Math.floor(stageNum / 3);
+          const armorChance = stageNum === 1 ? 0.14 : Math.min(0.58, 0.16 + stageNum * 0.06);
+          if (r <= armorMaxRow && Math.random() < armorChance) {
+            kind = 'armor';
+            hp = stageNum === 1 ? 2 : Math.min(4, 2 + Math.floor((stageNum + (r === 0 ? 1 : 0)) / 2));
+          }
         }
 
         state.bricks.push({
@@ -1673,7 +1680,7 @@
     const padTop = pad.y - pad.h * 0.5;
     const padBottom = pad.y + pad.h * 0.5;
 
-    const finishHoming = state.bricks.length > 0 && state.bricks.length <= 3;
+    const finishHoming = state.bricks.length > 0 && state.bricks.length <= 5;
 
     for (let i = state.balls.length - 1; i >= 0; i--) {
       const b = state.balls[i];
@@ -2582,8 +2589,8 @@
       ctx.fillText(Math.max(diffRec.bestScore, state.score).toLocaleString(), W - 16, 36);
     }
 
-    // 残り3個以下フィニッシュ誘導バッジ
-    if (state.screen === 'PLAYING' && !state.overdriveBanner && state.bricks.length > 0 && state.bricks.length <= 3) {
+    // 残り5個以下フィニッシュ誘導バッジ
+    if (state.screen === 'PLAYING' && !state.overdriveBanner && state.bricks.length > 0 && state.bricks.length <= 5) {
       const pulse = 0.65 + 0.35 * Math.sin(state.time * 12);
       ctx.textAlign = 'center';
       ctx.font = '900 11px ui-monospace, monospace';
@@ -2729,7 +2736,7 @@
     state.screen = 'PLAYING';
     state.stage = 1;
     state.score = 0;
-    state.lives = 3;
+    state.lives = 4;
     state.combo = 0;
     state.maxCombo = 0;
     state.comboGlow = 0;
