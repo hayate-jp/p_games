@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>わくわく！さんすう・こくごクイズ＆ごほうびシールちょう</title>
+  <meta name="description" content="4さい〜しょう3むけの算数・国語4たくクイズとごほうびシールちょうWebアプリ" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="bg-decor" aria-hidden="true">
+    <span class="bg-bubble b1"></span>
+    <span class="bg-bubble b2"></span>
+    <span class="bg-bubble b3"></span>
+    <span class="bg-bubble b4"></span>
+  </div>
+
+  <div class="app-container">
+    <header class="app-header">
+      <div class="header-left">
+        <a href="../index.html" class="icon-btn back-link" aria-label="ポータルトップへもどる">
+          <span aria-hidden="true">🏠</span>
+          <span class="btn-text">もどる</span>
+        </a>
+        <div class="star-pill" aria-label="あつめたほしのかず">
+          <span aria-hidden="true">⭐</span>
+          <span id="header-star-count">0</span>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <button
+          id="speech-toggle-btn"
+          type="button"
+          class="icon-btn toggle-btn"
+          aria-pressed="true"
+          aria-label="よみあげのオン・オフをきりかえる"
+        >
+          <span id="speech-toggle-icon" aria-hidden="true">🗣️</span>
+          <span id="speech-toggle-label" class="btn-text">よみあげON</span>
+        </button>
+        <button
+          id="sound-toggle-btn"
+          type="button"
+          class="icon-btn toggle-btn"
+          aria-pressed="true"
+          aria-label="こうかおんのオン・オフをきりかえる"
+        >
+          <span id="sound-toggle-icon" aria-hidden="true">🔊</span>
+          <span id="sound-toggle-label" class="btn-text">おとON</span>
+        </button>
+        <button
+          id="sticker-book-btn"
+          type="button"
+          class="icon-btn sticker-nav-btn"
+          aria-label="ごほうびシールちょうをひらく"
+        >
+          <span aria-hidden="true">🏅</span>
+          <span class="btn-text">シールちょう</span>
+          <span id="header-sticker-count" class="count-badge">0/24</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- ホーム画面 -->
+      <section id="screen-home" class="screen is-active" aria-label="スタートがめん">
+        <div class="hero-banner">
+          <div class="hero-emoji" aria-hidden="true">🌈✏️🌟</div>
+          <h1 class="app-title">わくわくクイズ＆シールちょう</h1>
+          <p class="app-subtitle">5もん クリアで ごほうびシールを ゲットしよう！</p>
+        </div>
+
+        <div class="selector-panel">
+          <h2 class="section-heading">
+            <span class="step-badge">1</span>
+            <span>ねんれい（むずかしさ）を えらんでね</span>
+          </h2>
+          <div id="age-grid" class="age-grid" role="radiogroup" aria-label="ねんれいせんたく">
+            <button type="button" class="age-card is-selected" data-age="age_4" role="radio" aria-checked="true">
+              <span class="age-emoji" aria-hidden="true">🐣</span>
+              <span class="age-name">4さい〜</span>
+              <span class="age-sub">みしゅうがくじ</span>
+              <span class="age-clear-tag" data-clear-age="age_4">クリア 0かい</span>
+            </button>
+            <button type="button" class="age-card" data-age="grade_1" role="radio" aria-checked="false">
+              <span class="age-emoji" aria-hidden="true">🐥</span>
+              <span class="age-name">しょう1</span>
+              <span class="age-sub">6〜7さい</span>
+              <span class="age-clear-tag" data-clear-age="grade_1">クリア 0かい</span>
+            </button>
+            <button type="button" class="age-card" data-age="grade_2" role="radio" aria-checked="false">
+              <span class="age-emoji" aria-hidden="true">🦊</span>
+              <span class="age-name">しょう2</span>
+              <span class="age-sub">7〜8さい</span>
+              <span class="age-clear-tag" data-clear-age="grade_2">クリア 0かい</span>
+            </button>
+            <button type="button" class="age-card" data-age="grade_3" role="radio" aria-checked="false">
+              <span class="age-emoji" aria-hidden="true">🦁</span>
+              <span class="age-name">しょう3</span>
+              <span class="age-sub">8〜9さい</span>
+              <span class="age-clear-tag" data-clear-age="grade_3">クリア 0かい</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="selector-panel">
+          <h2 class="section-heading">
+            <span class="step-badge">2</span>
+            <span>きょうかを えらんでね</span>
+          </h2>
+          <div id="subject-grid" class="subject-grid" role="radiogroup" aria-label="きょうかせんたく">
+            <button type="button" class="subject-btn is-selected" data-subject="mix" role="radio" aria-checked="true">
+              <span class="subject-emoji" aria-hidden="true">🎲</span>
+              <span class="subject-name">ミックス</span>
+              <span class="subject-sub">どっちも</span>
+            </button>
+            <button type="button" class="subject-btn" data-subject="math" role="radio" aria-checked="false">
+              <span class="subject-emoji" aria-hidden="true">🔢</span>
+              <span class="subject-name">さんすう</span>
+              <span class="subject-sub">かず・けいさん</span>
+            </button>
+            <button type="button" class="subject-btn" data-subject="japanese" role="radio" aria-checked="false">
+              <span class="subject-emoji" aria-hidden="true">📖</span>
+              <span class="subject-name">こくご</span>
+              <span class="subject-sub">ことば・かんじ</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="start-area">
+          <button id="start-quiz-btn" type="button" class="primary-cta-btn">
+            <span aria-hidden="true">🚀</span>
+            <span>クイズを はじめる！</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- クイズ画面 -->
+      <section id="screen-quiz" class="screen" aria-label="クイズがめん" hidden>
+        <div class="quiz-top-bar">
+          <button id="quiz-home-btn" type="button" class="mini-pill-btn">
+            <span aria-hidden="true">←</span>
+            <span>やめる</span>
+          </button>
+          <div class="quiz-badges">
+            <span id="quiz-age-badge" class="mode-badge">4さい〜</span>
+            <span id="quiz-subject-badge" class="mode-badge subject-tag">さんすう</span>
+          </div>
+          <div id="quiz-progress-text" class="progress-text">1 / 5</div>
+        </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div id="quiz-progress-fill" class="progress-fill"></div>
+        </div>
+
+        <div class="question-card">
+          <div class="question-header-row">
+            <span id="question-category-tag" class="category-chip">かずかぞえ</span>
+            <button id="read-aloud-btn" type="button" class="speak-btn" aria-label="もんだいぶんをよみあげる">
+              <span aria-hidden="true">🔊</span>
+              <span>きく</span>
+            </button>
+          </div>
+
+          <p id="question-prompt" class="question-prompt"></p>
+          <div id="question-visual" class="question-visual" hidden></div>
+
+          <div id="correct-mark-overlay" class="correct-mark-overlay" aria-hidden="true" hidden>
+            <div class="correct-circle"></div>
+          </div>
+        </div>
+
+        <div id="choices-grid" class="choices-grid" role="group" aria-label="こたえのせんたくし"></div>
+
+        <div id="feedback-bar" class="feedback-bar" role="status" aria-live="polite" hidden>
+          <div class="feedback-content">
+            <span id="feedback-emoji" class="feedback-emoji" aria-hidden="true"></span>
+            <div class="feedback-texts">
+              <p id="feedback-title" class="feedback-title"></p>
+              <p id="feedback-detail" class="feedback-detail"></p>
+            </div>
+          </div>
+          <button id="next-question-btn" type="button" class="next-btn">
+            <span>つぎへ</span>
+            <span aria-hidden="true">▶</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 結果＆ごほうび画面 -->
+      <section id="screen-result" class="screen" aria-label="けっかとごほうびがめん" hidden>
+        <div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
+
+        <div class="result-card">
+          <p id="result-kicker" class="result-kicker">やったね！クリア！</p>
+          <h2 id="result-headline" class="result-headline">5もんちゅう 5もん せいかい！</h2>
+
+          <div id="result-stars-row" class="result-stars-row" aria-label="せいかいすうのほし"></div>
+
+          <div class="earned-summary">
+            <span class="earned-chip">
+              <span aria-hidden="true">⭐</span>
+              <span id="result-earned-stars">+8 ほし ゲット！</span>
+            </span>
+            <span id="result-perfect-badge" class="perfect-chip" hidden>
+              <span aria-hidden="true">👑</span>
+              <span>まんてんボーナス！キラがでやすいよ！</span>
+            </span>
+          </div>
+
+          <div class="reward-stage">
+            <button id="reward-box-btn" type="button" class="reward-box-btn" aria-label="ごほうびばこをあける">
+              <span class="box-lid" aria-hidden="true">🎀</span>
+              <span class="box-body" aria-hidden="true">🎁</span>
+              <span class="box-hint">タップして あけてね！</span>
+            </button>
+
+            <div id="reward-reveal" class="reward-reveal" hidden>
+              <div id="reward-sticker-card" class="sticker-medal">
+                <span id="reward-rarity-badge" class="rarity-badge">ノーマル</span>
+                <span id="reward-sticker-emoji" class="medal-emoji" aria-hidden="true">🦄</span>
+                <span id="reward-sticker-name" class="medal-name">ユニコーン</span>
+              </div>
+              <p id="reward-new-label" class="reward-new-label">✨ あたらしい シールを ゲット！</p>
+            </div>
+          </div>
+
+          <div class="result-actions">
+            <button id="play-again-btn" type="button" class="primary-cta-btn">
+              <span aria-hidden="true">🔁</span>
+              <span>もういちど あそぶ</span>
+            </button>
+            <div class="result-sub-actions">
+              <button id="result-open-book-btn" type="button" class="secondary-btn">
+                <span aria-hidden="true">🏅</span>
+                <span>シールちょうを みる</span>
+              </button>
+              <button id="result-home-btn" type="button" class="secondary-btn">
+                <span aria-hidden="true">🏠</span>
+                <span>さいしょに もどる</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ごほうびシールちょうモーダル -->
+  <div id="sticker-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sticker-modal-title" hidden>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="sticker-modal-title" class="modal-title">🏅 ごほうびシールちょう</h2>
+        <button id="close-modal-btn" type="button" class="close-modal-btn" aria-label="とじる">✕</button>
+      </div>
+
+      <div class="modal-stats">
+        <div class="stat-box">
+          <span class="stat-label">あつめた ほし</span>
+          <span id="modal-total-stars" class="stat-value">⭐ 0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">シール ずかん</span>
+          <span id="modal-sticker-progress" class="stat-value">0 / 24</span>
+        </div>
+      </div>
+
+      <div class="clear-counts-bar" aria-label="ねんれいべつクリアかいすう">
+        <span class="clear-chip">🐣 4さい〜: <strong id="stat-clear-age_4">0</strong>かい</span>
+        <span class="clear-chip">🐥 しょう1: <strong id="stat-clear-grade_1">0</strong>かい</span>
+        <span class="clear-chip">🦊 しょう2: <strong id="stat-clear-grade_2">0</strong>かい</span>
+        <span class="clear-chip">🦁 しょう3: <strong id="stat-clear-grade_3">0</strong>かい</span>
+      </div>
+
+      <div id="sticker-grid" class="sticker-grid" aria-label="シールいちらん"></div>
+    </div>
+  </div>
+
+  <script src="../ga-tracker.js"></script>
+  <script src="./game.js" defer></script>
+</body>
+</html>
