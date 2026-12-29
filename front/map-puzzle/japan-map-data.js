@@ -1,2002 +1,3778 @@
 'use strict';
 
+// Real-geography SVG map data generated from dataofjapan/land (Japan 47 prefectures)
+// and Natural Earth / world-atlas 50m (World 5 regions), simplified for offline play.
 (function (global) {
-  const JAPAN_REGIONS = {
-    hokkaido: {
-      id: 'hokkaido',
-      name: { ja: '北海道', en: 'Hokkaido' },
-      colorVar: '--region-hokkaido'
-    },
-    tohoku: {
-      id: 'tohoku',
-      name: { ja: '東北', en: 'Tohoku' },
-      colorVar: '--region-tohoku'
-    },
-    kanto: {
-      id: 'kanto',
-      name: { ja: '関東', en: 'Kanto' },
-      colorVar: '--region-kanto'
-    },
-    chubu: {
-      id: 'chubu',
-      name: { ja: '中部', en: 'Chubu' },
-      colorVar: '--region-chubu'
-    },
-    kansai: {
-      id: 'kansai',
-      name: { ja: '近畿', en: 'Kansai' },
-      colorVar: '--region-kansai'
-    },
-    chugoku: {
-      id: 'chugoku',
-      name: { ja: '中国', en: 'Chugoku' },
-      colorVar: '--region-chugoku'
-    },
-    shikoku: {
-      id: 'shikoku',
-      name: { ja: '四国', en: 'Shikoku' },
-      colorVar: '--region-shikoku'
-    },
-    kyushu: {
-      id: 'kyushu',
-      name: { ja: '九州・沖縄', en: 'Kyushu & Okinawa' },
-      colorVar: '--region-kyushu'
-    }
-  };
-
-  // Real-geography-referenced simplified 47-prefecture SVG polygons (viewBox 0 0 1000 1000)
-  // Okinawa is placed in the top-left inset frame with divider lines.
-  const JAPAN_PREFECTURES = [
-    {
-      code: '01',
-      id: 'jp-01',
-      region: 'hokkaido',
-      name: { ja: '北海道', en: 'Hokkaido' },
-      capital: { ja: '札幌市', en: 'Sapporo' },
-      decoys: [
-        { ja: '函館市', en: 'Hakodate' },
-        { ja: '旭川市', en: 'Asahikawa' },
-        { ja: '釧路市', en: 'Kushiro' }
-      ],
-      trivia: {
-        ja: '日本の総面積の約22%を占める最大の都道府県です。',
-        en: 'Hokkaido accounts for about 22% of Japan\'s total land area.'
-      },
-      isSmall: false,
-      center: { x: 805, y: 158 },
-      path: 'M 776 42 L 802 68 L 844 104 L 892 126 L 944 114 L 938 142 L 952 162 L 916 178 L 876 196 L 846 218 L 822 246 L 804 226 L 784 202 L 758 206 L 748 228 L 728 242 L 704 268 L 688 260 L 696 232 L 714 214 L 704 190 L 728 176 L 748 164 L 760 128 L 762 82 Z'
-    },
-    {
-      code: '02',
-      id: 'jp-02',
-      region: 'tohoku',
-      name: { ja: '青森県', en: 'Aomori' },
-      capital: { ja: '青森市', en: 'Aomori' },
-      decoys: [
-        { ja: '八戸市', en: 'Hachinohe' },
-        { ja: '弘前市', en: 'Hirosaki' },
-        { ja: 'むつ市', en: 'Mutsu' }
-      ],
-      trivia: {
-        ja: 'りんごの生産量が日本一で、全国の約6割を占めます。',
-        en: 'Aomori produces around 60% of all apples grown in Japan.'
-      },
-      isSmall: false,
-      center: { x: 742, y: 312 },
-      path: 'M 716 284 L 732 280 L 744 294 L 754 274 L 774 282 L 768 304 L 780 326 L 768 340 L 744 334 L 714 338 L 702 324 L 708 302 Z'
-    },
-    {
-      code: '03',
-      id: 'jp-03',
-      region: 'tohoku',
-      name: { ja: '岩手県', en: 'Iwate' },
-      capital: { ja: '盛岡市', en: 'Morioka' },
-      decoys: [
-        { ja: '一関市', en: 'Ichinoseki' },
-        { ja: '奥州市', en: 'Oshu' },
-        { ja: '宮古市', en: 'Miyako' }
-      ],
-      trivia: {
-        ja: '都道府県の中で北海道に次いで2番目に広い面積を持ちます。',
-        en: 'Iwate is the second-largest prefecture in Japan after Hokkaido.'
-      },
-      isSmall: false,
-      center: { x: 760, y: 382 },
-      path: 'M 744 334 L 768 340 L 782 356 L 788 394 L 776 426 L 746 426 L 736 402 L 736 364 Z'
-    },
-    {
-      code: '04',
-      id: 'jp-04',
-      region: 'tohoku',
-      name: { ja: '宮城県', en: 'Miyagi' },
-      capital: { ja: '仙台市', en: 'Sendai' },
-      decoys: [
-        { ja: '石巻市', en: 'Ishinomaki' },
-        { ja: '気仙沼市', en: 'Kesennuma' },
-        { ja: '塩竈市', en: 'Shiogama' }
-      ],
-      trivia: {
-        ja: '仙台市は「杜の都」として知られる東北最大の政令指定都市です。',
-        en: 'Sendai, known as the City of Trees, is Tohoku\'s largest city.'
-      },
-      isSmall: false,
-      center: { x: 750, y: 454 },
-      path: 'M 746 426 L 776 426 L 772 454 L 758 474 L 744 484 L 728 474 L 726 446 L 736 426 Z'
-    },
-    {
-      code: '05',
-      id: 'jp-05',
-      region: 'tohoku',
-      name: { ja: '秋田県', en: 'Akita' },
-      capital: { ja: '秋田市', en: 'Akita' },
-      decoys: [
-        { ja: '横手市', en: 'Yokote' },
-        { ja: '大館市', en: 'Odate' },
-        { ja: '能代市', en: 'Noshiro' }
-      ],
-      trivia: {
-        ja: '日本一深い湖「田沢湖（最大水深423.4m）」があります。',
-        en: 'Lake Tazawa in Akita is the deepest lake in Japan at 423.4 m.'
-      },
-      isSmall: false,
-      center: { x: 712, y: 382 },
-      path: 'M 714 338 L 744 334 L 736 364 L 736 402 L 726 422 L 696 418 L 692 386 L 686 374 L 698 362 L 702 338 Z'
-    },
-    {
-      code: '06',
-      id: 'jp-06',
-      region: 'tohoku',
-      name: { ja: '山形県', en: 'Yamagata' },
-      capital: { ja: '山形市', en: 'Yamagata' },
-      decoys: [
-        { ja: '鶴岡市', en: 'Tsuruoka' },
-        { ja: '酒田市', en: 'Sakata' },
-        { ja: '米沢市', en: 'Yonezawa' }
-      ],
-      trivia: {
-        ja: 'さくらんぼの生産量が全国の約7割を占める果樹王国です。',
-        en: 'Yamagata grows roughly 70% of Japan\'s cherries.'
-      },
-      isSmall: false,
-      center: { x: 706, y: 452 },
-      path: 'M 696 418 L 726 422 L 736 426 L 726 446 L 728 474 L 710 486 L 692 480 L 688 450 Z'
-    },
-    {
-      code: '07',
-      id: 'jp-07',
-      region: 'tohoku',
-      name: { ja: '福島県', en: 'Fukushima' },
-      capital: { ja: '福島市', en: 'Fukushima' },
-      decoys: [
-        { ja: '郡山市', en: 'Koriyama' },
-        { ja: 'いわき市', en: 'Iwaki' },
-        { ja: '会津若松市', en: 'Aizuwakamatsu' }
-      ],
-      trivia: {
-        ja: '全国で3番目に広い面積を持ち、浜通り・中通り・会津の3地域に分かれます。',
-        en: 'Japan\'s third-largest prefecture, divided into three distinct regions.'
-      },
-      isSmall: false,
-      center: { x: 716, y: 512 },
-      path: 'M 692 480 L 710 486 L 728 474 L 744 484 L 750 518 L 744 540 L 706 538 L 678 534 L 676 508 L 688 494 Z'
-    },
-    {
-      code: '08',
-      id: 'jp-08',
-      region: 'kanto',
-      name: { ja: '茨城県', en: 'Ibaraki' },
-      capital: { ja: '水戸市', en: 'Mito' },
-      decoys: [
-        { ja: 'つくば市', en: 'Tsukuba' },
-        { ja: '日立市', en: 'Hitachi' },
-        { ja: '土浦市', en: 'Tsuchiura' }
-      ],
-      trivia: {
-        ja: '日本で2番目に大きい湖「霞ヶ浦」と研究学園都市つくばを擁します。',
-        en: 'Home to Lake Kasumigaura, Japan\'s second-largest lake, and Tsukuba Science City.'
-      },
-      isSmall: false,
-      center: { x: 726, y: 572 },
-      path: 'M 716 538 L 744 540 L 742 572 L 746 604 L 726 606 L 712 590 L 708 564 Z'
-    },
-    {
-      code: '09',
-      id: 'jp-09',
-      region: 'kanto',
-      name: { ja: '栃木県', en: 'Tochigi' },
-      capital: { ja: '宇都宮市', en: 'Utsunomiya' },
-      decoys: [
-        { ja: '足利市', en: 'Ashikaga' },
-        { ja: '小山市', en: 'Oyama' },
-        { ja: '日光市', en: 'Nikko' }
-      ],
-      trivia: {
-        ja: 'いちごの生産量が長年日本一で、世界遺産「日光の社寺」もあります。',
-        en: 'Japan\'s top strawberry producer and home to the UNESCO shrines of Nikko.'
-      },
-      isSmall: false,
-      center: { x: 694, y: 562 },
-      path: 'M 678 534 L 716 538 L 708 564 L 712 590 L 684 588 L 674 568 Z'
-    },
-    {
-      code: '10',
-      id: 'jp-10',
-      region: 'kanto',
-      name: { ja: '群馬県', en: 'Gunma' },
-      capital: { ja: '前橋市', en: 'Maebashi' },
-      decoys: [
-        { ja: '高崎市', en: 'Takasaki' },
-        { ja: '太田市', en: 'Ota' },
-        { ja: '伊勢崎市', en: 'Isesaki' }
-      ],
-      trivia: {
-        ja: '草津温泉や伊香保温泉など名湯が多く、こんにゃく芋の生産量は全国9割以上です。',
-        en: 'Famous for Kusatsu Onsen and producing over 90% of Japan\'s konjac.'
-      },
-      isSmall: false,
-      center: { x: 656, y: 570 },
-      path: 'M 644 546 L 678 534 L 674 568 L 684 588 L 656 592 L 636 584 L 634 562 Z'
-    },
-    {
-      code: '11',
-      id: 'jp-11',
-      region: 'kanto',
-      name: { ja: '埼玉県', en: 'Saitama' },
-      capital: { ja: 'さいたま市', en: 'Saitama' },
-      decoys: [
-        { ja: '川口市', en: 'Kawaguchi' },
-        { ja: '川越市', en: 'Kawagoe' },
-        { ja: '所沢市', en: 'Tokorozawa' }
-      ],
-      trivia: {
-        ja: '「小江戸」川越や鉄道博物館があり、快晴日数の多さでも知られます。',
-        en: 'Known for historic "Little Edo" Kawagoe and having among the most sunny days in Japan.'
-      },
-      isSmall: true,
-      center: { x: 678, y: 604 },
-      path: 'M 656 592 L 684 588 L 712 590 L 706 614 L 674 616 L 650 612 Z'
-    },
-    {
-      code: '12',
-      id: 'jp-12',
-      region: 'kanto',
-      name: { ja: '千葉県', en: 'Chiba' },
-      capital: { ja: '千葉市', en: 'Chiba' },
-      decoys: [
-        { ja: '船橋市', en: 'Funabashi' },
-        { ja: '松戸市', en: 'Matsudo' },
-        { ja: '柏市', en: 'Kashiwa' }
-      ],
-      trivia: {
-        ja: '落花生や醤油の生産が盛んで、日本の空の玄関口・成田国際空港があります。',
-        en: 'Major producer of peanuts and soy sauce, and home to Narita International Airport.'
-      },
-      isSmall: false,
-      center: { x: 726, y: 632 },
-      path: 'M 712 590 L 726 606 L 746 604 L 748 624 L 736 658 L 714 666 L 708 644 L 718 628 L 706 614 Z'
-    },
-    {
-      code: '13',
-      id: 'jp-13',
-      region: 'kanto',
-      name: { ja: '東京都', en: 'Tokyo' },
-      capital: { ja: '新宿区（東京）', en: 'Tokyo (Shinjuku)' },
-      decoys: [
-        { ja: '八王子市', en: 'Hachioji' },
-        { ja: '立川市', en: 'Tachikawa' },
-        { ja: '町田市', en: 'Machida' }
-      ],
-      trivia: {
-        ja: '全国で3番目に小さい面積ながら、日本の総人口の約1割が暮らしています。',
-        en: 'Despite being Japan\'s third-smallest prefecture, over 10% of the nation lives here.'
-      },
-      isSmall: true,
-      center: { x: 682, y: 626 },
-      path: 'M 650 612 L 674 616 L 706 614 L 704 632 L 678 634 L 654 628 Z'
-    },
-    {
-      code: '14',
-      id: 'jp-14',
-      region: 'kanto',
-      name: { ja: '神奈川県', en: 'Kanagawa' },
-      capital: { ja: '横浜市', en: 'Yokohama' },
-      decoys: [
-        { ja: '川崎市', en: 'Kawasaki' },
-        { ja: '相模原市', en: 'Sagamihara' },
-        { ja: '横須賀市', en: 'Yokosuka' }
-      ],
-      trivia: {
-        ja: '横浜・川崎・相模原と3つの政令指定都市を持つ唯一の都道府県です。',
-        en: 'The only prefecture in Japan with three ordinance-designated cities.'
-      },
-      isSmall: true,
-      center: { x: 680, y: 648 },
-      path: 'M 654 628 L 678 634 L 704 632 L 700 656 L 682 664 L 664 656 L 656 644 Z'
-    },
-    {
-      code: '15',
-      id: 'jp-15',
-      region: 'chubu',
-      name: { ja: '新潟県', en: 'Niigata' },
-      capital: { ja: '新潟市', en: 'Niigata' },
-      decoys: [
-        { ja: '長岡市', en: 'Nagaoka' },
-        { ja: '上越市', en: 'Joetsu' },
-        { ja: '三条市', en: 'Sanjo' }
-      ],
-      trivia: {
-        ja: '日本一長い川「信濃川」が流れ、コシヒカリなど米どころとして有名です。',
-        en: 'Traversed by the Shinano River, Japan\'s longest, and famous for Koshihikari rice.'
-      },
-      isSmall: false,
-      center: { x: 648, y: 516 },
-      path: 'M 676 468 L 692 480 L 688 494 L 676 508 L 678 534 L 644 546 L 614 550 L 602 538 L 622 518 L 650 494 Z'
-    },
-    {
-      code: '16',
-      id: 'jp-16',
-      region: 'chubu',
-      name: { ja: '富山県', en: 'Toyama' },
-      capital: { ja: '富山市', en: 'Toyama' },
-      decoys: [
-        { ja: '高岡市', en: 'Takaoka' },
-        { ja: '射水市', en: 'Imizu' },
-        { ja: '魚津市', en: 'Uozu' }
-      ],
-      trivia: {
-        ja: '立山連峰と深い富山湾の標高差は約4,000mに達します。',
-        en: 'Elevation drops roughly 4,000 m from the Tateyama peaks to deep Toyama Bay.'
-      },
-      isSmall: false,
-      center: { x: 580, y: 554 },
-      path: 'M 564 542 L 602 538 L 606 566 L 580 574 L 560 564 Z'
-    },
-    {
-      code: '17',
-      id: 'jp-17',
-      region: 'chubu',
-      name: { ja: '石川県', en: 'Ishikawa' },
-      capital: { ja: '金沢市', en: 'Kanazawa' },
-      decoys: [
-        { ja: '白山市', en: 'Hakusan' },
-        { ja: '小松市', en: 'Komatsu' },
-        { ja: '七尾市', en: 'Nanao' }
-      ],
-      trivia: {
-        ja: '日本三名園の兼六園があり、日本の金箔生産の98%以上を占めます。',
-        en: 'Home to Kenrokuen Garden and over 98% of Japan\'s gold leaf production.'
-      },
-      isSmall: false,
-      center: { x: 544, y: 552 },
-      path: 'M 556 504 L 570 508 L 564 542 L 560 564 L 542 586 L 526 576 L 540 546 L 542 520 Z'
-    },
-    {
-      code: '18',
-      id: 'jp-18',
-      region: 'chubu',
-      name: { ja: '福井県', en: 'Fukui' },
-      capital: { ja: '福井市', en: 'Fukui' },
-      decoys: [
-        { ja: '敦賀市', en: 'Tsuruga' },
-        { ja: '坂井市', en: 'Sakai' },
-        { ja: '鯖江市', en: 'Sabae' }
-      ],
-      trivia: {
-        ja: '恐竜化石の発掘数が日本一で、鯖江市はめがねフレーム生産の聖地です。',
-        en: 'Japan\'s top site for dinosaur fossils, and Sabae leads in eyeglass frames.'
-      },
-      isSmall: false,
-      center: { x: 520, y: 604 },
-      path: 'M 526 576 L 542 586 L 546 610 L 518 622 L 496 624 L 496 606 L 516 594 Z'
-    },
-    {
-      code: '19',
-      id: 'jp-19',
-      region: 'chubu',
-      name: { ja: '山梨県', en: 'Yamanashi' },
-      capital: { ja: '甲府市', en: 'Kofu' },
-      decoys: [
-        { ja: '富士吉田市', en: 'Fujiyoshida' },
-        { ja: '甲斐市', en: 'Kai' },
-        { ja: '南アルプス市', en: 'Minami-Alps' }
-      ],
-      trivia: {
-        ja: 'ぶどうと桃の生産量が日本一で、富士五湖を擁する内陸県です。',
-        en: 'Japan\'s leading producer of grapes and peaches, home to the Fuji Five Lakes.'
-      },
-      isSmall: false,
-      center: { x: 642, y: 632 },
-      path: 'M 624 612 L 650 612 L 654 628 L 656 644 L 634 652 L 620 636 Z'
-    },
-    {
-      code: '20',
-      id: 'jp-20',
-      region: 'chubu',
-      name: { ja: '長野県', en: 'Nagano' },
-      capital: { ja: '長野市', en: 'Nagano' },
-      decoys: [
-        { ja: '松本市', en: 'Matsumoto' },
-        { ja: '上田市', en: 'Ueda' },
-        { ja: '飯田市', en: 'Iida' }
-      ],
-      trivia: {
-        ja: '全国最多の8つの県と隣接し、「日本の屋根」と呼ばれる日本アルプスが連なります。',
-        en: 'Borders eight prefectures—the most in Japan—and spans the Japanese Alps.'
-      },
-      isSmall: false,
-      center: { x: 616, y: 598 },
-      path: 'M 602 538 L 614 550 L 644 546 L 634 562 L 636 584 L 656 592 L 650 612 L 624 612 L 620 636 L 604 652 L 590 638 L 596 598 L 606 566 Z'
-    },
-    {
-      code: '21',
-      id: 'jp-21',
-      region: 'chubu',
-      name: { ja: '岐阜県', en: 'Gifu' },
-      capital: { ja: '岐阜市', en: 'Gifu' },
-      decoys: [
-        { ja: '大垣市', en: 'Ogaki' },
-        { ja: '高山市', en: 'Takayama' },
-        { ja: '各務原市', en: 'Kakamigahara' }
-      ],
-      trivia: {
-        ja: '世界遺産の白川郷があり、高山市は日本一広い面積を持つ市です。',
-        en: 'Home to UNESCO-listed Shirakawa-go and Takayama, Japan\'s largest city by area.'
-      },
-      isSmall: false,
-      center: { x: 568, y: 608 },
-      path: 'M 560 564 L 580 574 L 606 566 L 596 598 L 590 638 L 564 646 L 544 636 L 546 610 L 542 586 Z'
-    },
-    {
-      code: '22',
-      id: 'jp-22',
-      region: 'chubu',
-      name: { ja: '静岡県', en: 'Shizuoka' },
-      capital: { ja: '静岡市', en: 'Shizuoka' },
-      decoys: [
-        { ja: '浜松市', en: 'Hamamatsu' },
-        { ja: '沼津市', en: 'Numazu' },
-        { ja: '富士市', en: 'Fuji' }
-      ],
-      trivia: {
-        ja: '日本最高峰の富士山と日本一深い駿河湾を擁し、緑茶の名産地です。',
-        en: 'Home to Mt. Fuji, Japan\'s deepest bay (Suruga), and famed green tea fields.'
-      },
-      isSmall: false,
-      center: { x: 632, y: 672 },
-      path: 'M 604 652 L 620 636 L 634 652 L 656 644 L 664 656 L 662 686 L 646 688 L 646 668 L 624 686 L 598 690 L 594 668 Z'
-    },
-    {
-      code: '23',
-      id: 'jp-23',
-      region: 'chubu',
-      name: { ja: '愛知県', en: 'Aichi' },
-      capital: { ja: '名古屋市', en: 'Nagoya' },
-      decoys: [
-        { ja: '豊田市', en: 'Toyota' },
-        { ja: '岡崎市', en: 'Okazaki' },
-        { ja: '豊橋市', en: 'Toyohashi' }
-      ],
-      trivia: {
-        ja: '自動車産業を中心に製造品出荷額が40年以上連続で日本一です。',
-        en: 'Japan\'s top manufacturing hub for over 40 years, centered on the auto industry.'
-      },
-      isSmall: false,
-      center: { x: 568, y: 668 },
-      path: 'M 544 636 L 564 646 L 590 638 L 604 652 L 594 668 L 598 690 L 570 694 L 552 678 L 542 662 Z'
-    },
-    {
-      code: '24',
-      id: 'jp-24',
-      region: 'kansai',
-      name: { ja: '三重県', en: 'Mie' },
-      capital: { ja: '津市', en: 'Tsu' },
-      decoys: [
-        { ja: '四日市市', en: 'Yokkaichi' },
-        { ja: '伊勢市', en: 'Ise' },
-        { ja: '鈴鹿市', en: 'Suzuka' }
-      ],
-      trivia: {
-        ja: '伊勢神宮や鈴鹿サーキットがあり、県庁所在地の「津」は世界一短い地名の一つです。',
-        en: 'Home to Ise Grand Shrine and Tsu, one of the shortest city names in the world.'
-      },
-      isSmall: false,
-      center: { x: 526, y: 694 },
-      path: 'M 526 654 L 542 662 L 552 678 L 544 708 L 516 734 L 502 726 L 512 696 L 514 666 Z'
-    },
-    {
-      code: '25',
-      id: 'jp-25',
-      region: 'kansai',
-      name: { ja: '滋賀県', en: 'Shiga' },
-      capital: { ja: '大津市', en: 'Otsu' },
-      decoys: [
-        { ja: '彦根市', en: 'Hikone' },
-        { ja: '草津市', en: 'Kusatsu' },
-        { ja: '長浜市', en: 'Nagahama' }
-      ],
-      trivia: {
-        ja: '日本最大の湖「琵琶湖」が県面積の約6分の1を占めています。',
-        en: 'Lake Biwa, Japan\'s largest lake, covers roughly one-sixth of Shiga.'
-      },
-      isSmall: true,
-      center: { x: 522, y: 642 },
-      path: 'M 518 622 L 546 610 L 544 636 L 542 662 L 526 654 L 514 666 L 504 652 L 506 632 Z'
-    },
-    {
-      code: '26',
-      id: 'jp-26',
-      region: 'kansai',
-      name: { ja: '京都府', en: 'Kyoto' },
-      capital: { ja: '京都市', en: 'Kyoto' },
-      decoys: [
-        { ja: '宇治市', en: 'Uji' },
-        { ja: '舞鶴市', en: 'Maizuru' },
-        { ja: '亀岡市', en: 'Kameoka' }
-      ],
-      trivia: {
-        ja: '794年の平安京遷都以来、千年以上にわたり日本の文化の中心地として栄えました。',
-        en: 'Served as Japan\'s imperial capital for over a thousand years since 794.'
-      },
-      isSmall: false,
-      center: { x: 486, y: 642 },
-      path: 'M 468 614 L 496 606 L 496 624 L 518 622 L 506 632 L 504 652 L 496 672 L 480 666 L 474 644 L 464 630 Z'
-    },
-    {
-      code: '27',
-      id: 'jp-27',
-      region: 'kansai',
-      name: { ja: '大阪府', en: 'Osaka' },
-      capital: { ja: '大阪市', en: 'Osaka' },
-      decoys: [
-        { ja: '堺市', en: 'Sakai' },
-        { ja: '東大阪市', en: 'Higashiosaka' },
-        { ja: '豊中市', en: 'Toyonaka' }
-      ],
-      trivia: {
-        ja: '全国で2番目に小さい面積ながら、西日本最大の経済・グルメ都市圏を形成します。',
-        en: 'Japan\'s second-smallest prefecture by area yet western Japan\'s economic heart.'
-      },
-      isSmall: true,
-      center: { x: 476, y: 682 },
-      path: 'M 464 664 L 480 666 L 496 672 L 488 702 L 466 704 L 462 686 Z'
-    },
-    {
-      code: '28',
-      id: 'jp-28',
-      region: 'kansai',
-      name: { ja: '兵庫県', en: 'Hyogo' },
-      capital: { ja: '神戸市', en: 'Kobe' },
-      decoys: [
-        { ja: '姫路市', en: 'Himeji' },
-        { ja: '尼崎市', en: 'Amagasaki' },
-        { ja: '西宮市', en: 'Nishinomiya' }
-      ],
-      trivia: {
-        ja: '日本海と瀬戸内海の両方に面し、明石市を日本標準時子午線（東経135度）が通ります。',
-        en: 'Faces both the Sea of Japan and Seto Inland Sea; Japan Standard Time passes through Akashi.'
-      },
-      isSmall: false,
-      center: { x: 444, y: 652 },
-      path: 'M 426 620 L 468 614 L 464 630 L 474 644 L 464 664 L 462 686 L 444 688 L 434 676 L 420 676 L 418 648 Z'
-    },
-    {
-      code: '29',
-      id: 'jp-29',
-      region: 'kansai',
-      name: { ja: '奈良県', en: 'Nara' },
-      capital: { ja: '奈良市', en: 'Nara' },
-      decoys: [
-        { ja: '橿原市', en: 'Kashihara' },
-        { ja: '生駒市', en: 'Ikoma' },
-        { ja: '天理市', en: 'Tenri' }
-      ],
-      trivia: {
-        ja: '法隆寺や東大寺など、国宝建造物の数が全国トップクラスです。',
-        en: 'Home to Horyuji and Todaiji, boasting among the most National Treasure buildings.'
-      },
-      isSmall: true,
-      center: { x: 498, y: 696 },
-      path: 'M 496 672 L 514 666 L 512 696 L 502 726 L 486 718 L 488 702 Z'
-    },
-    {
-      code: '30',
-      id: 'jp-30',
-      region: 'kansai',
-      name: { ja: '和歌山県', en: 'Wakayama' },
-      capital: { ja: '和歌山市', en: 'Wakayama' },
-      decoys: [
-        { ja: '田辺市', en: 'Tanabe' },
-        { ja: '橋本市', en: 'Hashimoto' },
-        { ja: '新宮市', en: 'Shingu' }
-      ],
-      trivia: {
-        ja: 'みかんと梅の生産量が日本一で、本州最南端の潮岬があります。',
-        en: 'Japan\'s top producer of mikan oranges and plums, plus Honshu\'s southernmost cape.'
-      },
-      isSmall: false,
-      center: { x: 482, y: 734 },
-      path: 'M 466 704 L 488 702 L 486 718 L 502 726 L 516 734 L 498 762 L 474 756 L 460 726 Z'
-    },
-    {
-      code: '31',
-      id: 'jp-31',
-      region: 'chugoku',
-      name: { ja: '鳥取県', en: 'Tottori' },
-      capital: { ja: '鳥取市', en: 'Tottori' },
-      decoys: [
-        { ja: '米子市', en: 'Yonago' },
-        { ja: '倉吉市', en: 'Kurayoshi' },
-        { ja: '境港市', en: 'Sakaiminato' }
-      ],
-      trivia: {
-        ja: '広大な鳥取砂丘で知られ、二十世紀梨や松葉ガニの名産地です。',
-        en: 'Famed for the Tottori Sand Dunes, Nijisseiki pears, and snow crabs.'
-      },
-      isSmall: true,
-      center: { x: 392, y: 634 },
-      path: 'M 366 624 L 426 620 L 418 648 L 368 646 Z'
-    },
-    {
-      code: '32',
-      id: 'jp-32',
-      region: 'chugoku',
-      name: { ja: '島根県', en: 'Shimane' },
-      capital: { ja: '松江市', en: 'Matsue' },
-      decoys: [
-        { ja: '出雲市', en: 'Izumo' },
-        { ja: '浜田市', en: 'Hamada' },
-        { ja: '益田市', en: 'Masuda' }
-      ],
-      trivia: {
-        ja: '縁結びで有名な出雲大社や、世界遺産の石見銀山遺跡があります。',
-        en: 'Home to Izumo Taisha shrine and the UNESCO-listed Iwami Ginzan silver mine.'
-      },
-      isSmall: false,
-      center: { x: 332, y: 648 },
-      path: 'M 294 662 L 324 634 L 366 624 L 368 646 L 344 662 L 306 678 Z'
-    },
-    {
-      code: '33',
-      id: 'jp-33',
-      region: 'chugoku',
-      name: { ja: '岡山県', en: 'Okayama' },
-      capital: { ja: '岡山市', en: 'Okayama' },
-      decoys: [
-        { ja: '倉敷市', en: 'Kurashiki' },
-        { ja: '津山市', en: 'Tsuyama' },
-        { ja: '総社市', en: 'Soja' }
-      ],
-      trivia: {
-        ja: '降水量が少なく「晴れの国」と呼ばれ、白桃やマスカットの産地です。',
-        en: 'Nicknamed the "Land of Sunshine" and prized for white peaches and muscat grapes.'
-      },
-      isSmall: false,
-      center: { x: 394, y: 668 },
-      path: 'M 368 646 L 418 648 L 420 676 L 404 692 L 372 688 Z'
-    },
-    {
-      code: '34',
-      id: 'jp-34',
-      region: 'chugoku',
-      name: { ja: '広島県', en: 'Hiroshima' },
-      capital: { ja: '広島市', en: 'Hiroshima' },
-      decoys: [
-        { ja: '福山市', en: 'Fukuyama' },
-        { ja: '呉市', en: 'Kure' },
-        { ja: '尾道市', en: 'Onomichi' }
-      ],
-      trivia: {
-        ja: '厳島神社と原爆ドームの2つの世界遺産を有し、牡蠣とレモンの生産量日本一です。',
-        en: 'Home to two UNESCO sites and Japan\'s top producer of oysters and lemons.'
-      },
-      isSmall: false,
-      center: { x: 344, y: 682 },
-      path: 'M 344 662 L 368 646 L 372 688 L 348 704 L 314 704 L 306 678 Z'
-    },
-    {
-      code: '35',
-      id: 'jp-35',
-      region: 'chugoku',
-      name: { ja: '山口県', en: 'Yamaguchi' },
-      capital: { ja: '山口市', en: 'Yamaguchi' },
-      decoys: [
-        { ja: '下関市', en: 'Shimonoseki' },
-        { ja: '宇部市', en: 'Ube' },
-        { ja: '岩国市', en: 'Iwakuni' }
-      ],
-      trivia: {
-        ja: '本州最西端に位置し、日本最大級のカルスト台地「秋吉台」があります。',
-        en: 'Located at Honshu\'s western tip, featuring the vast Akiyoshidai karst plateau.'
-      },
-      isSmall: false,
-      center: { x: 288, y: 696 },
-      path: 'M 294 662 L 306 678 L 314 704 L 296 718 L 266 712 L 264 692 L 278 672 Z'
-    },
-    {
-      code: '36',
-      id: 'jp-36',
-      region: 'shikoku',
-      name: { ja: '徳島県', en: 'Tokushima' },
-      capital: { ja: '徳島市', en: 'Tokushima' },
-      decoys: [
-        { ja: '鳴門市', en: 'Naruto' },
-        { ja: '阿南市', en: 'Anan' },
-        { ja: '吉野川市', en: 'Yoshinogawa' }
-      ],
-      trivia: {
-        ja: '鳴門の渦潮や阿波おどりで知られ、すだちの生産量は全国の9割以上です。',
-        en: 'Known for the Naruto whirlpools, Awa Odori dance, and over 90% of Japan\'s sudachi.'
-      },
-      isSmall: false,
-      center: { x: 422, y: 736 },
-      path: 'M 398 724 L 444 716 L 448 746 L 424 762 L 402 746 Z'
-    },
-    {
-      code: '37',
-      id: 'jp-37',
-      region: 'shikoku',
-      name: { ja: '香川県', en: 'Kagawa' },
-      capital: { ja: '高松市', en: 'Takamatsu' },
-      decoys: [
-        { ja: '丸亀市', en: 'Marugame' },
-        { ja: '坂出市', en: 'Sakaide' },
-        { ja: '観音寺市', en: 'Kanonji' }
-      ],
-      trivia: {
-        ja: '日本で最も面積が小さい都道府県で、讃岐うどんの本場として親しまれます。',
-        en: 'Japan\'s smallest prefecture by area and the famous home of Sanuki udon.'
-      },
-      isSmall: true,
-      center: { x: 406, y: 710 },
-      path: 'M 380 708 L 414 696 L 440 704 L 444 716 L 398 724 L 380 722 Z'
-    },
-    {
-      code: '38',
-      id: 'jp-38',
-      region: 'shikoku',
-      name: { ja: '愛媛県', en: 'Ehime' },
-      capital: { ja: '松山市', en: 'Matsuyama' },
-      decoys: [
-        { ja: '今治市', en: 'Imabari' },
-        { ja: '新居浜市', en: 'Niihama' },
-        { ja: '宇和島市', en: 'Uwajima' }
-      ],
-      trivia: {
-        ja: '日本最古級の道後温泉や今治タオル、柑橘類の豊かな品種で有名です。',
-        en: 'Home to ancient Dogo Onsen, Imabari towels, and dozens of citrus varieties.'
-      },
-      isSmall: false,
-      center: { x: 356, y: 738 },
-      path: 'M 342 720 L 380 708 L 380 722 L 398 724 L 372 746 L 348 766 L 328 756 L 330 738 Z'
-    },
-    {
-      code: '39',
-      id: 'jp-39',
-      region: 'shikoku',
-      name: { ja: '高知県', en: 'Kochi' },
-      capital: { ja: '高知市', en: 'Kochi' },
-      decoys: [
-        { ja: '四万十市', en: 'Shimanto' },
-        { ja: '南国市', en: 'Nankoku' },
-        { ja: '室戸市', en: 'Muroto' }
-      ],
-      trivia: {
-        ja: '森林率が約84%と全国1位で、「日本最後の清流」四万十川が流れます。',
-        en: 'Japan\'s most forested prefecture (~84%) and home to the clear Shimanto River.'
-      },
-      isSmall: false,
-      center: { x: 386, y: 766 },
-      path: 'M 348 766 L 372 746 L 398 724 L 402 746 L 424 762 L 420 788 L 392 772 L 364 786 L 344 794 Z'
-    },
-    {
-      code: '40',
-      id: 'jp-40',
-      region: 'kyushu',
-      name: { ja: '福岡県', en: 'Fukuoka' },
-      capital: { ja: '福岡市', en: 'Fukuoka' },
-      decoys: [
-        { ja: '北九州市', en: 'Kitakyushu' },
-        { ja: '久留米市', en: 'Kurume' },
-        { ja: '飯塚市', en: 'Iizuka' }
-      ],
-      trivia: {
-        ja: '福岡市と北九州市の2つの政令指定都市を擁する九州の玄関口です。',
-        en: 'Gateway to Kyushu with two ordinance-designated cities: Fukuoka and Kitakyushu.'
-      },
-      isSmall: false,
-      center: { x: 244, y: 744 },
-      path: 'M 224 734 L 258 720 L 274 732 L 268 756 L 244 768 L 222 762 Z'
-    },
-    {
-      code: '41',
-      id: 'jp-41',
-      region: 'kyushu',
-      name: { ja: '佐賀県', en: 'Saga' },
-      capital: { ja: '佐賀市', en: 'Saga' },
-      decoys: [
-        { ja: '唐津市', en: 'Karatsu' },
-        { ja: '鳥栖市', en: 'Tosu' },
-        { ja: '伊万里市', en: 'Imari' }
-      ],
-      trivia: {
-        ja: '有田焼・伊万里焼など陶磁器文化と吉野ヶ里遺跡で知られます。',
-        en: 'Famed for Arita and Imari porcelain as well as the Yoshinogari historical site.'
-      },
-      isSmall: true,
-      center: { x: 210, y: 758 },
-      path: 'M 192 746 L 224 734 L 222 762 L 210 772 L 194 766 Z'
-    },
-    {
-      code: '42',
-      id: 'jp-42',
-      region: 'kyushu',
-      name: { ja: '長崎県', en: 'Nagasaki' },
-      capital: { ja: '長崎市', en: 'Nagasaki' },
-      decoys: [
-        { ja: '佐世保市', en: 'Sasebo' },
-        { ja: '諫早市', en: 'Isahaya' },
-        { ja: '大村市', en: 'Omura' }
-      ],
-      trivia: {
-        ja: '島の数が日本一多く、鎖国時代に唯一西洋へ開かれた出島がありました。',
-        en: 'Has the most islands in Japan and housed Dejima, Japan\'s historic window to Europe.'
-      },
-      isSmall: false,
-      center: { x: 186, y: 786 },
-      path: 'M 176 756 L 192 746 L 194 766 L 210 772 L 204 804 L 182 812 L 166 792 Z'
-    },
-    {
-      code: '43',
-      id: 'jp-43',
-      region: 'kyushu',
-      name: { ja: '熊本県', en: 'Kumamoto' },
-      capital: { ja: '熊本市', en: 'Kumamoto' },
-      decoys: [
-        { ja: '八代市', en: 'Yatsushiro' },
-        { ja: '天草市', en: 'Amakusa' },
-        { ja: '玉名市', en: 'Tamana' }
-      ],
-      trivia: {
-        ja: '世界最大級のカルデラを持つ阿蘇山と、豊かな地下水脈に恵まれています。',
-        en: 'Features Mt. Aso, one of the world\'s largest calderas, and abundant spring water.'
-      },
-      isSmall: false,
-      center: { x: 242, y: 804 },
-      path: 'M 222 762 L 244 768 L 264 780 L 258 824 L 234 838 L 214 824 L 216 786 Z'
-    },
-    {
-      code: '44',
-      id: 'jp-44',
-      region: 'kyushu',
-      name: { ja: '大分県', en: 'Oita' },
-      capital: { ja: '大分市', en: 'Oita' },
-      decoys: [
-        { ja: '別府市', en: 'Beppu' },
-        { ja: '中津市', en: 'Nakatsu' },
-        { ja: '日田市', en: 'Hita' }
-      ],
-      trivia: {
-        ja: '源泉数・湧出量ともに日本一の「おんせん県」で、別府・由布院が有名です。',
-        en: 'Japan\'s #1 hot spring prefecture in both number of sources and volume.'
-      },
-      isSmall: false,
-      center: { x: 284, y: 766 },
-      path: 'M 274 732 L 302 746 L 304 776 L 284 794 L 264 780 L 268 756 Z'
-    },
-    {
-      code: '45',
-      id: 'jp-45',
-      region: 'kyushu',
-      name: { ja: '宮崎県', en: 'Miyazaki' },
-      capital: { ja: '宮崎市', en: 'Miyazaki' },
-      decoys: [
-        { ja: '都城市', en: 'Miyakonojo' },
-        { ja: '延岡市', en: 'Nobeoka' },
-        { ja: '日向市', en: 'Hyuga' }
-      ],
-      trivia: {
-        ja: '温暖な気候と日照時間の長さで知られ、完熟マンゴーやプロ野球キャンプ地として人気です。',
-        en: 'Known for its warm sunny climate, ripe mangoes, and pro baseball spring camps.'
-      },
-      isSmall: false,
-      center: { x: 274, y: 832 },
-      path: 'M 264 780 L 284 794 L 296 812 L 288 856 L 266 878 L 252 856 L 258 824 Z'
-    },
-    {
-      code: '46',
-      id: 'jp-46',
-      region: 'kyushu',
-      name: { ja: '鹿児島県', en: 'Kagoshima' },
-      capital: { ja: '鹿児島市', en: 'Kagoshima' },
-      decoys: [
-        { ja: '霧島市', en: 'Kirishima' },
-        { ja: '鹿屋市', en: 'Kanoya' },
-        { ja: '薩摩川内市', en: 'Satsumasendai' }
-      ],
-      trivia: {
-        ja: '活火山の桜島や世界自然遺産の屋久島、種子島宇宙センターがあります。',
-        en: 'Home to active volcano Sakurajima, Yakushima Island, and Tanegashima Space Center.'
-      },
-      isSmall: false,
-      center: { x: 234, y: 874 },
-      path: 'M 214 824 L 234 838 L 258 824 L 252 856 L 266 878 L 252 912 L 234 902 L 232 874 L 218 898 L 202 882 L 206 848 Z'
-    },
-    {
-      code: '47',
-      id: 'jp-47',
-      region: 'kyushu',
-      name: { ja: '沖縄県', en: 'Okinawa' },
-      capital: { ja: '那覇市', en: 'Naha' },
-      decoys: [
-        { ja: '沖縄市', en: 'Okinawa City' },
-        { ja: 'うるま市', en: 'Uruma' },
-        { ja: '浦添市', en: 'Urasoe' }
-      ],
-      trivia: {
-        ja: '日本唯一の亜熱帯海洋性気候で、美しいサンゴ礁と独自の琉球文化が息づきます。',
-        en: 'Japan\'s only subtropical prefecture, celebrated for coral reefs and Ryukyu heritage.'
-      },
-      isSmall: true,
-      center: { x: 162, y: 196 },
-      path: 'M 186 144 L 200 152 L 194 176 L 176 202 L 154 226 L 138 242 L 128 232 L 140 206 L 160 184 L 174 162 Z M 92 252 L 106 250 L 104 262 L 90 264 Z M 74 264 L 84 262 L 82 272 L 72 272 Z'
-    }
-  ];
-
-  const JAPAN_MAP = {
-    id: 'japan',
-    viewBox: '0 0 1000 1000',
-    regions: JAPAN_REGIONS,
-    insetDivider: 'M 42 308 L 222 308 L 274 256 L 274 44',
-    insetLabel: {
-      x: 56,
-      y: 74,
-      ja: '沖縄（枠内表示）',
-      en: 'Okinawa (Inset)'
-    },
-    items: JAPAN_PREFECTURES
-  };
-
-  // World Map split into 5 playable sub-regions with simplified vector shapes, capitals, traps, and trivia
-  const WORLD_REGIONS = {
-    asia: {
-      id: 'asia',
-      viewBox: '0 0 1000 720',
-      name: { ja: 'アジア', en: 'Asia' },
-      items: [
-        {
-          code: 'JP',
-          id: 'w-jp',
-          region: 'asia',
-          colorIndex: 0,
-          name: { ja: '日本', en: 'Japan' },
-          capital: { ja: '東京', en: 'Tokyo' },
-          decoys: [
-            { ja: '大阪', en: 'Osaka' },
-            { ja: '京都', en: 'Kyoto' },
-            { ja: '横浜', en: 'Yokohama' }
-          ],
-          trivia: {
-            ja: '約1万4千以上の島々からなる東アジアの島国です。',
-            en: 'An East Asian archipelago made up of over 14,000 islands.'
-          },
-          isSmall: true,
-          center: { x: 856, y: 292 },
-          path: 'M 868 214 L 892 232 L 882 256 L 876 296 L 846 332 L 822 350 L 812 336 L 836 306 L 854 274 L 858 238 Z'
-        },
-        {
-          code: 'KR',
-          id: 'w-kr',
-          region: 'asia',
-          colorIndex: 1,
-          name: { ja: '韓国', en: 'South Korea' },
-          capital: { ja: 'ソウル', en: 'Seoul' },
-          decoys: [
-            { ja: '釜山', en: 'Busan' },
-            { ja: '仁川', en: 'Incheon' },
-            { ja: '大邱', en: 'Daegu' }
-          ],
-          trivia: {
-            ja: '朝鮮半島の南半分を占め、IT産業やポップカルチャーで世界的に知られます。',
-            en: 'Occupies the southern Korean Peninsula, renowned for tech and pop culture.'
-          },
-          isSmall: true,
-          center: { x: 774, y: 294 },
-          path: 'M 758 264 L 784 262 L 792 296 L 778 326 L 758 318 L 754 288 Z'
-        },
-        {
-          code: 'CN',
-          id: 'w-cn',
-          region: 'asia',
-          colorIndex: 2,
-          name: { ja: '中国', en: 'China' },
-          capital: { ja: '北京', en: 'Beijing' },
-          decoys: [
-            { ja: '上海', en: 'Shanghai' },
-            { ja: '広州', en: 'Guangzhou' },
-            { ja: '深圳', en: 'Shenzhen' }
-          ],
-          trivia: {
-            ja: '万里の長城や長江を擁し、アジア最大の国土面積を持ちます。',
-            en: 'Home to the Great Wall and Yangtze River, the largest country in East Asia.'
-          },
-          isSmall: false,
-          center: { x: 642, y: 294 },
-          path: 'M 498 228 L 566 206 L 634 226 L 710 218 L 764 166 L 794 202 L 758 264 L 748 330 L 710 388 L 642 406 L 578 386 L 518 358 L 474 306 Z'
-        },
-        {
-          code: 'MN',
-          id: 'w-mn',
-          region: 'asia',
-          colorIndex: 3,
-          name: { ja: 'モンゴル', en: 'Mongolia' },
-          capital: { ja: 'ウランバートル', en: 'Ulaanbaatar' },
-          decoys: [
-            { ja: 'ダルハン', en: 'Darkhan' },
-            { ja: 'エルデネト', en: 'Erdenet' },
-            { ja: 'ホブド', en: 'Khovd' }
-          ],
-          trivia: {
-            ja: '世界で最も人口密度が低い独立国の一つで、広大な草原とゴビ砂漠が広がります。',
-            en: 'One of the world\'s least densely populated countries, famed for vast steppes.'
-          },
-          isSmall: false,
-          center: { x: 632, y: 174 },
-          path: 'M 546 154 L 632 134 L 722 152 L 710 218 L 634 226 L 566 206 Z'
-        },
-        {
-          code: 'KZ',
-          id: 'w-kz',
-          region: 'asia',
-          colorIndex: 4,
-          name: { ja: 'カザフスタン', en: 'Kazakhstan' },
-          capital: { ja: 'アスタナ', en: 'Astana' },
-          decoys: [
-            { ja: 'アルマトイ', en: 'Almaty' },
-            { ja: 'シムケント', en: 'Shymkent' },
-            { ja: 'カラガンダ', en: 'Karaganda' }
-          ],
-          trivia: {
-            ja: '世界最大の内陸国で、バイコヌール宇宙基地があります。',
-            en: 'The world\'s largest landlocked country and site of the Baikonur Cosmodrome.'
-          },
-          isSmall: false,
-          center: { x: 408, y: 176 },
-          path: 'M 282 152 L 386 116 L 510 132 L 546 154 L 498 228 L 414 238 L 326 226 L 274 196 Z'
-        },
-        {
-          code: 'IN',
-          id: 'w-in',
-          region: 'asia',
-          colorIndex: 5,
-          name: { ja: 'インド', en: 'India' },
-          capital: { ja: 'ニューデリー', en: 'New Delhi' },
-          decoys: [
-            { ja: 'ムンバイ', en: 'Mumbai' },
-            { ja: 'ベンガルール', en: 'Bengaluru' },
-            { ja: 'コルカタ', en: 'Kolkata' }
-          ],
-          trivia: {
-            ja: '世界最大の人口を擁し、ヒマラヤ山脈からインド洋まで多様な風土を持ちます。',
-            en: 'The world\'s most populous nation, spanning from the Himalayas to the Indian Ocean.'
-          },
-          isSmall: false,
-          center: { x: 468, y: 414 },
-          path: 'M 432 308 L 474 306 L 518 358 L 544 388 L 516 446 L 478 526 L 456 528 L 424 448 L 398 386 Z'
-        },
-        {
-          code: 'TH',
-          id: 'w-th',
-          region: 'asia',
-          colorIndex: 6,
-          name: { ja: 'タイ', en: 'Thailand' },
-          capital: { ja: 'バンコク', en: 'Bangkok' },
-          decoys: [
-            { ja: 'チェンマイ', en: 'Chiang Mai' },
-            { ja: 'プーケット', en: 'Phuket' },
-            { ja: 'パタヤ', en: 'Pattaya' }
-          ],
-          trivia: {
-            ja: '東南アジアで唯一、欧米の植民地にならなかった歴史を持ちます。',
-            en: 'The only Southeast Asian nation never colonized by a European power.'
-          },
-          isSmall: false,
-          center: { x: 618, y: 462 },
-          path: 'M 594 406 L 636 414 L 648 456 L 626 488 L 624 536 L 604 532 L 598 476 L 586 438 Z'
-        },
-        {
-          code: 'VN',
-          id: 'w-vn',
-          region: 'asia',
-          colorIndex: 7,
-          name: { ja: 'ベトナム', en: 'Vietnam' },
-          capital: { ja: 'ハノイ', en: 'Hanoi' },
-          decoys: [
-            { ja: 'ホーチミン市', en: 'Ho Chi Minh City' },
-            { ja: 'ダナン', en: 'Da Nang' },
-            { ja: 'フエ', en: 'Hue' }
-          ],
-          trivia: {
-            ja: '南北に細長いS字型の国土を持ち、世界遺産ハロン湾が有名です。',
-            en: 'An S-shaped coastal nation famed for UNESCO-listed Ha Long Bay.'
-          },
-          isSmall: true,
-          center: { x: 670, y: 462 },
-          path: 'M 642 406 L 678 408 L 686 446 L 692 492 L 664 522 L 648 504 L 666 468 L 656 436 Z'
-        },
-        {
-          code: 'PH',
-          id: 'w-ph',
-          region: 'asia',
-          colorIndex: 0,
-          name: { ja: 'フィリピン', en: 'Philippines' },
-          capital: { ja: 'マニラ', en: 'Manila' },
-          decoys: [
-            { ja: 'セブ', en: 'Cebu' },
-            { ja: 'ダバオ', en: 'Davao' },
-            { ja: 'ケソン', en: 'Quezon City' }
-          ],
-          trivia: {
-            ja: '7,600以上の島々からなる東南アジアの群島国家です。',
-            en: 'An archipelagic nation in Southeast Asia comprising over 7,600 islands.'
-          },
-          isSmall: true,
-          center: { x: 778, y: 472 },
-          path: 'M 758 418 L 784 422 L 790 462 L 766 472 Z M 768 482 L 802 492 L 796 526 L 766 516 Z'
-        },
-        {
-          code: 'ID',
-          id: 'w-id',
-          region: 'asia',
-          colorIndex: 3,
-          name: { ja: 'インドネシア', en: 'Indonesia' },
-          capital: { ja: 'ジャカルタ', en: 'Jakarta' },
-          decoys: [
-            { ja: 'スラバヤ', en: 'Surabaya' },
-            { ja: 'バンドン', en: 'Bandung' },
-            { ja: 'デンパサール', en: 'Denpasar' }
-          ],
-          trivia: {
-            ja: '赤道直下に約1万7千の島々が連なる世界最大の島嶼国です。',
-            en: 'The world\'s largest island country, stretching across roughly 17,000 islands.'
-          },
-          isSmall: false,
-          center: { x: 710, y: 616 },
-          path: 'M 576 566 L 634 612 L 620 634 L 560 584 Z M 638 624 L 748 640 L 744 662 L 632 644 Z M 678 552 L 744 556 L 736 608 L 672 600 Z M 790 584 L 876 592 L 870 634 L 788 624 Z'
-        },
-        {
-          code: 'SA',
-          id: 'w-sa',
-          region: 'asia',
-          colorIndex: 1,
-          name: { ja: 'サウジアラビア', en: 'Saudi Arabia' },
-          capital: { ja: 'リヤド', en: 'Riyadh' },
-          decoys: [
-            { ja: 'ジェッダ', en: 'Jeddah' },
-            { ja: 'メッカ', en: 'Mecca' },
-            { ja: 'ダンマーム', en: 'Dammam' }
-          ],
-          trivia: {
-            ja: 'アラビア半島の大部分を占める、世界有数の産油国です。',
-            en: 'Covers most of the Arabian Peninsula and is one of the world\'s top oil producers.'
-          },
-          isSmall: false,
-          center: { x: 204, y: 386 },
-          path: 'M 134 316 L 216 308 L 274 358 L 288 416 L 232 456 L 172 446 L 128 378 Z'
-        },
-        {
-          code: 'TR',
-          id: 'w-tr',
-          region: 'asia',
-          colorIndex: 6,
-          name: { ja: 'トルコ', en: 'Turkey' },
-          capital: { ja: 'アンカラ', en: 'Ankara' },
-          decoys: [
-            { ja: 'イスタンブール', en: 'Istanbul' },
-            { ja: 'イズミル', en: 'Izmir' },
-            { ja: 'アンタルヤ', en: 'Antalya' }
-          ],
-          trivia: {
-            ja: 'アジアとヨーロッパの2大陸にまたがる文明の十字路です。',
-            en: 'Straddles both Asia and Europe, bridging two continents at the Bosporus.'
-          },
-          isSmall: false,
-          center: { x: 162, y: 248 },
-          path: 'M 86 224 L 222 216 L 242 252 L 214 276 L 104 278 L 80 256 Z'
-        }
-      ]
-    },
-    europe: {
-      id: 'europe',
-      viewBox: '0 0 1000 720',
-      name: { ja: 'ヨーロッパ', en: 'Europe' },
-      items: [
-        {
-          code: 'GB',
-          id: 'w-gb',
-          region: 'europe',
-          colorIndex: 0,
-          name: { ja: 'イギリス', en: 'United Kingdom' },
-          capital: { ja: 'ロンドン', en: 'London' },
-          decoys: [
-            { ja: 'マンチェスター', en: 'Manchester' },
-            { ja: 'エディンバラ', en: 'Edinburgh' },
-            { ja: 'バーミンガム', en: 'Birmingham' }
-          ],
-          trivia: {
-            ja: 'グリニッジ天文台を通る本初子午線（経度0度）の基準地があります。',
-            en: 'Home to the Prime Meridian (0° longitude) at Greenwich Observatory.'
-          },
-          isSmall: false,
-          center: { x: 256, y: 342 },
-          path: 'M 244 244 L 280 264 L 288 334 L 306 382 L 258 416 L 218 410 L 234 352 L 224 294 Z'
-        },
-        {
-          code: 'FR',
-          id: 'w-fr',
-          region: 'europe',
-          colorIndex: 1,
-          name: { ja: 'フランス', en: 'France' },
-          capital: { ja: 'パリ', en: 'Paris' },
-          decoys: [
-            { ja: 'マルセイユ', en: 'Marseille' },
-            { ja: 'リヨン', en: 'Lyon' },
-            { ja: 'ニース', en: 'Nice' }
-          ],
-          trivia: {
-            ja: '本土の形から「六角形（レグザゴーヌ）」と呼ばれ、世界最多の観光客を迎えます。',
-            en: 'Nicknamed "L\'Hexagone" for its shape and the world\'s most visited country.'
-          },
-          isSmall: false,
-          center: { x: 326, y: 486 },
-          path: 'M 272 426 L 352 424 L 392 466 L 380 538 L 320 554 L 266 534 L 250 472 Z'
-        },
-        {
-          code: 'ES',
-          id: 'w-es',
-          region: 'europe',
-          colorIndex: 2,
-          name: { ja: 'スペイン', en: 'Spain' },
-          capital: { ja: 'マドリード', en: 'Madrid' },
-          decoys: [
-            { ja: 'バルセロナ', en: 'Barcelona' },
-            { ja: 'セビリア', en: 'Seville' },
-            { ja: 'バレンシア', en: 'Valencia' }
-          ],
-          trivia: {
-            ja: 'イベリア半島の大部分を占め、サグラダ・ファミリアなど多数の世界遺産があります。',
-            en: 'Covers most of the Iberian Peninsula, famed for Sagrada Familia and Alhambra.'
-          },
-          isSmall: false,
-          center: { x: 234, y: 604 },
-          path: 'M 164 552 L 266 534 L 320 554 L 302 624 L 236 664 L 182 652 L 186 588 Z'
-        },
-        {
-          code: 'PT',
-          id: 'w-pt',
-          region: 'europe',
-          colorIndex: 3,
-          name: { ja: 'ポルトガル', en: 'Portugal' },
-          capital: { ja: 'リスボン', en: 'Lisbon' },
-          decoys: [
-            { ja: 'ポルト', en: 'Porto' },
-            { ja: 'コインブラ', en: 'Coimbra' },
-            { ja: 'ファロ', en: 'Faro' }
-          ],
-          trivia: {
-            ja: 'ユーラシア大陸最西端のロカ岬があり、大航海時代の先駆けとなった国です。',
-            en: 'Home to Cabo da Roca, mainland Europe\'s westernmost point.'
-          },
-          isSmall: true,
-          center: { x: 162, y: 602 },
-          path: 'M 148 556 L 164 552 L 186 588 L 182 652 L 152 650 L 144 600 Z'
-        },
-        {
-          code: 'DE',
-          id: 'w-de',
-          region: 'europe',
-          colorIndex: 4,
-          name: { ja: 'ドイツ', en: 'Germany' },
-          capital: { ja: 'ベルリン', en: 'Berlin' },
-          decoys: [
-            { ja: 'ミュンヘン', en: 'Munich' },
-            { ja: 'フランクフルト', en: 'Frankfurt' },
-            { ja: 'ハンブルク', en: 'Hamburg' }
-          ],
-          trivia: {
-            ja: '9か国と国境を接する欧州経済の中心地で、1,500以上のビール醸造所があります。',
-            en: 'Borders nine countries and is Europe\'s largest economy.'
-          },
-          isSmall: false,
-          center: { x: 440, y: 416 },
-          path: 'M 398 340 L 478 344 L 496 420 L 474 484 L 392 466 L 382 406 Z'
-        },
-        {
-          code: 'IT',
-          id: 'w-it',
-          region: 'europe',
-          colorIndex: 5,
-          name: { ja: 'イタリア', en: 'Italy' },
-          capital: { ja: 'ローマ', en: 'Rome' },
-          decoys: [
-            { ja: 'ミラノ', en: 'Milan' },
-            { ja: 'ヴェネツィア', en: 'Venice' },
-            { ja: 'フィレンツェ', en: 'Florence' }
-          ],
-          trivia: {
-            ja: '長靴形の半島が特徴で、世界遺産の登録数が世界最多クラスです。',
-            en: 'Famous for its boot-shaped peninsula and having the most UNESCO World Heritage sites.'
-          },
-          isSmall: false,
-          center: { x: 468, y: 576 },
-          path: 'M 392 514 L 464 510 L 484 552 L 534 614 L 516 658 L 490 656 L 484 616 L 444 580 L 404 548 Z'
-        },
-        {
-          code: 'PL',
-          id: 'w-pl',
-          region: 'europe',
-          colorIndex: 6,
-          name: { ja: 'ポーランド', en: 'Poland' },
-          capital: { ja: 'ワルシャワ', en: 'Warsaw' },
-          decoys: [
-            { ja: 'クラクフ', en: 'Krakow' },
-            { ja: 'グダニスク', en: 'Gdansk' },
-            { ja: 'ヴロツワフ', en: 'Wroclaw' }
-          ],
-          trivia: {
-            ja: '作曲家ショパンや科学者キュリー夫人の故郷として知られます。',
-            en: 'Birthplace of composer Frederic Chopin and scientist Marie Curie.'
-          },
-          isSmall: false,
-          center: { x: 556, y: 400 },
-          path: 'M 478 344 L 598 338 L 622 414 L 588 458 L 496 446 L 496 420 Z'
-        },
-        {
-          code: 'UA',
-          id: 'w-ua',
-          region: 'europe',
-          colorIndex: 7,
-          name: { ja: 'ウクライナ', en: 'Ukraine' },
-          capital: { ja: 'キーウ', en: 'Kyiv' },
-          decoys: [
-            { ja: 'ハルキウ', en: 'Kharkiv' },
-            { ja: 'オデーサ', en: 'Odesa' },
-            { ja: 'リヴィウ', en: 'Lviv' }
-          ],
-          trivia: {
-            ja: '肥沃な黒土地帯が広がり、「欧州の穀倉」と呼ばれる農業大国です。',
-            en: 'Known as the "Breadbasket of Europe" for its fertile black-soil plains.'
-          },
-          isSmall: false,
-          center: { x: 724, y: 454 },
-          path: 'M 622 414 L 748 394 L 844 434 L 820 508 L 722 522 L 628 494 L 588 458 Z'
-        },
-        {
-          code: 'GR',
-          id: 'w-gr',
-          region: 'europe',
-          colorIndex: 0,
-          name: { ja: 'ギリシャ', en: 'Greece' },
-          capital: { ja: 'アテネ', en: 'Athens' },
-          decoys: [
-            { ja: 'テッサロニキ', en: 'Thessaloniki' },
-            { ja: 'パトラ', en: 'Patras' },
-            { ja: 'イラクリオン', en: 'Heraklion' }
-          ],
-          trivia: {
-            ja: '古代オリンピックと民主政の発祥地で、エーゲ海に数千の島々が浮かびます。',
-            en: 'Birthplace of the Olympic Games and democracy, with thousands of Aegean islands.'
-          },
-          isSmall: true,
-          center: { x: 618, y: 636 },
-          path: 'M 580 594 L 642 590 L 652 630 L 624 676 L 596 664 L 586 632 Z'
-        },
-        {
-          code: 'NO',
-          id: 'w-no',
-          region: 'europe',
-          colorIndex: 1,
-          name: { ja: 'ノルウェー', en: 'Norway' },
-          capital: { ja: 'オスロ', en: 'Oslo' },
-          decoys: [
-            { ja: 'ベルゲン', en: 'Bergen' },
-            { ja: 'トロンハイム', en: 'Trondheim' },
-            { ja: 'トロムソ', en: 'Tromso' }
-          ],
-          trivia: {
-            ja: '氷河が削った壮大なフィヨルド地形と白夜・オーロラで有名です。',
-            en: 'Celebrated for dramatic glacial fjords, the midnight sun, and northern lights.'
-          },
-          isSmall: false,
-          center: { x: 454, y: 174 },
-          path: 'M 404 260 L 424 192 L 486 98 L 574 52 L 588 78 L 516 144 L 478 214 L 460 274 L 418 282 Z'
-        },
-        {
-          code: 'SE',
-          id: 'w-se',
-          region: 'europe',
-          colorIndex: 2,
-          name: { ja: 'スウェーデン', en: 'Sweden' },
-          capital: { ja: 'ストックホルム', en: 'Stockholm' },
-          decoys: [
-            { ja: 'ヨーテボリ', en: 'Gothenburg' },
-            { ja: 'マルメ', en: 'Malmo' },
-            { ja: 'ウプサラ', en: 'Uppsala' }
-          ],
-          trivia: {
-            ja: 'ノーベル賞の創設者アルフレッド・ノーベルの祖国であり、授賞式が開かれます。',
-            en: 'Homeland of Alfred Nobel and host of the annual Nobel Prize ceremonies.'
-          },
-          isSmall: false,
-          center: { x: 522, y: 214 },
-          path: 'M 516 144 L 566 106 L 574 186 L 542 296 L 494 314 L 478 264 L 478 214 Z'
-        },
-        {
-          code: 'FI',
-          id: 'w-fi',
-          region: 'europe',
-          colorIndex: 3,
-          name: { ja: 'フィンランド', en: 'Finland' },
-          capital: { ja: 'ヘルシンキ', en: 'Helsinki' },
-          decoys: [
-            { ja: 'タンペレ', en: 'Tampere' },
-            { ja: 'トゥルク', en: 'Turku' },
-            { ja: 'ロヴァニエミ', en: 'Rovaniemi' }
-          ],
-          trivia: {
-            ja: '約18万以上の湖がある「森と湖の国」で、サウナ文化の本場です。',
-            en: 'Known as the Land of a Thousand Lakes (over 180,000) and the home of sauna.'
-          },
-          isSmall: false,
-          center: { x: 618, y: 194 },
-          path: 'M 574 88 L 634 86 L 664 176 L 656 266 L 588 274 L 574 186 Z'
-        }
-      ]
-    },
-    americas: {
-      id: 'americas',
-      viewBox: '0 0 1000 720',
-      name: { ja: '北米・中南米', en: 'Americas' },
-      items: [
-        {
-          code: 'CA',
-          id: 'w-ca',
-          region: 'americas',
-          colorIndex: 0,
-          name: { ja: 'カナダ', en: 'Canada' },
-          capital: { ja: 'オタワ', en: 'Ottawa' },
-          decoys: [
-            { ja: 'トロント', en: 'Toronto' },
-            { ja: 'バンクーバー', en: 'Vancouver' },
-            { ja: 'モントリオール', en: 'Montreal' }
-          ],
-          trivia: {
-            ja: '世界で2番目に広い国土を持ち、海岸線の長さは世界最長です。',
-            en: 'The world\'s second-largest country with the longest coastline on Earth.'
-          },
-          isSmall: false,
-          center: { x: 356, y: 120 },
-          path: 'M 192 78 L 328 42 L 496 62 L 548 134 L 486 186 L 214 184 L 178 134 Z'
-        },
-        {
-          code: 'US',
-          id: 'w-us',
-          region: 'americas',
-          colorIndex: 1,
-          name: { ja: 'アメリカ合衆国', en: 'United States' },
-          capital: { ja: 'ワシントンD.C.', en: 'Washington, D.C.' },
-          decoys: [
-            { ja: 'ニューヨーク', en: 'New York' },
-            { ja: 'ロサンゼルス', en: 'Los Angeles' },
-            { ja: 'シカゴ', en: 'Chicago' }
-          ],
-          trivia: {
-            ja: '50の州とコロンビア特別区からなり、グランドキャニオンなど壮大な自然を有します。',
-            en: 'Comprises 50 states and Washington, D.C., spanning six time zones.'
-          },
-          isSmall: false,
-          center: { x: 354, y: 234 },
-          path: 'M 214 184 L 486 186 L 516 218 L 466 286 L 386 282 L 328 292 L 222 276 L 198 226 Z'
-        },
-        {
-          code: 'MX',
-          id: 'w-mx',
-          region: 'americas',
-          colorIndex: 2,
-          name: { ja: 'メキシコ', en: 'Mexico' },
-          capital: { ja: 'メキシコシティ', en: 'Mexico City' },
-          decoys: [
-            { ja: 'グアダラハラ', en: 'Guadalajara' },
-            { ja: 'モンテレイ', en: 'Monterrey' },
-            { ja: 'カンクン', en: 'Cancun' }
-          ],
-          trivia: {
-            ja: 'マヤ・アステカ文明の遺跡が残り、スペイン語圏最大の人口を持つ国です。',
-            en: 'Home to Maya and Aztec heritage and the largest Spanish-speaking population.'
-          },
-          isSmall: false,
-          center: { x: 332, y: 334 },
-          path: 'M 248 280 L 352 288 L 388 336 L 424 358 L 406 382 L 336 376 L 284 334 Z'
-        },
-        {
-          code: 'CU',
-          id: 'w-cu',
-          region: 'americas',
-          colorIndex: 3,
-          name: { ja: 'キューバ', en: 'Cuba' },
-          capital: { ja: 'ハバナ', en: 'Havana' },
-          decoys: [
-            { ja: 'サンティアゴ・デ・クーバ', en: 'Santiago de Cuba' },
-            { ja: 'カマグエイ', en: 'Camaguey' },
-            { ja: 'トリニダード', en: 'Trinidad' }
-          ],
-          trivia: {
-            ja: 'カリブ海最大の島国で、クラシックカーが走るハバナ旧市街が世界遺産です。',
-            en: 'The Caribbean\'s largest island nation, famed for historic Old Havana.'
-          },
-          isSmall: true,
-          center: { x: 468, y: 332 },
-          path: 'M 430 326 L 484 322 L 508 338 L 486 346 L 436 340 Z'
-        },
-        {
-          code: 'CO',
-          id: 'w-co',
-          region: 'americas',
-          colorIndex: 4,
-          name: { ja: 'コロンビア', en: 'Colombia' },
-          capital: { ja: 'ボゴタ', en: 'Bogota' },
-          decoys: [
-            { ja: 'メデジン', en: 'Medellin' },
-            { ja: 'カリ', en: 'Cali' },
-            { ja: 'カルタヘナ', en: 'Cartagena' }
-          ],
-          trivia: {
-            ja: '南米で唯一、太平洋とカリブ海の両方に面し、コーヒーやエメラルドが名産です。',
-            en: 'The only South American country bordering both the Pacific and Caribbean Sea.'
-          },
-          isSmall: false,
-          center: { x: 528, y: 422 },
-          path: 'M 496 386 L 552 384 L 566 436 L 534 460 L 494 446 Z'
-        },
-        {
-          code: 'VE',
-          id: 'w-ve',
-          region: 'americas',
-          colorIndex: 5,
-          name: { ja: 'ベネズエラ', en: 'Venezuela' },
-          capital: { ja: 'カラカス', en: 'Caracas' },
-          decoys: [
-            { ja: 'マラカイボ', en: 'Maracaibo' },
-            { ja: 'バレンシア', en: 'Valencia' },
-            { ja: 'バルキシメト', en: 'Barquisimeto' }
-          ],
-          trivia: {
-            ja: '世界一の落差（979m）を誇る「エンジェルフォール」があります。',
-            en: 'Home to Angel Falls, the world\'s highest uninterrupted waterfall at 979 m.'
-          },
-          isSmall: false,
-          center: { x: 588, y: 404 },
-          path: 'M 552 384 L 622 378 L 634 416 L 592 438 L 566 436 Z'
-        },
-        {
-          code: 'PE',
-          id: 'w-pe',
-          region: 'americas',
-          colorIndex: 6,
-          name: { ja: 'ペルー', en: 'Peru' },
-          capital: { ja: 'リマ', en: 'Lima' },
-          decoys: [
-            { ja: 'クスコ', en: 'Cusco' },
-            { ja: 'アレキパ', en: 'Arequipa' },
-            { ja: 'トルヒーヨ', en: 'Trujillo' }
-          ],
-          trivia: {
-            ja: 'インカ帝国の空中都市マチュ・ピチュやナスカの地上絵で知られます。',
-            en: 'Famed for the Incan citadel of Machu Picchu and the mysterious Nazca Lines.'
-          },
-          isSmall: false,
-          center: { x: 530, y: 504 },
-          path: 'M 494 446 L 534 460 L 568 486 L 562 552 L 516 544 L 488 494 Z'
-        },
-        {
-          code: 'BR',
-          id: 'w-br',
-          region: 'americas',
-          colorIndex: 7,
-          name: { ja: 'ブラジル', en: 'Brazil' },
-          capital: { ja: 'ブラジリア', en: 'Brasilia' },
-          decoys: [
-            { ja: 'リオデジャネイロ', en: 'Rio de Janeiro' },
-            { ja: 'サンパウロ', en: 'Sao Paulo' },
-            { ja: 'サルバドール', en: 'Salvador' }
-          ],
-          trivia: {
-            ja: '南米最大の国土を持ち、広大なアマゾン熱帯雨林が広がっています。',
-            en: 'South America\'s largest country, containing most of the Amazon rainforest.'
-          },
-          isSmall: false,
-          center: { x: 668, y: 506 },
-          path: 'M 566 436 L 634 416 L 732 436 L 792 486 L 748 566 L 672 606 L 624 576 L 568 486 Z'
-        },
-        {
-          code: 'AR',
-          id: 'w-ar',
-          region: 'americas',
-          colorIndex: 0,
-          name: { ja: 'アルゼンチン', en: 'Argentina' },
-          capital: { ja: 'ブエノスアイレス', en: 'Buenos Aires' },
-          decoys: [
-            { ja: 'コルドバ', en: 'Cordoba' },
-            { ja: 'ロサリオ', en: 'Rosario' },
-            { ja: 'メンドーサ', en: 'Mendoza' }
-          ],
-          trivia: {
-            ja: 'タンゴの発祥地で、南米最高峰アコンカグアやイグアスの滝を擁します。',
-            en: 'Birthplace of tango and home to Mt. Aconcagua and Iguazu Falls.'
-          },
-          isSmall: false,
-          center: { x: 616, y: 634 },
-          path: 'M 594 568 L 654 584 L 668 622 L 622 698 L 592 694 L 584 620 Z'
-        },
-        {
-          code: 'CL',
-          id: 'w-cl',
-          region: 'americas',
-          colorIndex: 2,
-          name: { ja: 'チリ', en: 'Chile' },
-          capital: { ja: 'サンティアゴ', en: 'Santiago' },
-          decoys: [
-            { ja: 'バルパライソ', en: 'Valparaiso' },
-            { ja: 'コンセプシオン', en: 'Concepcion' },
-            { ja: 'アントファガスタ', en: 'Antofagasta' }
-          ],
-          trivia: {
-            ja: '南北約4,300kmの非常に細長い国土を持ち、イースター島も領有しています。',
-            en: 'Stretches ~4,300 km north to south and includes Easter Island (Rapa Nui).'
-          },
-          isSmall: true,
-          center: { x: 568, y: 626 },
-          path: 'M 562 552 L 594 568 L 584 620 L 592 694 L 568 702 L 552 630 L 548 564 Z'
-        }
-      ]
-    },
-    africa: {
-      id: 'africa',
-      viewBox: '0 0 1000 720',
-      name: { ja: 'アフリカ', en: 'Africa' },
-      items: [
-        {
-          code: 'MA',
-          id: 'w-ma',
-          region: 'africa',
-          colorIndex: 0,
-          name: { ja: 'モロッコ', en: 'Morocco' },
-          capital: { ja: 'ラバト', en: 'Rabat' },
-          decoys: [
-            { ja: 'カサブランカ', en: 'Casablanca' },
-            { ja: 'マラケシュ', en: 'Marrakesh' },
-            { ja: 'フェズ', en: 'Fez' }
-          ],
-          trivia: {
-            ja: 'ジブラルタル海峡を挟んで欧州と向かい合い、青い街シャウエンが人気です。',
-            en: 'Faces Europe across the Strait of Gibraltar, famous for blue-washed Chefchaouen.'
-          },
-          isSmall: false,
-          center: { x: 282, y: 124 },
-          path: 'M 244 106 L 322 86 L 332 134 L 284 176 L 236 164 Z'
-        },
-        {
-          code: 'DZ',
-          id: 'w-dz',
-          region: 'africa',
-          colorIndex: 1,
-          name: { ja: 'アルジェリア', en: 'Algeria' },
-          capital: { ja: 'アルジェ', en: 'Algiers' },
-          decoys: [
-            { ja: 'オラン', en: 'Oran' },
-            { ja: 'コンスタンティーヌ', en: 'Constantine' },
-            { ja: 'アンナバ', en: 'Annaba' }
-          ],
-          trivia: {
-            ja: 'アフリカ大陸で最大の面積を持ち、国土の約8割がサハラ砂漠です。',
-            en: 'Africa\'s largest country by area, with about 80% covered by the Sahara.'
-          },
-          isSmall: false,
-          center: { x: 382, y: 146 },
-          path: 'M 322 86 L 434 78 L 456 154 L 414 218 L 326 206 L 284 176 L 332 134 Z'
-        },
-        {
-          code: 'EG',
-          id: 'w-eg',
-          region: 'africa',
-          colorIndex: 2,
-          name: { ja: 'エジプト', en: 'Egypt' },
-          capital: { ja: 'カイロ', en: 'Cairo' },
-          decoys: [
-            { ja: 'アレクサンドリア', en: 'Alexandria' },
-            { ja: 'ギザ', en: 'Giza' },
-            { ja: 'ルクソール', en: 'Luxor' }
-          ],
-          trivia: {
-            ja: 'ナイル川の恵みで古代文明が栄え、ギザのピラミッドとスエズ運河を擁します。',
-            en: 'Cradle of ancient civilization along the Nile, home to the Pyramids and Suez Canal.'
-          },
-          isSmall: false,
-          center: { x: 598, y: 156 },
-          path: 'M 544 104 L 642 106 L 664 198 L 552 204 Z'
-        },
-        {
-          code: 'NG',
-          id: 'w-ng',
-          region: 'africa',
-          colorIndex: 3,
-          name: { ja: 'ナイジェリア', en: 'Nigeria' },
-          capital: { ja: 'アブジャ', en: 'Abuja' },
-          decoys: [
-            { ja: 'ラゴス', en: 'Lagos' },
-            { ja: 'カノ', en: 'Kano' },
-            { ja: 'イバダン', en: 'Ibadan' }
-          ],
-          trivia: {
-            ja: 'アフリカ最大の人口（2億人超）を擁し、映画産業「ノリウッド」が盛んです。',
-            en: 'Africa\'s most populous nation (over 200M) and home to the Nollywood film industry.'
-          },
-          isSmall: false,
-          center: { x: 422, y: 316 },
-          path: 'M 374 282 L 466 276 L 474 342 L 424 358 L 372 340 Z'
-        },
-        {
-          code: 'ET',
-          id: 'w-et',
-          region: 'africa',
-          colorIndex: 4,
-          name: { ja: 'エチオピア', en: 'Ethiopia' },
-          capital: { ja: 'アディスアベバ', en: 'Addis Ababa' },
-          decoys: [
-            { ja: 'ディレ・ダワ', en: 'Dire Dawa' },
-            { ja: 'ゴンダール', en: 'Gondar' },
-            { ja: 'メケレ', en: 'Mekelle' }
-          ],
-          trivia: {
-            ja: 'アラビカ種コーヒーの原産地とされ、独自の暦と文字を今に伝えます。',
-            en: 'Widely considered the birthplace of Arabica coffee, with its own calendar.'
-          },
-          isSmall: false,
-          center: { x: 678, y: 326 },
-          path: 'M 624 278 L 716 286 L 746 336 L 694 374 L 626 358 Z'
-        },
-        {
-          code: 'CD',
-          id: 'w-cd',
-          region: 'africa',
-          colorIndex: 5,
-          name: { ja: 'コンゴ民主共和国', en: 'DR Congo' },
-          capital: { ja: 'キンシャサ', en: 'Kinshasa' },
-          decoys: [
-            { ja: 'ルブンバシ', en: 'Lubumbashi' },
-            { ja: 'ゴマ', en: 'Goma' },
-            { ja: 'キサンガニ', en: 'Kisangani' }
-          ],
-          trivia: {
-            ja: 'コンゴ川流域に広大な熱帯雨林が広がり、希少動物オカピの生息地です。',
-            en: 'Spans the vast Congo Basin rainforest and is the native home of the okapi.'
-          },
-          isSmall: false,
-          center: { x: 544, y: 418 },
-          path: 'M 474 360 L 604 358 L 614 468 L 538 486 L 484 446 Z'
-        },
-        {
-          code: 'KE',
-          id: 'w-ke',
-          region: 'africa',
-          colorIndex: 6,
-          name: { ja: 'ケニア', en: 'Kenya' },
-          capital: { ja: 'ナイロビ', en: 'Nairobi' },
-          decoys: [
-            { ja: 'モンバサ', en: 'Mombasa' },
-            { ja: 'キスム', en: 'Kisumu' },
-            { ja: 'ナクル', en: 'Nakuru' }
-          ],
-          trivia: {
-            ja: 'マサイマラ国立保護区のサファリや、世界の長距離ランナー輩出国として有名です。',
-            en: 'Renowned for Maasai Mara safaris and world-champion distance runners.'
-          },
-          isSmall: false,
-          center: { x: 668, y: 408 },
-          path: 'M 626 358 L 704 372 L 712 436 L 656 450 L 622 414 Z'
-        },
-        {
-          code: 'TZ',
-          id: 'w-tz',
-          region: 'africa',
-          colorIndex: 7,
-          name: { ja: 'タンザニア', en: 'Tanzania' },
-          capital: { ja: 'ドドマ', en: 'Dodoma' },
-          decoys: [
-            { ja: 'ダルエスサラーム', en: 'Dar es Salaam' },
-            { ja: 'アルーシャ', en: 'Arusha' },
-            { ja: 'ムワンザ', en: 'Mwanza' }
-          ],
-          trivia: {
-            ja: 'アフリカ最高峰のキリマンジャロ山（5,895m）とセレンゲティ国立公園があります。',
-            en: 'Home to Mt. Kilimanjaro (5,895 m), Africa\'s tallest peak, and the Serengeti.'
-          },
-          isSmall: false,
-          center: { x: 646, y: 486 },
-          path: 'M 614 440 L 686 446 L 696 522 L 622 536 L 602 486 Z'
-        },
-        {
-          code: 'ZA',
-          id: 'w-za',
-          region: 'africa',
-          colorIndex: 0,
-          name: { ja: '南アフリカ', en: 'South Africa' },
-          capital: { ja: 'プレトリア', en: 'Pretoria' },
-          decoys: [
-            { ja: 'ヨハネスブルグ', en: 'Johannesburg' },
-            { ja: 'ケープタウン', en: 'Cape Town' },
-            { ja: 'ダーバン', en: 'Durban' }
-          ],
-          trivia: {
-            ja: '行政首都プレトリア・立法首都ケープタウン・司法首都ブルームフォンテーンの3首都を持ちます。',
-            en: 'Unique for having three capitals: Pretoria, Cape Town, and Bloemfontein.'
-          },
-          isSmall: false,
-          center: { x: 546, y: 636 },
-          path: 'M 476 588 L 614 580 L 626 636 L 566 686 L 494 676 L 468 634 Z'
-        },
-        {
-          code: 'MG',
-          id: 'w-mg',
-          region: 'africa',
-          colorIndex: 2,
-          name: { ja: 'マダガスカル', en: 'Madagascar' },
-          capital: { ja: 'アンタナナリボ', en: 'Antananarivo' },
-          decoys: [
-            { ja: 'トアマシナ', en: 'Toamasina' },
-            { ja: 'アンツィラベ', en: 'Antsirabe' },
-            { ja: 'マハジャンガ', en: 'Mahajanga' }
-          ],
-          trivia: {
-            ja: 'バオバブ並木やキツネザルなど、固有種が非常に多い世界第4位の島です。',
-            en: 'The world\'s fourth-largest island, famed for baobabs and endemic lemurs.'
-          },
-          isSmall: false,
-          center: { x: 752, y: 572 },
-          path: 'M 756 502 L 784 514 L 774 606 L 736 640 L 718 614 L 732 544 Z'
-        }
-      ]
-    },
-    oceania: {
-      id: 'oceania',
-      viewBox: '0 0 1000 720',
-      name: { ja: 'オセアニア', en: 'Oceania' },
-      items: [
-        {
-          code: 'AU',
-          id: 'w-au',
-          region: 'oceania',
-          colorIndex: 0,
-          name: { ja: 'オーストラリア', en: 'Australia' },
-          capital: { ja: 'キャンベラ', en: 'Canberra' },
-          decoys: [
-            { ja: 'シドニー', en: 'Sydney' },
-            { ja: 'メルボルン', en: 'Melbourne' },
-            { ja: 'ブリスベン', en: 'Brisbane' }
-          ],
-          trivia: {
-            ja: '首都キャンベラは、シドニーとメルボルンの誘致合戦の末に建設された計画都市です。',
-            en: 'Canberra was purpose-built as a compromise capital between Sydney and Melbourne.'
-          },
-          isSmall: false,
-          center: { x: 380, y: 422 },
-          path: 'M 192 316 L 296 270 L 392 246 L 494 252 L 566 334 L 584 446 L 528 538 L 434 552 L 366 516 L 244 522 L 166 476 L 164 388 Z'
-        },
-        {
-          code: 'NZ',
-          id: 'w-nz',
-          region: 'oceania',
-          colorIndex: 1,
-          name: { ja: 'ニュージーランド', en: 'New Zealand' },
-          capital: { ja: 'ウェリントン', en: 'Wellington' },
-          decoys: [
-            { ja: 'オークランド', en: 'Auckland' },
-            { ja: 'クライストチャーチ', en: 'Christchurch' },
-            { ja: 'クイーンズタウン', en: 'Queenstown' }
-          ],
-          trivia: {
-            ja: '首都ウェリントンは世界最南端の首都で、北島と南島の2大島からなります。',
-            en: 'Wellington is the world\'s southernmost sovereign capital.'
-          },
-          isSmall: false,
-          center: { x: 780, y: 548 },
-          path: 'M 786 438 L 826 474 L 806 534 L 778 524 L 788 476 Z M 768 542 L 798 564 L 748 648 L 718 632 Z'
-        },
-        {
-          code: 'PG',
-          id: 'w-pg',
-          region: 'oceania',
-          colorIndex: 2,
-          name: { ja: 'パプアニューギニア', en: 'Papua New Guinea' },
-          capital: { ja: 'ポートモレスビー', en: 'Port Moresby' },
-          decoys: [
-            { ja: 'ラエ', en: 'Lae' },
-            { ja: 'マダン', en: 'Madang' },
-            { ja: 'マウントハーゲン', en: 'Mount Hagen' }
-          ],
-          trivia: {
-            ja: '800以上の言語が話される、世界で最も言語的多様性に富む国です。',
-            en: 'The most linguistically diverse nation on Earth, with over 800 languages spoken.'
-          },
-          isSmall: false,
-          center: { x: 554, y: 162 },
-          path: 'M 472 118 L 576 124 L 642 178 L 620 206 L 542 192 L 474 176 Z'
-        },
-        {
-          code: 'SB',
-          id: 'w-sb',
-          region: 'oceania',
-          colorIndex: 3,
-          name: { ja: 'ソロモン諸島', en: 'Solomon Islands' },
-          capital: { ja: 'ホニアラ', en: 'Honiara' },
-          decoys: [
-            { ja: 'ギゾ', en: 'Gizo' },
-            { ja: 'アウキ', en: 'Auki' },
-            { ja: 'キラキラ', en: 'Kirakira' }
-          ],
-          trivia: {
-            ja: '南太平洋に浮かぶ約900以上の島々からなる美しい熱帯の島国です。',
-            en: 'A tropical Melanesian archipelago of more than 900 islands in the South Pacific.'
-          },
-          isSmall: true,
-          center: { x: 718, y: 204 },
-          path: 'M 678 182 L 758 202 L 748 228 L 672 206 Z'
-        },
-        {
-          code: 'NC',
-          id: 'w-nc',
-          region: 'oceania',
-          colorIndex: 4,
-          name: { ja: 'ニューカレドニア', en: 'New Caledonia' },
-          capital: { ja: 'ヌメア', en: 'Noumea' },
-          decoys: [
-            { ja: 'ブーライユ', en: 'Bourail' },
-            { ja: 'コネ', en: 'Kone' },
-            { ja: 'イル・デ・パン', en: 'Isle of Pines' }
-          ],
-          trivia: {
-            ja: '「天国にいちばん近い島」として知られ、世界最大級のラグーンが世界遺産です。',
-            en: 'Home to one of the world\'s largest UNESCO-listed coral lagoons.'
-          },
-          isSmall: true,
-          center: { x: 748, y: 344 },
-          path: 'M 712 324 L 784 344 L 774 368 L 704 348 Z'
-        },
-        {
-          code: 'FJ',
-          id: 'w-fj',
-          region: 'oceania',
-          colorIndex: 5,
-          name: { ja: 'フィジー', en: 'Fiji' },
-          capital: { ja: 'スバ', en: 'Suva' },
-          decoys: [
-            { ja: 'ナンディ', en: 'Nadi' },
-            { ja: 'ラウトカ', en: 'Lautoka' },
-            { ja: 'ランバサ', en: 'Labasa' }
-          ],
-          trivia: {
-            ja: '330以上の島々からなり、7人制ラグビーの強豪国として世界に知られます。',
-            en: 'An archipelago of over 330 islands and a global powerhouse in rugby sevens.'
-          },
-          isSmall: true,
-          center: { x: 874, y: 306 },
-          path: 'M 848 282 L 898 286 L 902 326 L 852 328 Z'
-        }
-      ]
-    }
-  };
-
   global.MAP_PUZZLE_DATA = {
-    japan: JAPAN_MAP,
-    world: WORLD_REGIONS
+    "japan": {
+      "id": "japan",
+      "viewBox": "0 0 1000 1000",
+      "regions": {
+        "hokkaido": {
+          "id": "hokkaido",
+          "name": {
+            "ja": "北海道",
+            "en": "Hokkaido"
+          },
+          "colorVar": "--region-hokkaido"
+        },
+        "tohoku": {
+          "id": "tohoku",
+          "name": {
+            "ja": "東北",
+            "en": "Tohoku"
+          },
+          "colorVar": "--region-tohoku"
+        },
+        "kanto": {
+          "id": "kanto",
+          "name": {
+            "ja": "関東",
+            "en": "Kanto"
+          },
+          "colorVar": "--region-kanto"
+        },
+        "chubu": {
+          "id": "chubu",
+          "name": {
+            "ja": "中部",
+            "en": "Chubu"
+          },
+          "colorVar": "--region-chubu"
+        },
+        "kansai": {
+          "id": "kansai",
+          "name": {
+            "ja": "近畿",
+            "en": "Kansai"
+          },
+          "colorVar": "--region-kansai"
+        },
+        "chugoku": {
+          "id": "chugoku",
+          "name": {
+            "ja": "中国",
+            "en": "Chugoku"
+          },
+          "colorVar": "--region-chugoku"
+        },
+        "shikoku": {
+          "id": "shikoku",
+          "name": {
+            "ja": "四国",
+            "en": "Shikoku"
+          },
+          "colorVar": "--region-shikoku"
+        },
+        "kyushu": {
+          "id": "kyushu",
+          "name": {
+            "ja": "九州・沖縄",
+            "en": "Kyushu & Okinawa"
+          },
+          "colorVar": "--region-kyushu"
+        }
+      },
+      "insetDivider": "M 36 306 L 222 306 L 274 254 L 274 36",
+      "insetLabel": {
+        "x": 52,
+        "y": 68,
+        "ja": "沖縄（枠内表示）",
+        "en": "Okinawa (Inset)"
+      },
+      "items": [
+        {
+          "code": "01",
+          "id": "jp-01",
+          "region": "hokkaido",
+          "name": {
+            "ja": "北海道",
+            "en": "Hokkaido"
+          },
+          "capital": {
+            "ja": "札幌市",
+            "en": "Sapporo"
+          },
+          "decoys": [
+            {
+              "ja": "函館市",
+              "en": "Hakodate"
+            },
+            {
+              "ja": "旭川市",
+              "en": "Asahikawa"
+            },
+            {
+              "ja": "釧路市",
+              "en": "Kushiro"
+            }
+          ],
+          "trivia": {
+            "ja": "日本の総面積の約22%を占める最大の都道府県です。",
+            "en": "Hokkaido accounts for about 22% of Japan's total land area."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 756.3,
+            "y": 173.6
+          },
+          "path": "M 708.3 54 L 708 50 L 712 42.1 L 711.5 35.2 L 713.3 38.4 L 718.8 38.2 L 721.7 36.3 L 723.5 31 L 725.9 30.3 L 731.1 38.5 L 736.8 42.7 L 752.9 61.9 L 760.4 76.8 L 776.6 96 L 793.6 108.6 L 796.9 112.8 L 803.7 116.6 L 820.2 123.3 L 836.8 126 L 839.3 134.6 L 844.6 137.3 L 854.9 139.1 L 863.3 138.1 L 873.9 126.8 L 882.4 120.5 L 889.2 110.3 L 890.8 116.2 L 877.7 140.8 L 876.4 150.1 L 880.2 157.2 L 889.6 161.2 L 889.8 163 L 887.1 163.5 L 889.1 161 L 884.9 160.7 L 886 159.6 L 882.6 158.6 L 886.4 172.9 L 891.7 180.7 L 896.8 182.4 L 904.5 174.1 L 909.9 173.6 L 912.3 175.5 L 900.6 181.2 L 898.3 189 L 892.7 187.7 L 882.9 191 L 880.2 190.4 L 877.4 196.9 L 871.9 201.2 L 867.2 200.9 L 865.1 199 L 866.1 196.7 L 863.5 196.1 L 859.8 201.3 L 862.3 204.4 L 846.7 203.7 L 842.6 201.9 L 842.3 200 L 838 199.8 L 827.3 203.8 L 821.1 208.2 L 805.6 223.5 L 795.5 238.3 L 791.7 248.4 L 793 253 L 791.8 261.8 L 789.3 265.1 L 788.8 270.2 L 783.3 263.6 L 775.1 257.6 L 768 256.2 L 751.9 247.7 L 738 236.2 L 730 233.8 L 722.4 226.9 L 710.8 224.4 L 714 222.5 L 697.3 230 L 686.5 238 L 680.5 245.7 L 677.1 243.5 L 679.5 244.3 L 680.8 242.7 L 676.5 241.3 L 674.3 235.3 L 669.9 232.8 L 666.4 227.3 L 660.4 228.4 L 654.8 227.1 L 647.5 238 L 646.1 248.9 L 651.5 251.3 L 658.6 257.8 L 666.3 256.3 L 668.9 257.7 L 678.4 270.6 L 687.6 274.7 L 689.4 278.1 L 685.8 279.1 L 683 283 L 678.9 284 L 669.6 279.9 L 666.1 282.1 L 666.8 277.8 L 663.1 277.2 L 661.3 282 L 653.7 285.7 L 653.4 294.1 L 652 296.5 L 644.7 298.8 L 641.9 304.1 L 639.3 302.2 L 636.5 302.9 L 633.6 300 L 631.5 290.8 L 635.7 277.9 L 638.1 276.9 L 638.7 266.9 L 633.5 258 L 628.5 256.7 L 626.5 251.9 L 621.4 248.4 L 621.7 242.3 L 625.1 235.2 L 623.7 225.4 L 627.3 221 L 634.5 220.1 L 639.1 216.2 L 641.2 211.3 L 644.1 215.2 L 647 214.5 L 647 211.3 L 651.1 205.1 L 657.4 200.5 L 657.6 197.9 L 648 185.4 L 649 177.9 L 652.7 178.2 L 656.2 175.3 L 662.6 180.3 L 663.1 182.4 L 669.7 185.1 L 670.4 187.1 L 681.2 184.2 L 681 187.3 L 688.2 190.4 L 694.3 186.9 L 700.9 178.3 L 701.1 172.2 L 697.7 165.6 L 699 161.2 L 696.3 151.9 L 699.1 146.5 L 707.5 142.9 L 710.9 136.2 L 711.6 137.3 L 711.7 112.4 L 716.4 104.5 L 718.6 90.2 L 715.3 71.5 Z M 687.6 50.6 L 690 48.3 L 694.9 51.2 L 696.4 55.7 L 694.3 58.4 L 691.5 59.2 L 688.5 56.7 L 686.6 53.3 Z M 605.8 262 L 603.7 253.6 L 605.2 251.2 L 611 248.9 L 608.3 259.1 Z M 682 47.3 L 678.9 34.3 L 680.9 36.3 L 682 34.4 L 683.7 37 Z M 926.9 169.7 L 924.2 165.4 L 927.6 163.7 L 931.3 164.7 L 930.7 167.6 Z"
+        },
+        {
+          "code": "02",
+          "id": "jp-02",
+          "region": "tohoku",
+          "name": {
+            "ja": "青森県",
+            "en": "Aomori"
+          },
+          "capital": {
+            "ja": "青森市",
+            "en": "Aomori"
+          },
+          "decoys": [
+            {
+              "ja": "八戸市",
+              "en": "Hachinohe"
+            },
+            {
+              "ja": "弘前市",
+              "en": "Hirosaki"
+            },
+            {
+              "ja": "むつ市",
+              "en": "Mutsu"
+            }
+          ],
+          "trivia": {
+            "ja": "りんごの生産量が日本一で、全国の約6割を占めます。",
+            "en": "Aomori produces around 60% of all apples grown in Japan."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 672.2,
+            "y": 343.1
+          },
+          "path": "M 669.8 316.2 L 672.5 303 L 676 297.9 L 676.2 294.6 L 680.6 298.5 L 685.9 300 L 693.2 306.8 L 698.3 306 L 702.8 302.1 L 699.2 318.8 L 700.5 345.4 L 703.9 357.8 L 706.2 359.7 L 708.2 358.7 L 713.3 364.6 L 708.7 367.3 L 706.7 370.9 L 701.8 369.3 L 697.4 372.1 L 695.7 369.5 L 680.7 379.3 L 677.9 376.8 L 678.6 371.1 L 680.2 370.7 L 679.7 366 L 673.7 365.2 L 674.6 360.7 L 671.9 361.7 L 671 364.6 L 667.7 365.2 L 667.6 366.7 L 666 365.9 L 663.4 367.5 L 660.7 365.5 L 658.3 367.6 L 657.7 365.8 L 651 362.2 L 648.4 365.3 L 637.5 365.5 L 635.6 363.4 L 633.2 366.5 L 629.2 366 L 629.4 358.3 L 625.5 354.2 L 628.8 352.4 L 632.2 345.9 L 634.8 344.4 L 638.1 346.1 L 644.3 342.3 L 647.8 326.7 L 647.6 323.7 L 644.3 321.1 L 647.7 320.3 L 648.6 313 L 654.7 318 L 658.7 315 L 662.7 317.4 L 664.1 332.9 L 667.6 340.4 L 670.6 340.1 L 673.6 336.8 L 674.2 333.1 L 672.6 332.6 L 674.7 329 L 677.9 330.1 L 679.2 333.9 L 683.5 335.1 L 685.5 337.8 L 688.3 336.7 L 693.8 319.8 L 691.2 313.5 L 688.4 311.7 L 687.4 314.6 L 683.1 317.9 L 679.5 316.9 L 671.4 321.4 L 669.1 320.4 Z"
+        },
+        {
+          "code": "03",
+          "id": "jp-03",
+          "region": "tohoku",
+          "name": {
+            "ja": "岩手県",
+            "en": "Iwate"
+          },
+          "capital": {
+            "ja": "盛岡市",
+            "en": "Morioka"
+          },
+          "decoys": [
+            {
+              "ja": "一関市",
+              "en": "Ichinoseki"
+            },
+            {
+              "ja": "奥州市",
+              "en": "Oshu"
+            },
+            {
+              "ja": "宮古市",
+              "en": "Miyako"
+            }
+          ],
+          "trivia": {
+            "ja": "都道府県の中で北海道に次いで2番目に広い面積を持ちます。",
+            "en": "Iwate is the second-largest prefecture in Japan after Hokkaido."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 697.8,
+            "y": 418.1
+          },
+          "path": "M 708.5 369.4 L 708.7 367.3 L 713.3 364.6 L 719.8 376 L 720.6 379.1 L 718.7 381 L 722.6 383.9 L 720.4 387.6 L 726.4 393.9 L 725.7 398.1 L 728.8 407.1 L 726.1 418.6 L 729.9 414.6 L 729.9 419.4 L 732.1 421.3 L 729.1 425.8 L 726.4 426.3 L 727.6 428.1 L 730.4 425.4 L 731.5 426.1 L 730.7 429 L 728 430 L 727.4 428.9 L 725.7 431.4 L 726.6 433.2 L 723.8 434.5 L 728.5 433.6 L 727.2 436 L 723.2 436.6 L 725.2 438.8 L 723.3 438.4 L 723.4 440.1 L 727.2 440 L 726.1 441.9 L 722.3 442.6 L 724.8 444.4 L 720.8 446.4 L 724.8 448.9 L 722.9 450.2 L 719.5 448.5 L 720 450.7 L 722.6 451.4 L 719.7 451.9 L 721.5 453.6 L 718.9 452.8 L 715.8 454.2 L 715.6 451 L 714.6 453.9 L 716.3 455.7 L 714.7 455.7 L 714.4 459.2 L 712.6 455.1 L 710.5 455.4 L 710.9 457.2 L 704.1 455.5 L 701.5 468.9 L 700.2 469.8 L 699.4 467.9 L 695.4 466.4 L 690.9 470.9 L 685.5 466.4 L 687.2 463 L 679.8 463.2 L 672.1 457.7 L 669.5 458 L 669.1 455.4 L 671.3 451.9 L 668.5 450.1 L 668.4 446.8 L 671.2 444.3 L 669.1 443.2 L 670.3 440.7 L 665.7 436.8 L 666.4 434.9 L 664 429.6 L 667.1 425.6 L 667.5 420.2 L 671.8 415 L 669.6 409.7 L 673.1 405.8 L 670.2 404.1 L 670 401.5 L 672.1 400.1 L 674.6 400.9 L 672.9 388.4 L 674.6 386.3 L 673.7 382.1 L 675.4 379.5 L 678.3 377.4 L 679.5 379.2 L 681.7 379 L 685.5 376.8 L 685.3 375.3 L 695.7 369.5 L 697.4 372.1 L 701.8 369.3 L 706.3 371.1 Z"
+        },
+        {
+          "code": "04",
+          "id": "jp-04",
+          "region": "tohoku",
+          "name": {
+            "ja": "宮城県",
+            "en": "Miyagi"
+          },
+          "capital": {
+            "ja": "仙台市",
+            "en": "Sendai"
+          },
+          "decoys": [
+            {
+              "ja": "石巻市",
+              "en": "Ishinomaki"
+            },
+            {
+              "ja": "気仙沼市",
+              "en": "Kesennuma"
+            },
+            {
+              "ja": "塩竈市",
+              "en": "Shiogama"
+            }
+          ],
+          "trivia": {
+            "ja": "仙台市は「杜の都」として知られる東北最大の政令指定都市です。",
+            "en": "Sendai, known as the City of Trees, is Tohoku's largest city."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 676.9,
+            "y": 489.3
+          },
+          "path": "M 703.7 456.8 L 705 455.3 L 710.9 457.2 L 712.9 463.7 L 711.1 461.5 L 709.6 462.9 L 708.1 461.3 L 709.5 466.1 L 705.3 469.6 L 707.6 471.5 L 707.5 474.6 L 705.7 473 L 704.2 475.6 L 701.9 475.6 L 701.9 477.5 L 705.9 477.9 L 702.6 481.6 L 704.4 484.3 L 706.1 483.3 L 706.6 486.1 L 705.7 487 L 703.1 485 L 704.4 486.6 L 703.4 488.5 L 705.1 489.4 L 702 489.9 L 703.2 492.8 L 704.6 491.5 L 706.4 492.5 L 703.7 493.9 L 706.1 496.1 L 705.7 500.4 L 702.1 497.7 L 702.7 495.5 L 700.6 495.7 L 702.5 494.1 L 701.2 492.5 L 698.5 493.5 L 697.7 491.6 L 693.3 491.3 L 688.2 494.6 L 689 497.4 L 687.1 497.3 L 686.9 493.9 L 683.5 494.3 L 681.6 497.4 L 684.8 498.5 L 680.4 500.3 L 682.7 500.8 L 679.8 503.7 L 677 511.7 L 677.1 523.3 L 673.5 523.7 L 673.6 529 L 669.6 528.8 L 670.5 530.8 L 665.7 529 L 665.5 523.8 L 664.1 523.1 L 659.6 521.7 L 655.8 523.1 L 655.1 520.2 L 651.9 518.6 L 649.2 520 L 645.7 518.4 L 645.6 513.6 L 650.2 513.5 L 652.5 511.7 L 655.4 505.9 L 655 500.5 L 662.1 489.1 L 659.4 485.7 L 660.1 482.1 L 658.2 478.1 L 661.2 477.7 L 663.4 469.8 L 661.4 468.9 L 658.6 462.3 L 663 462.7 L 668.2 458.1 L 672.1 457.7 L 679.8 463.2 L 687.2 463 L 685.5 466.4 L 691.7 471 L 695.4 466.4 L 699.4 467.9 L 700.2 469.8 L 701.5 468.9 L 702.2 463.1 L 704.1 460.7 Z"
+        },
+        {
+          "code": "05",
+          "id": "jp-05",
+          "region": "tohoku",
+          "name": {
+            "ja": "秋田県",
+            "en": "Akita"
+          },
+          "capital": {
+            "ja": "秋田市",
+            "en": "Akita"
+          },
+          "decoys": [
+            {
+              "ja": "横手市",
+              "en": "Yokote"
+            },
+            {
+              "ja": "大館市",
+              "en": "Odate"
+            },
+            {
+              "ja": "能代市",
+              "en": "Noshiro"
+            }
+          ],
+          "trivia": {
+            "ja": "日本一深い湖「田沢湖（最大水深423.4m）」があります。",
+            "en": "Lake Tazawa in Akita is the deepest lake in Japan at 423.4 m."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 651.7,
+            "y": 408.5
+          },
+          "path": "M 674.6 360.7 L 673.7 365.2 L 679.7 366 L 680.2 370.7 L 678.6 371.1 L 677.6 378.6 L 673.7 382.1 L 674.7 385.8 L 672.9 388.4 L 673 394.6 L 674.6 400.9 L 672.1 400.1 L 670 401.5 L 670.2 404.1 L 673.1 405.8 L 669.6 409.7 L 671.8 415 L 667.5 420.2 L 667.1 425.6 L 663.8 431.1 L 666.2 434.1 L 666.9 438.5 L 670.3 440.7 L 669.1 443.2 L 671.2 444.4 L 668.4 446.8 L 668.5 450.1 L 671.3 451.9 L 669.1 455.4 L 669.5 458 L 663.8 462.3 L 659.3 463.2 L 654.5 460.4 L 653.1 455.9 L 650.4 455.8 L 648.1 453.3 L 647.3 454.6 L 642 453.3 L 641.7 451.6 L 639.5 452.4 L 635.3 449.7 L 635.3 447.1 L 632 448.9 L 626 448.1 L 628.2 438.3 L 631.3 436 L 633.5 429.3 L 635.2 417.6 L 634.6 407.2 L 632.1 402 L 628.4 399.2 L 625.5 399.5 L 625 401.6 L 620.5 402 L 617.5 393.3 L 623.3 395.6 L 630 387.6 L 633 379.3 L 633.5 371.6 L 629.2 366 L 633.2 366.5 L 635.6 363.4 L 637.5 365.5 L 648.4 365.3 L 651 362.2 L 657.7 365.8 L 658.3 367.6 L 660.7 365.5 L 663.4 367.5 L 666 365.9 L 667.6 366.7 L 667.7 365.2 L 671 364.6 L 671.9 361.7 Z"
+        },
+        {
+          "code": "06",
+          "id": "jp-06",
+          "region": "tohoku",
+          "name": {
+            "ja": "山形県",
+            "en": "Yamagata"
+          },
+          "capital": {
+            "ja": "山形市",
+            "en": "Yamagata"
+          },
+          "decoys": [
+            {
+              "ja": "鶴岡市",
+              "en": "Tsuruoka"
+            },
+            {
+              "ja": "酒田市",
+              "en": "Sakata"
+            },
+            {
+              "ja": "米沢市",
+              "en": "Yonezawa"
+            }
+          ],
+          "trivia": {
+            "ja": "さくらんぼの生産量が全国の約7割を占める果樹王国です。",
+            "en": "Yamagata grows roughly 70% of Japan's cherries."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 637.1,
+            "y": 489.1
+          },
+          "path": "M 626 448.1 L 632 448.9 L 635.3 447.1 L 635.3 449.7 L 639.5 452.4 L 641.7 451.6 L 642 453.3 L 647 454.5 L 649.7 453.8 L 650.4 455.8 L 653.8 456.7 L 654.5 460.4 L 658.1 461.6 L 661.4 468.9 L 663.4 469.8 L 661.2 477.7 L 658.2 478.1 L 660.1 482.1 L 659.4 485.7 L 662.1 489.1 L 655 500.5 L 655.4 505.9 L 652.3 512.2 L 645.6 513.6 L 644.9 527.1 L 646.6 528.7 L 643.7 532.5 L 640.3 531.8 L 637.9 533.2 L 634.6 530.5 L 631.9 531.7 L 629.2 527.5 L 623.1 529 L 621.8 527.3 L 616.9 526.3 L 614.4 523.5 L 615.7 514.9 L 617.5 513.5 L 617.8 504.6 L 622 505.2 L 625.5 502.8 L 627.4 499.1 L 625 496 L 618.1 493 L 618.9 486.5 L 610.1 482.7 L 613.7 475.6 L 620.8 467.8 Z"
+        },
+        {
+          "code": "07",
+          "id": "jp-07",
+          "region": "tohoku",
+          "name": {
+            "ja": "福島県",
+            "en": "Fukushima"
+          },
+          "capital": {
+            "ja": "福島市",
+            "en": "Fukushima"
+          },
+          "decoys": [
+            {
+              "ja": "郡山市",
+              "en": "Koriyama"
+            },
+            {
+              "ja": "いわき市",
+              "en": "Iwaki"
+            },
+            {
+              "ja": "会津若松市",
+              "en": "Aizuwakamatsu"
+            }
+          ],
+          "trivia": {
+            "ja": "全国で3番目に広い面積を持ち、浜通り・中通り・会津の3地域に分かれます。",
+            "en": "Japan's third-largest prefecture, divided into three distinct regions."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 642.9,
+            "y": 554.6
+          },
+          "path": "M 645.7 518.4 L 649.2 520 L 651.9 518.6 L 655.1 520.2 L 655.8 523.1 L 659.6 521.7 L 665.5 523.8 L 665.3 528.3 L 667.3 530.3 L 670.8 530.6 L 669.6 528.8 L 673.3 529.5 L 673.5 523.7 L 675.6 522.9 L 679.8 527.8 L 682.5 548.6 L 678.8 579.5 L 671.7 583.2 L 670.1 586.4 L 661.9 583.5 L 660 581.2 L 660.8 585.4 L 654.6 590.3 L 650.4 587.5 L 649.7 584.7 L 644 581.1 L 644.3 576.2 L 642.1 576.3 L 638.9 571.3 L 627.6 568.4 L 624.1 569.7 L 623.7 572.6 L 616.5 574.2 L 609.9 578.9 L 606.2 579.6 L 603 583.1 L 595.2 581.5 L 596.3 567.8 L 592 563.4 L 595.3 556.9 L 593.6 552.9 L 594.5 550.9 L 603.2 549.9 L 604.7 546.6 L 612.3 546.7 L 610.5 538.4 L 614.3 536 L 615.8 532 L 619.8 528.1 L 618.4 525.9 L 616.9 526.3 L 618.2 525.8 L 623.1 529 L 629.2 527.5 L 631.9 531.7 L 634.6 530.5 L 637.9 533.2 L 640.3 531.8 L 643.7 532.5 L 646.6 528.7 L 644.9 527.1 Z"
+        },
+        {
+          "code": "08",
+          "id": "jp-08",
+          "region": "kanto",
+          "name": {
+            "ja": "茨城県",
+            "en": "Ibaraki"
+          },
+          "capital": {
+            "ja": "水戸市",
+            "en": "Mito"
+          },
+          "decoys": [
+            {
+              "ja": "つくば市",
+              "en": "Tsukuba"
+            },
+            {
+              "ja": "日立市",
+              "en": "Hitachi"
+            },
+            {
+              "ja": "土浦市",
+              "en": "Tsuchiura"
+            }
+          ],
+          "trivia": {
+            "ja": "日本で2番目に大きい湖「霞ヶ浦」と研究学園都市つくばを擁します。",
+            "en": "Home to Lake Kasumigaura, Japan's second-largest lake, and Tsukuba Science City."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 647.7,
+            "y": 619.1
+          },
+          "path": "M 659.6 581.5 L 669.8 585.8 L 671.1 587.9 L 668.2 590.9 L 666.8 598.1 L 661.7 608.6 L 662.5 614.9 L 659.2 622.4 L 661.6 632.5 L 666 641.4 L 664.2 641.9 L 664.8 643.8 L 665.5 644.6 L 664.9 642.9 L 666.3 642.1 L 673 653.1 L 668.2 650.6 L 666.3 647.4 L 662.7 646.1 L 656.9 640.1 L 656.5 643.3 L 654.3 642.1 L 647.6 645.7 L 639.3 646.8 L 629.3 641.2 L 622 631.5 L 619.2 632.4 L 617.4 627.4 L 617.4 625.4 L 623.7 623.4 L 625 619.1 L 627.9 619.7 L 631 615.1 L 641.5 613.5 L 644.8 606.7 L 642.9 596.6 L 646.4 595 L 644.6 592.4 L 644.4 582.1 L 646.6 582 L 650 584.9 L 650.4 587.5 L 654.6 590.3 L 660.8 585.4 Z"
+        },
+        {
+          "code": "09",
+          "id": "jp-09",
+          "region": "kanto",
+          "name": {
+            "ja": "栃木県",
+            "en": "Tochigi"
+          },
+          "capital": {
+            "ja": "宇都宮市",
+            "en": "Utsunomiya"
+          },
+          "decoys": [
+            {
+              "ja": "足利市",
+              "en": "Ashikaga"
+            },
+            {
+              "ja": "小山市",
+              "en": "Oyama"
+            },
+            {
+              "ja": "日光市",
+              "en": "Nikko"
+            }
+          ],
+          "trivia": {
+            "ja": "いちごの生産量が長年日本一で、世界遺産「日光の社寺」もあります。",
+            "en": "Japan's top strawberry producer and home to the UNESCO shrines of Nikko."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 623.5,
+            "y": 596.1
+          },
+          "path": "M 630.4 568.5 L 638.9 571.3 L 642.1 576.3 L 644.3 576.2 L 644.6 591.9 L 646.4 595 L 642.9 596.6 L 644.8 606.7 L 641.2 613.9 L 638.5 612.9 L 634.4 615.3 L 631 615.1 L 627.9 619.7 L 625 619.1 L 623.7 623.4 L 616.7 625.7 L 615 621.8 L 606.5 621.5 L 601.9 615.8 L 605 609.9 L 605.2 604.9 L 607.4 602.9 L 606.5 601.4 L 600 600.2 L 602 593 L 601.1 591.4 L 603.7 588 L 600.9 586.6 L 606.2 579.6 L 621.5 572.2 L 623.7 572.6 L 623.4 570.6 L 625.8 568.8 Z"
+        },
+        {
+          "code": "10",
+          "id": "jp-10",
+          "region": "kanto",
+          "name": {
+            "ja": "群馬県",
+            "en": "Gunma"
+          },
+          "capital": {
+            "ja": "前橋市",
+            "en": "Maebashi"
+          },
+          "decoys": [
+            {
+              "ja": "高崎市",
+              "en": "Takasaki"
+            },
+            {
+              "ja": "太田市",
+              "en": "Ota"
+            },
+            {
+              "ja": "伊勢崎市",
+              "en": "Isesaki"
+            }
+          ],
+          "trivia": {
+            "ja": "草津温泉や伊香保温泉など名湯が多く、こんにゃく芋の生産量は全国9割以上です。",
+            "en": "Famous for Kusatsu Onsen and producing over 90% of Japan's konjac."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 583.2,
+            "y": 607.3
+          },
+          "path": "M 566.9 613.1 L 559.5 613.7 L 555.2 611.7 L 556.5 602 L 558.7 599.2 L 561.2 598.7 L 560.7 596.4 L 570.2 593.5 L 570.9 592 L 573.9 593.1 L 575.7 591.5 L 575.5 588.8 L 580.6 587.8 L 580.4 584.8 L 583.1 584.3 L 582.5 579 L 586.3 578.5 L 588.8 574.2 L 595.7 581.9 L 603 583.1 L 600.9 586.6 L 603.7 588 L 601.1 591.4 L 602 593 L 599.9 599.8 L 607.4 602.9 L 604.4 607.3 L 605 609.9 L 601.5 614.8 L 606.5 621.5 L 614 621.3 L 616.3 625 L 614.2 626.5 L 612.4 625.1 L 606.1 626.3 L 601.4 622.6 L 599.7 624 L 590.3 620.8 L 586.1 629.9 L 582.1 630.3 L 575.8 635.4 L 572.3 635.6 L 570.2 638.5 L 566.3 636 L 567 630.5 L 563.7 627.6 L 566.6 627.3 L 564.8 621.1 L 567.4 619.6 Z"
+        },
+        {
+          "code": "11",
+          "id": "jp-11",
+          "region": "kanto",
+          "name": {
+            "ja": "埼玉県",
+            "en": "Saitama"
+          },
+          "capital": {
+            "ja": "さいたま市",
+            "en": "Saitama"
+          },
+          "decoys": [
+            {
+              "ja": "川口市",
+              "en": "Kawaguchi"
+            },
+            {
+              "ja": "川越市",
+              "en": "Kawagoe"
+            },
+            {
+              "ja": "所沢市",
+              "en": "Tokorozawa"
+            }
+          ],
+          "trivia": {
+            "ja": "「小江戸」川越や鉄道博物館があり、快晴日数の多さでも知られます。",
+            "en": "Known for historic \"Little Edo\" Kawagoe and having among the most sunny days in Japan."
+          },
+          "isSmall": true,
+          "center": {
+            "x": 600.8,
+            "y": 637.6
+          },
+          "path": "M 590.3 620.8 L 599.7 624 L 601.4 622.6 L 606.1 626.3 L 617.1 625.5 L 619.2 632.4 L 621.5 632.2 L 626.8 643.8 L 627.1 650.6 L 621.1 648.5 L 619.6 650.7 L 615.7 649.5 L 610.5 652.3 L 610.5 651.1 L 608.9 651.6 L 610.2 649.1 L 603 651.7 L 598.6 647.5 L 585.2 643.8 L 578.9 647.2 L 571.3 643.4 L 570.2 638.5 L 572.3 635.6 L 575.8 635.4 L 582.1 630.3 L 586.1 629.9 Z"
+        },
+        {
+          "code": "12",
+          "id": "jp-12",
+          "region": "kanto",
+          "name": {
+            "ja": "千葉県",
+            "en": "Chiba"
+          },
+          "capital": {
+            "ja": "千葉市",
+            "en": "Chiba"
+          },
+          "decoys": [
+            {
+              "ja": "船橋市",
+              "en": "Funabashi"
+            },
+            {
+              "ja": "松戸市",
+              "en": "Matsudo"
+            },
+            {
+              "ja": "柏市",
+              "en": "Kashiwa"
+            }
+          ],
+          "trivia": {
+            "ja": "落花生や醤油の生産が盛んで、日本の空の玄関口・成田国際空港があります。",
+            "en": "Major producer of peanuts and soy sauce, and home to Narita International Airport."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 642.1,
+            "y": 666.6
+          },
+          "path": "M 621.5 632.2 L 629.3 641.2 L 639.7 647 L 647.6 645.7 L 654.3 642.1 L 656.5 643.3 L 656.9 640.1 L 674.2 654.4 L 673.9 655.9 L 672.3 654.7 L 663.8 656.2 L 657.6 661.3 L 652.1 669.6 L 650.8 685.8 L 647.3 688.9 L 638.1 690 L 636.3 693.1 L 631.4 696.2 L 630.1 700.9 L 626.9 702.7 L 624.4 702.5 L 620.4 698.8 L 625.4 696.6 L 623.1 694.5 L 624.7 691.7 L 623.4 686.4 L 626 683 L 624.6 679.5 L 621.7 678.3 L 624.5 677.2 L 624.8 674.8 L 627.3 675.7 L 627.7 671.4 L 631 670.4 L 631.4 668.8 L 631.8 670.2 L 633.4 669.3 L 635.2 664.8 L 636.9 665.3 L 637.8 664.4 L 636.6 663.5 L 638.4 663.3 L 636.4 663.2 L 637.9 661.7 L 631.7 658.2 L 631.5 656 L 629 657 L 629.3 659 L 626.1 659.9 L 628.3 655.6 L 626.5 651.7 L 627.4 645.7 Z"
+        },
+        {
+          "code": "13",
+          "id": "jp-13",
+          "region": "kanto",
+          "name": {
+            "ja": "東京都",
+            "en": "Tokyo"
+          },
+          "capital": {
+            "ja": "新宿区（東京）",
+            "en": "Tokyo (Shinjuku)"
+          },
+          "decoys": [
+            {
+              "ja": "八王子市",
+              "en": "Hachioji"
+            },
+            {
+              "ja": "立川市",
+              "en": "Tachikawa"
+            },
+            {
+              "ja": "町田市",
+              "en": "Machida"
+            }
+          ],
+          "trivia": {
+            "ja": "全国で3番目に小さい面積ながら、日本の総人口の約1割が暮らしています。",
+            "en": "Despite being Japan's third-smallest prefecture, over 10% of the nation lives here."
+          },
+          "isSmall": true,
+          "center": {
+            "x": 605.1,
+            "y": 654.5
+          },
+          "path": "M 581.4 646.3 L 585.2 643.8 L 598.6 647.5 L 603 651.7 L 610.2 649.1 L 608.9 651.6 L 610.5 651.1 L 610.5 652.3 L 614 651.5 L 615 649.7 L 619.6 650.7 L 620.5 648.8 L 623.6 648.7 L 627.1 650.6 L 628.3 655.6 L 626.1 659.1 L 622.6 660.1 L 622.1 658 L 620.8 658.3 L 619.9 662 L 620.4 663.7 L 621.9 663.2 L 622.1 665.8 L 617.9 665.1 L 616.1 662.1 L 611.2 659.5 L 609.4 658.9 L 608 661.1 L 606.4 659.9 L 605.9 661.1 L 608.5 662.9 L 606.9 662.8 L 606.6 667.2 L 603.3 662.3 L 595.7 661.1 L 594.5 658.7 L 585.3 654.3 Z M 605.2 715.7 L 601.4 714.3 L 601.4 708.7 L 605 710.3 Z M 624.2 810.4 L 620.4 807.1 L 620.1 804.1 L 624.9 806.4 Z"
+        },
+        {
+          "code": "14",
+          "id": "jp-14",
+          "region": "kanto",
+          "name": {
+            "ja": "神奈川県",
+            "en": "Kanagawa"
+          },
+          "capital": {
+            "ja": "横浜市",
+            "en": "Yokohama"
+          },
+          "decoys": [
+            {
+              "ja": "川崎市",
+              "en": "Kawasaki"
+            },
+            {
+              "ja": "相模原市",
+              "en": "Sagamihara"
+            },
+            {
+              "ja": "横須賀市",
+              "en": "Yokosuka"
+            }
+          ],
+          "trivia": {
+            "ja": "横浜・川崎・相模原と3つの政令指定都市を持つ唯一の都道府県です。",
+            "en": "The only prefecture in Japan with three ordinance-designated cities."
+          },
+          "isSmall": true,
+          "center": {
+            "x": 600.2,
+            "y": 672.4
+          },
+          "path": "M 590.4 657.2 L 594.5 658.7 L 596.3 661.3 L 603.3 662.3 L 606.6 667.2 L 606.9 662.8 L 608.5 662.9 L 605.7 660.7 L 608 661.1 L 609.4 658.9 L 616.1 662.1 L 617.9 665.1 L 622.1 665.8 L 621.5 666.8 L 620.3 665.4 L 620.9 666.7 L 614.5 669.4 L 617.4 670.9 L 616.3 673.1 L 614.1 673.5 L 615.7 674.9 L 614.6 679.5 L 616.4 679.1 L 620 681.9 L 618.7 682.3 L 619 684.4 L 615.7 685.9 L 616.7 688.6 L 613.5 688.5 L 613 685.4 L 614.3 684.1 L 611.5 679.5 L 605.2 678 L 596 679.7 L 591.2 682.7 L 591.8 688.5 L 585.5 688 L 582.9 683 L 585 677.4 L 584.2 673.3 L 580.1 672.7 L 581.1 670.4 L 589.5 665.1 Z"
+        },
+        {
+          "code": "15",
+          "id": "jp-15",
+          "region": "chubu",
+          "name": {
+            "ja": "新潟県",
+            "en": "Niigata"
+          },
+          "capital": {
+            "ja": "新潟市",
+            "en": "Niigata"
+          },
+          "decoys": [
+            {
+              "ja": "長岡市",
+              "en": "Nagaoka"
+            },
+            {
+              "ja": "上越市",
+              "en": "Joetsu"
+            },
+            {
+              "ja": "三条市",
+              "en": "Sanjo"
+            }
+          ],
+          "trivia": {
+            "ja": "日本一長い川「信濃川」が流れ、コシヒカリなど米どころとして有名です。",
+            "en": "Traversed by the Shinano River, Japan's longest, and famous for Koshihikari rice."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 582.2,
+            "y": 548.1
+          },
+          "path": "M 610.5 483 L 618.9 486.5 L 618.1 493 L 625 496 L 627.4 500.1 L 622 505.2 L 618.4 504.4 L 617 506.6 L 617.5 513.5 L 615.7 514.9 L 614.2 522 L 615.8 525.3 L 619.8 528.1 L 615.8 532 L 614.3 536 L 610.5 538.4 L 612.3 546.7 L 604.7 546.6 L 603.2 549.9 L 594.8 550.6 L 593.6 552.9 L 595.3 556.9 L 592 563.4 L 596.3 567.8 L 595.7 581.3 L 592.8 579.9 L 588.8 574.2 L 586.3 578.5 L 582.5 579 L 583.1 584.3 L 580.4 584.8 L 580.6 587.8 L 575.5 588.8 L 575.5 591.9 L 573.9 593.1 L 570.9 592 L 569.8 593.6 L 568.1 591.2 L 569.2 586.3 L 564.3 582.9 L 563.2 576.4 L 560.7 575.9 L 554.9 577.9 L 552.4 582.5 L 550.3 583 L 549.8 586.9 L 546.2 585.6 L 541.5 586.7 L 538.4 589.8 L 536.1 588.2 L 536.6 583.5 L 529.6 582.8 L 530 585.7 L 524.5 591.8 L 522 581.1 L 518.3 578.9 L 531.5 574.1 L 540.8 567.2 L 546.3 567.5 L 548.2 565.2 L 547.9 566.7 L 562.6 554.9 L 565.6 548.5 L 571.9 541.2 L 576.4 528.4 L 587.4 519.9 L 595.2 517.3 L 602 510.5 L 605.8 502.4 L 606.1 492.7 Z M 547.7 529.1 L 545.8 527.5 L 549 526.1 L 549.6 521.9 L 552.4 519.2 L 550.4 516.6 L 548.2 519.1 L 546.9 518.3 L 547.6 511.7 L 551.6 504.8 L 557.1 500.7 L 558 497.3 L 560.7 496.6 L 556.9 511.7 L 559.1 513.2 L 563 511.6 L 562.2 516.5 L 558.6 523.3 Z"
+        },
+        {
+          "code": "16",
+          "id": "jp-16",
+          "region": "chubu",
+          "name": {
+            "ja": "富山県",
+            "en": "Toyama"
+          },
+          "capital": {
+            "ja": "富山市",
+            "en": "Toyama"
+          },
+          "decoys": [
+            {
+              "ja": "高岡市",
+              "en": "Takaoka"
+            },
+            {
+              "ja": "射水市",
+              "en": "Imizu"
+            },
+            {
+              "ja": "魚津市",
+              "en": "Uozu"
+            }
+          ],
+          "trivia": {
+            "ja": "立山連峰と深い富山湾の標高差は約4,000mに達します。",
+            "en": "Elevation drops roughly 4,000 m from the Tateyama peaks to deep Toyama Bay."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 500.5,
+            "y": 599.5
+          },
+          "path": "M 518.3 578.9 L 522.4 582.2 L 524.4 597.9 L 523.9 602.4 L 520.9 604 L 521.7 606.7 L 520 607.2 L 516.3 614.4 L 507.3 612.2 L 506.5 610.2 L 502.8 612.3 L 502.6 610 L 499.6 610.1 L 497.7 612.1 L 495.5 610.4 L 486.5 621.3 L 485.2 617 L 481.7 617.2 L 481.5 615.7 L 479.6 619.4 L 477.7 619.8 L 478.4 616.3 L 476.6 612 L 478.9 604.7 L 477.3 600.4 L 479.2 597.6 L 477.6 594.7 L 480.4 592.3 L 482.7 582.3 L 489.5 579.7 L 486.9 585.4 L 493.2 590.9 L 492.2 591.5 L 503 592.3 L 506.6 589.4 L 508.7 581.9 Z"
+        },
+        {
+          "code": "17",
+          "id": "jp-17",
+          "region": "chubu",
+          "name": {
+            "ja": "石川県",
+            "en": "Ishikawa"
+          },
+          "capital": {
+            "ja": "金沢市",
+            "en": "Kanazawa"
+          },
+          "decoys": [
+            {
+              "ja": "白山市",
+              "en": "Hakusan"
+            },
+            {
+              "ja": "小松市",
+              "en": "Komatsu"
+            },
+            {
+              "ja": "七尾市",
+              "en": "Nanao"
+            }
+          ],
+          "trivia": {
+            "ja": "日本三名園の兼六園があり、日本の金箔生産の98%以上を占めます。",
+            "en": "Home to Kenrokuen Garden and over 98% of Japan's gold leaf production."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 476.7,
+            "y": 591.3
+          },
+          "path": "M 491.9 549.5 L 501.1 545.4 L 504.3 546.5 L 505.1 550.4 L 500.1 551.6 L 499.6 559.1 L 492.5 560.9 L 488.9 566.4 L 485.1 564.7 L 485.8 563.4 L 483.2 564.6 L 484.3 565.3 L 481.6 569 L 482.9 569.4 L 480.9 573.3 L 483.7 572.2 L 487 574.8 L 490.5 571.2 L 490.5 579.7 L 482.7 582.3 L 480.4 592.3 L 477.6 594.7 L 479.2 597.6 L 477.3 600.9 L 478.9 604.7 L 476.6 612.4 L 478.4 616.3 L 477.7 619.8 L 480.6 622.8 L 476.4 628.1 L 475.9 632.5 L 471.5 633.6 L 466.1 628.4 L 460.8 629.5 L 459.3 627.4 L 456.1 627.4 L 455.5 624 L 451.3 620 L 459.6 612.6 L 467.2 602.6 L 475.6 587.6 L 476.5 577.6 L 474.4 574.4 L 474.6 569.6 L 471.8 568.7 L 475.1 556.7 Z M 485.1 572.2 L 483 568.6 L 487.7 569.6 L 489.9 567.8 L 490.1 570.3 Z"
+        },
+        {
+          "code": "18",
+          "id": "jp-18",
+          "region": "chubu",
+          "name": {
+            "ja": "福井県",
+            "en": "Fukui"
+          },
+          "capital": {
+            "ja": "福井市",
+            "en": "Fukui"
+          },
+          "decoys": [
+            {
+              "ja": "敦賀市",
+              "en": "Tsuruga"
+            },
+            {
+              "ja": "坂井市",
+              "en": "Sakai"
+            },
+            {
+              "ja": "鯖江市",
+              "en": "Sabae"
+            }
+          ],
+          "trivia": {
+            "ja": "恐竜化石の発掘数が日本一で、鯖江市はめがねフレーム生産の聖地です。",
+            "en": "Japan's top site for dinosaur fossils, and Sabae leads in eyeglass frames."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 450.2,
+            "y": 646.5
+          },
+          "path": "M 451.3 620 L 455.5 624 L 456.9 627.8 L 459.3 627.4 L 461.5 629.5 L 466.1 628.4 L 471.5 633.6 L 475.9 632.5 L 474.6 637.9 L 477.7 640.8 L 479.5 646.6 L 477.6 649.6 L 464.8 650.3 L 463.9 652.5 L 457.7 649.8 L 455.4 651 L 453.1 657.9 L 446.8 655.6 L 447.7 663.5 L 445 662.4 L 444.6 665.6 L 440.8 665.6 L 439.8 667.8 L 436.7 666.1 L 434.3 673 L 430.7 672.5 L 428.4 675.9 L 425.1 676.6 L 416.8 674.5 L 416.7 672 L 413.5 669.3 L 413.8 664.3 L 414.8 663.9 L 414.5 666 L 416.3 664.4 L 417.1 668 L 423.2 664.5 L 421.6 668 L 419.4 667.9 L 426 668.3 L 428.2 665.2 L 426 666.1 L 424.6 664.4 L 425.7 663.3 L 429.8 665.9 L 431.5 665.2 L 430 663.1 L 431.8 663.6 L 432.6 661.9 L 430.6 658.9 L 433.1 660.9 L 438.6 659.7 L 437.3 654.3 L 440.4 651.7 L 440.8 656.6 L 443.1 657.7 L 444.4 650.9 L 439.3 644.3 L 437.5 638.8 L 445 625.4 L 445.8 626.2 L 445.5 622.8 Z"
+        },
+        {
+          "code": "19",
+          "id": "jp-19",
+          "region": "chubu",
+          "name": {
+            "ja": "山梨県",
+            "en": "Yamanashi"
+          },
+          "capital": {
+            "ja": "甲府市",
+            "en": "Kofu"
+          },
+          "decoys": [
+            {
+              "ja": "富士吉田市",
+              "en": "Fujiyoshida"
+            },
+            {
+              "ja": "甲斐市",
+              "en": "Kai"
+            },
+            {
+              "ja": "南アルプス市",
+              "en": "Minami-Alps"
+            }
+          ],
+          "trivia": {
+            "ja": "ぶどうと桃の生産量が日本一で、富士五湖を擁する内陸県です。",
+            "en": "Japan's leading producer of grapes and peaches, home to the Fuji Five Lakes."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 565.1,
+            "y": 660.5
+          },
+          "path": "M 553.7 639.4 L 557.1 640.5 L 558.6 643.8 L 564.4 642.4 L 565.3 645.1 L 568.5 645.4 L 571 643.1 L 578.9 647.2 L 581.4 646.3 L 585.3 654.3 L 590.4 657.2 L 589.3 665.4 L 581.1 670.4 L 578.7 674.1 L 568.7 675.8 L 567.9 673.4 L 565.3 673.7 L 563.9 670.6 L 562.8 671.2 L 560.6 678.3 L 561.6 685 L 559.6 686.9 L 555.1 685 L 553.2 678.1 L 549.7 678.9 L 547.9 677.3 L 548.8 666.4 L 544.6 654.7 L 547.3 652.1 L 544.8 649.9 L 547.4 644.7 L 549.6 646 Z"
+        },
+        {
+          "code": "20",
+          "id": "jp-20",
+          "region": "chubu",
+          "name": {
+            "ja": "長野県",
+            "en": "Nagano"
+          },
+          "capital": {
+            "ja": "長野市",
+            "en": "Nagano"
+          },
+          "decoys": [
+            {
+              "ja": "松本市",
+              "en": "Matsumoto"
+            },
+            {
+              "ja": "上田市",
+              "en": "Ueda"
+            },
+            {
+              "ja": "飯田市",
+              "en": "Iida"
+            }
+          ],
+          "trivia": {
+            "ja": "全国最多の8つの県と隣接し、「日本の屋根」と呼ばれる日本アルプスが連なります。",
+            "en": "Borders eight prefectures—the most in Japan—and spans the Japanese Alps."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 538,
+            "y": 629.4
+          },
+          "path": "M 561.2 575.9 L 564.2 578.5 L 564.3 582.9 L 569.2 586.3 L 568.1 591.2 L 569.4 593.5 L 562.1 595.6 L 560.7 596.4 L 561.2 598.7 L 558 599.8 L 555.2 611.7 L 558.1 613.5 L 567.1 613.3 L 567.4 619.6 L 564.8 621.1 L 566.6 627.3 L 563.7 627.6 L 567 630.5 L 566.3 636 L 570.2 638.5 L 571 643.1 L 568.5 645.4 L 565.9 645.4 L 564.4 642.4 L 557.8 643.6 L 557.5 640.9 L 553.7 639.4 L 549.6 646 L 547.4 644.7 L 544.8 649.9 L 547.3 652.1 L 544.6 654.7 L 546.4 658.8 L 545.1 662.7 L 542.8 664.1 L 543.6 669.1 L 541.7 670.4 L 542.7 675 L 530.9 681.6 L 529.7 684 L 525.2 684.9 L 520.6 683 L 515.6 685.2 L 514 681.9 L 514.6 678.6 L 516.8 677 L 515.4 673.3 L 518.3 673.2 L 516.3 670.5 L 518.2 666.8 L 512.5 661 L 514 658.5 L 509.8 651.9 L 503.4 648.6 L 506 644.1 L 510.7 644 L 516.4 636.9 L 517.3 633.1 L 514.3 631.1 L 514.4 629.3 L 516.4 627.4 L 515.4 624.5 L 519.2 619.5 L 516 614.4 L 520 607.2 L 521.7 606.7 L 520.9 604 L 523.9 602.4 L 523.9 592.6 L 530 585.7 L 529.6 582.8 L 536.6 583.5 L 536.1 588.2 L 538.4 589.8 L 541.5 586.7 L 546.2 585.6 L 549.8 586.9 L 550.3 583 L 552.4 582.5 L 554.9 577.9 Z"
+        },
+        {
+          "code": "21",
+          "id": "jp-21",
+          "region": "chubu",
+          "name": {
+            "ja": "岐阜県",
+            "en": "Gifu"
+          },
+          "capital": {
+            "ja": "岐阜市",
+            "en": "Gifu"
+          },
+          "decoys": [
+            {
+              "ja": "大垣市",
+              "en": "Ogaki"
+            },
+            {
+              "ja": "高山市",
+              "en": "Takayama"
+            },
+            {
+              "ja": "各務原市",
+              "en": "Kakamigahara"
+            }
+          ],
+          "trivia": {
+            "ja": "世界遺産の白川郷があり、高山市は日本一広い面積を持つ市です。",
+            "en": "Home to UNESCO-listed Shirakawa-go and Takayama, Japan's largest city by area."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 490.4,
+            "y": 650.5
+          },
+          "path": "M 490.5 615.5 L 495.5 610.4 L 497.7 612.1 L 499.6 610.1 L 502.6 610 L 502.8 612.3 L 506.5 610.2 L 507.3 612.2 L 512.4 612.4 L 518.8 617.3 L 518.9 620.4 L 515.4 624.5 L 516.4 627.4 L 514.4 629.3 L 514.3 631.1 L 517.3 633.1 L 516.4 636.9 L 510.7 644 L 506 644.1 L 503.4 648.6 L 509.8 651.9 L 513.5 657.6 L 512.5 661 L 518.2 666.8 L 516.3 670.5 L 518.3 673.2 L 515.4 673.3 L 516.8 677 L 514.8 680.1 L 508.4 683.7 L 502.6 679.7 L 497.4 682 L 491.7 679.6 L 490 675.3 L 486.7 673 L 487.4 671.8 L 479.7 675.9 L 476.7 675.1 L 472.2 682.6 L 471.8 689 L 470.7 687.1 L 469.2 688 L 465.3 681.7 L 460.9 684.1 L 457.8 682.5 L 461 673.9 L 458.2 668.1 L 458.8 665.6 L 457.5 663.8 L 454.9 664.6 L 455.1 660.5 L 452.8 658.3 L 455.4 651 L 457.7 649.8 L 463.9 652.5 L 464.8 650.3 L 477.6 649.6 L 479.6 646.1 L 479.2 643.8 L 474.6 637.9 L 476.4 628.1 L 480.6 622.8 L 477.7 619.8 L 479.6 619.4 L 481.5 615.7 L 481.7 617.2 L 485.2 617 L 486.5 621.3 L 490.2 618 Z"
+        },
+        {
+          "code": "22",
+          "id": "jp-22",
+          "region": "chubu",
+          "name": {
+            "ja": "静岡県",
+            "en": "Shizuoka"
+          },
+          "capital": {
+            "ja": "静岡市",
+            "en": "Shizuoka"
+          },
+          "decoys": [
+            {
+              "ja": "浜松市",
+              "en": "Hamamatsu"
+            },
+            {
+              "ja": "沼津市",
+              "en": "Numazu"
+            },
+            {
+              "ja": "富士市",
+              "en": "Fuji"
+            }
+          ],
+          "trivia": {
+            "ja": "日本最高峰の富士山と日本一深い駿河湾を擁し、緑茶の名産地です。",
+            "en": "Home to Mt. Fuji, Japan's deepest bay (Suruga), and famed green tea fields."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 551.5,
+            "y": 695.8
+          },
+          "path": "M 546.4 658.8 L 548.8 666.4 L 547.9 677.3 L 549.7 678.9 L 553.2 678.1 L 555.1 685 L 557.1 686.4 L 559.6 686.9 L 561.6 685 L 560.6 678.3 L 561.6 672.6 L 563.9 670.6 L 565.3 673.7 L 567.9 673.4 L 568.7 675.8 L 584.2 673.3 L 585 677.4 L 582.9 683 L 585.5 688 L 589.5 688.5 L 587.4 693.5 L 588.9 694.1 L 588.7 698.3 L 591.2 700.6 L 586.4 710.5 L 584 712 L 583.5 716.9 L 581.6 716 L 576.5 720.2 L 571.5 715 L 573.3 711.4 L 572.1 707.5 L 572.3 703.6 L 573.9 702.2 L 573.5 695.8 L 578.8 695.8 L 579.6 694 L 575.8 690.5 L 568.9 688.3 L 562.7 690.9 L 559.7 695 L 560.1 697.7 L 560.2 695.9 L 561.6 696.1 L 560.7 697.8 L 553.1 701.8 L 550.4 710.3 L 546.8 712.8 L 545.4 716.2 L 546.8 720.6 L 538.9 716.9 L 526.2 717.7 L 511 716 L 511.2 707.9 L 518.6 703.2 L 521.8 698.5 L 522.3 694.8 L 526.3 690.6 L 527.6 684.4 L 542.7 675 L 541.7 670.4 L 543.6 669.1 L 542.8 664.1 L 545.1 662.7 Z"
+        },
+        {
+          "code": "23",
+          "id": "jp-23",
+          "region": "chubu",
+          "name": {
+            "ja": "愛知県",
+            "en": "Aichi"
+          },
+          "capital": {
+            "ja": "名古屋市",
+            "en": "Nagoya"
+          },
+          "decoys": [
+            {
+              "ja": "豊田市",
+              "en": "Toyota"
+            },
+            {
+              "ja": "岡崎市",
+              "en": "Okazaki"
+            },
+            {
+              "ja": "豊橋市",
+              "en": "Toyohashi"
+            }
+          ],
+          "trivia": {
+            "ja": "自動車産業を中心に製造品出荷額が40年以上連続で日本一です。",
+            "en": "Japan's top manufacturing hub for over 40 years, centered on the auto industry."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 497.9,
+            "y": 694.5
+          },
+          "path": "M 485.8 672.4 L 487.4 671.8 L 486.7 673 L 490 675.3 L 491.7 679.6 L 495.7 680.2 L 496.7 681.9 L 502.6 679.7 L 508.4 683.7 L 515.1 679.8 L 514 681.9 L 515.6 685.2 L 520.6 683 L 528.1 684.3 L 526.4 686.1 L 527.6 687.8 L 525.9 688.9 L 526.3 690.6 L 522.3 694.8 L 521.8 698.5 L 518.6 703.2 L 511.2 707.9 L 511 716 L 488.6 721.6 L 491.3 716.7 L 493.4 718.3 L 501.4 712.6 L 502.5 715.7 L 502.6 713 L 504.7 712.8 L 503.2 712.5 L 503.7 709.7 L 502.1 708 L 498.1 707.2 L 495.9 710.6 L 495.8 709.3 L 489 709.9 L 485.4 707.2 L 486.9 699.2 L 483.6 710.3 L 486.4 714.7 L 480 710.7 L 481.3 706.4 L 479.1 703.7 L 479.1 698.8 L 482.7 691.9 L 481.3 691.4 L 480.3 694.8 L 479.5 692 L 479.9 695 L 477.9 693.8 L 477.8 696 L 476.7 695.6 L 475.5 692 L 472 688.9 L 472.2 682.6 L 476.7 675.1 L 479.7 675.9 Z"
+        },
+        {
+          "code": "24",
+          "id": "jp-24",
+          "region": "kansai",
+          "name": {
+            "ja": "三重県",
+            "en": "Mie"
+          },
+          "capital": {
+            "ja": "津市",
+            "en": "Tsu"
+          },
+          "decoys": [
+            {
+              "ja": "四日市市",
+              "en": "Yokkaichi"
+            },
+            {
+              "ja": "伊勢市",
+              "en": "Ise"
+            },
+            {
+              "ja": "鈴鹿市",
+              "en": "Suzuka"
+            }
+          ],
+          "trivia": {
+            "ja": "伊勢神宮や鈴鹿サーキットがあり、県庁所在地の「津」は世界一短い地名の一つです。",
+            "en": "Home to Ise Grand Shrine and Tsu, one of the shortest city names in the world."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 457.7,
+            "y": 724.9
+          },
+          "path": "M 465 681.7 L 469.2 688 L 470.7 687.1 L 475.5 692 L 476.8 695.4 L 470.9 697.2 L 470.1 699.8 L 471.7 700.5 L 465.3 711.3 L 464.8 715.7 L 466.4 716.1 L 465 719.7 L 470.5 720.8 L 478.9 727 L 479.6 725.8 L 481.8 727.7 L 481.7 730.3 L 484 729.4 L 483.5 733.4 L 482.3 732.5 L 478.7 733.9 L 481.2 735.3 L 483.3 734 L 481.9 735.7 L 482.9 739.2 L 480.4 740.9 L 476.5 740.1 L 477.3 739.1 L 479.8 740.2 L 481.1 739.6 L 479.7 738.3 L 481.3 738.6 L 478.3 736.2 L 477.7 738.5 L 476.2 736.9 L 476.3 738.3 L 472.6 738.7 L 474.6 735.4 L 472.4 736.4 L 472.8 735.2 L 471.3 735.2 L 472 736.4 L 470.3 737.3 L 472.2 736.9 L 468.7 740.3 L 467.1 739.3 L 468 738.1 L 466 738.9 L 466 740.7 L 463.8 739.1 L 464.5 741.4 L 463.7 740.3 L 462.9 741.4 L 464 741.9 L 462.8 742.5 L 462 740.4 L 461.3 742.5 L 455.1 743.9 L 453 745.9 L 453.3 748.5 L 454.7 748.6 L 453.9 750.3 L 451.6 749.8 L 452.5 747.8 L 449.3 750.8 L 453.1 754.2 L 451.3 754.4 L 452.6 756.9 L 449.7 755.3 L 448.8 756.9 L 450.7 758.4 L 448.2 758.9 L 448.2 760.3 L 446.7 759.5 L 440.1 771.3 L 437.9 771.3 L 432.6 765.9 L 432.5 763.4 L 434.5 762.9 L 434.4 759.9 L 438 759.4 L 438.4 757.2 L 440.1 757.3 L 440.5 753.2 L 444.5 753.8 L 444 743.9 L 445.9 740.6 L 444.1 737.8 L 445.8 736.9 L 442.9 732.4 L 444.2 729.9 L 449.5 729.2 L 450.6 726.5 L 450 724.5 L 447.6 725 L 447.1 722.7 L 445.1 723.5 L 441.9 721.5 L 443.1 718.2 L 441.5 716.6 L 443.7 715.8 L 440.5 709.2 L 443.9 707.8 L 445.7 705 L 443.7 704 L 444.9 702.6 L 451.6 705.2 L 457.2 702.4 L 460.8 693 L 461.4 687.3 L 459.2 685.8 L 459.5 684 Z"
+        },
+        {
+          "code": "25",
+          "id": "jp-25",
+          "region": "kansai",
+          "name": {
+            "ja": "滋賀県",
+            "en": "Shiga"
+          },
+          "capital": {
+            "ja": "大津市",
+            "en": "Otsu"
+          },
+          "decoys": [
+            {
+              "ja": "彦根市",
+              "en": "Hikone"
+            },
+            {
+              "ja": "草津市",
+              "en": "Kusatsu"
+            },
+            {
+              "ja": "長浜市",
+              "en": "Nagahama"
+            }
+          ],
+          "trivia": {
+            "ja": "日本最大の湖「琵琶湖」が県面積の約6分の1を占めています。",
+            "en": "Lake Biwa, Japan's largest lake, covers roughly one-sixth of Shiga."
+          },
+          "isSmall": true,
+          "center": {
+            "x": 446,
+            "y": 683.9
+          },
+          "path": "M 446.8 655.6 L 453.1 657.8 L 453.5 660.2 L 455.1 660.5 L 454.9 664.6 L 457.5 663.8 L 458.8 665.6 L 458.2 668.1 L 461 673.9 L 457.8 682.5 L 461.4 687.9 L 457.2 702.4 L 451.6 705.2 L 444.9 702.6 L 443.7 704 L 445.7 705 L 443.9 707.8 L 440.8 709.1 L 439.8 706.1 L 436.9 705.5 L 436.7 703.1 L 434.6 704.4 L 433.1 703.2 L 433.7 699.9 L 430.6 694.1 L 432.8 680.2 L 431.4 680.6 L 428.2 676.5 L 430.7 672.5 L 434.3 673 L 436.7 666.1 L 439.8 667.8 L 440.8 665.6 L 444.6 665.6 L 445 662.4 L 447.7 663.5 Z"
+        },
+        {
+          "code": "26",
+          "id": "jp-26",
+          "region": "kansai",
+          "name": {
+            "ja": "京都府",
+            "en": "Kyoto"
+          },
+          "capital": {
+            "ja": "京都市",
+            "en": "Kyoto"
+          },
+          "decoys": [
+            {
+              "ja": "宇治市",
+              "en": "Uji"
+            },
+            {
+              "ja": "舞鶴市",
+              "en": "Maizuru"
+            },
+            {
+              "ja": "亀岡市",
+              "en": "Kameoka"
+            }
+          ],
+          "trivia": {
+            "ja": "794年の平安京遷都以来、千年以上にわたり日本の文化の中心地として栄えました。",
+            "en": "Served as Japan's imperial capital for over a thousand years since 794."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 412.3,
+            "y": 681.4
+          },
+          "path": "M 393.2 665.1 L 387.8 666.6 L 384.4 662.1 L 385 658 L 388.3 658.4 L 395.5 653.1 L 402.1 650.8 L 406.2 655.8 L 400.7 665.1 L 403.7 661.5 L 404.6 663.7 L 403.1 665.2 L 407.3 666.3 L 406.6 670.2 L 408.1 667.7 L 410.5 668.6 L 410.5 666.4 L 408 667.1 L 407.9 664.3 L 411.9 663.4 L 413.6 661.2 L 413.2 663.3 L 414.8 663.9 L 413 665.9 L 414.3 667.1 L 413.5 669.3 L 416.7 672 L 416.8 674.5 L 425.1 676.6 L 428.4 675.9 L 431.4 680.6 L 432.7 679.8 L 430.9 696.1 L 433.7 699.9 L 433.1 703.2 L 434.6 704.4 L 436.7 703.1 L 436.9 705.5 L 440.9 707.3 L 440.1 708.8 L 442.2 712.2 L 440.9 714.1 L 436 711.1 L 434.3 713.9 L 427.8 712.8 L 427.3 708.3 L 423.9 702.8 L 420.3 701.1 L 420.9 698.5 L 419 698.5 L 419.4 701.3 L 417.5 701.8 L 414.6 699.8 L 414.9 697.3 L 409.8 696.2 L 410.1 689.3 L 405 688.3 L 404.6 686.4 L 400.4 686.7 L 399 681.5 L 396.6 681.2 L 394.6 682.9 L 387.8 678.5 L 388.2 672.8 L 390.9 674.1 L 393.7 672.8 Z"
+        },
+        {
+          "code": "27",
+          "id": "jp-27",
+          "region": "kansai",
+          "name": {
+            "ja": "大阪府",
+            "en": "Osaka"
+          },
+          "capital": {
+            "ja": "大阪市",
+            "en": "Osaka"
+          },
+          "decoys": [
+            {
+              "ja": "堺市",
+              "en": "Sakai"
+            },
+            {
+              "ja": "東大阪市",
+              "en": "Higashiosaka"
+            },
+            {
+              "ja": "豊中市",
+              "en": "Toyonaka"
+            }
+          ],
+          "trivia": {
+            "ja": "全国で2番目に小さい面積ながら、西日本最大の経済・グルメ都市圏を形成します。",
+            "en": "Japan's second-smallest prefecture by area yet western Japan's economic heart."
+          },
+          "isSmall": true,
+          "center": {
+            "x": 415.9,
+            "y": 718.6
+          },
+          "path": "M 409.2 694.2 L 409.8 696.2 L 415.1 697.5 L 414.6 699.8 L 417.5 701.8 L 419.4 701.3 L 419 698.5 L 420.9 698.5 L 420.3 701.1 L 422.4 701 L 427.3 708.3 L 422.7 719.8 L 424.2 721.2 L 422.7 723.5 L 424.1 731.5 L 415.8 735.7 L 414.7 734.2 L 396.7 739.5 L 395.9 737 L 401.9 735.2 L 409.5 727.7 L 409.6 724.3 L 410.2 725.8 L 412.2 724.3 L 412.9 722.8 L 411.2 722.6 L 410.8 720.3 L 411.7 722.1 L 413.9 721.2 L 411.9 720.7 L 413.1 717.7 L 411.3 717.3 L 410.8 714.8 L 413.5 712.5 L 411.4 707.4 L 412.8 702.8 L 411.5 702.2 L 413.9 701 L 408 698.9 L 407.3 694.8 Z"
+        },
+        {
+          "code": "28",
+          "id": "jp-28",
+          "region": "kansai",
+          "name": {
+            "ja": "兵庫県",
+            "en": "Hyogo"
+          },
+          "capital": {
+            "ja": "神戸市",
+            "en": "Kobe"
+          },
+          "decoys": [
+            {
+              "ja": "姫路市",
+              "en": "Himeji"
+            },
+            {
+              "ja": "尼崎市",
+              "en": "Amagasaki"
+            },
+            {
+              "ja": "西宮市",
+              "en": "Nishinomiya"
+            }
+          ],
+          "trivia": {
+            "ja": "日本海と瀬戸内海の両方に面し、明石市を日本標準時子午線（東経135度）が通ります。",
+            "en": "Faces both the Sea of Japan and Seto Inland Sea; Japan Standard Time passes through Akashi."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 382.9,
+            "y": 691.3
+          },
+          "path": "M 385 658 L 384.4 662.1 L 387.8 666.6 L 393.1 665 L 393.5 666.8 L 393.7 672.8 L 390.9 674.1 L 388.2 672.8 L 387.8 678.5 L 394.6 682.9 L 396.6 681.2 L 399 681.5 L 400.4 686.7 L 404.6 686.4 L 405 688.3 L 410.1 689.3 L 410.6 692.4 L 407.3 694.8 L 408 698.9 L 413.9 701.2 L 411.5 702.2 L 412.8 702.8 L 411.4 707.4 L 413.5 712.5 L 410.3 715.6 L 410.7 714.5 L 409.3 715.6 L 406.9 712.9 L 400.5 715.3 L 400.2 717.4 L 394.3 718.8 L 389.7 717.6 L 384 713.3 L 383 714.1 L 379.2 710.5 L 374.5 710.3 L 374.8 709.3 L 374.3 710.5 L 373.2 709.5 L 370.7 711 L 368.6 709.6 L 366 711.2 L 365.6 708.1 L 365.5 710.6 L 363 712.8 L 360.5 711.4 L 358.7 713.2 L 358.5 708.5 L 355.9 707 L 357.4 702.3 L 355.5 700.5 L 357 697.1 L 356.1 695.6 L 358.4 694.3 L 360.9 688.3 L 362.9 688.1 L 361.8 683.7 L 368 680.5 L 367.9 676 L 366 674.6 L 363.5 663.6 L 361 660.6 L 369.1 657.3 L 373.2 659.1 L 380 657 L 383.7 658.9 Z M 381.1 730.4 L 391.5 719.8 L 392.6 721.7 L 386.3 730.9 L 386.3 735.2 L 389.1 739.8 L 378.3 744.3 L 376.9 742.4 L 378 740.5 L 374.9 741.3 L 374.7 738.2 L 376.3 736.1 L 378.3 736.1 Z"
+        },
+        {
+          "code": "29",
+          "id": "jp-29",
+          "region": "kansai",
+          "name": {
+            "ja": "奈良県",
+            "en": "Nara"
+          },
+          "capital": {
+            "ja": "奈良市",
+            "en": "Nara"
+          },
+          "decoys": [
+            {
+              "ja": "橿原市",
+              "en": "Kashihara"
+            },
+            {
+              "ja": "生駒市",
+              "en": "Ikoma"
+            },
+            {
+              "ja": "天理市",
+              "en": "Tenri"
+            }
+          ],
+          "trivia": {
+            "ja": "法隆寺や東大寺など、国宝建造物の数が全国トップクラスです。",
+            "en": "Home to Horyuji and Todaiji, boasting among the most National Treasure buildings."
+          },
+          "isSmall": true,
+          "center": {
+            "x": 433.1,
+            "y": 736.8
+          },
+          "path": "M 425.7 709.7 L 427.8 712.8 L 432.3 714.1 L 434.3 713.9 L 436 711.1 L 440.2 714 L 442.2 712.2 L 443.7 715.8 L 441.5 716.6 L 443.1 718.2 L 441.9 721.5 L 445.1 723.5 L 447.1 722.7 L 447.6 725 L 450 724.5 L 450.6 726.5 L 449.5 729.2 L 444.2 729.9 L 442.9 732.4 L 445.8 736.9 L 444.1 737.8 L 445.9 740.6 L 444 743.9 L 444.5 753.8 L 440.5 753.2 L 438.8 755.7 L 436 756.4 L 434.4 758.3 L 435.2 760 L 433.1 759.9 L 433.4 763.5 L 430.3 760.7 L 427.8 762 L 424.5 760.9 L 421.2 762.7 L 420.3 760.6 L 422 755.8 L 417.4 750.9 L 422.6 742.6 L 426.5 742 L 423.8 739 L 422.7 733 L 424.5 729 L 422.7 723.5 L 424.2 721.2 L 422.7 719.8 Z"
+        },
+        {
+          "code": "30",
+          "id": "jp-30",
+          "region": "kansai",
+          "name": {
+            "ja": "和歌山県",
+            "en": "Wakayama"
+          },
+          "capital": {
+            "ja": "和歌山市",
+            "en": "Wakayama"
+          },
+          "decoys": [
+            {
+              "ja": "田辺市",
+              "en": "Tanabe"
+            },
+            {
+              "ja": "橋本市",
+              "en": "Hashimoto"
+            },
+            {
+              "ja": "新宮市",
+              "en": "Shingu"
+            }
+          ],
+          "trivia": {
+            "ja": "みかんと梅の生産量が日本一で、本州最南端の潮岬があります。",
+            "en": "Japan's top producer of mikan oranges and plums, plus Honshu's southernmost cape."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 415.5,
+            "y": 760.4
+          },
+          "path": "M 416.9 734.8 L 422.7 733 L 423.8 739 L 426.5 741.7 L 425.5 743.2 L 422.6 742.6 L 417.7 749.6 L 422 755.8 L 420.3 760.6 L 421.2 762.7 L 424.5 760.9 L 432.2 761.4 L 432.6 765.9 L 436.7 770.7 L 440.1 771.3 L 438.6 775.7 L 436.5 776.2 L 436 778.2 L 437.5 779.6 L 429.8 784.3 L 429.3 787.9 L 427.6 787.9 L 428 785.2 L 419.9 784.4 L 412.9 781.4 L 410.3 779 L 410.3 776.2 L 407.3 774.4 L 410.6 771.5 L 402.7 768 L 398.3 762.1 L 394.1 762.3 L 394.7 759.3 L 396.9 757.6 L 394.6 756.7 L 399.7 753.4 L 395.2 751 L 396.9 748.3 L 398.3 748.8 L 397.4 747.4 L 401.4 746.5 L 394.3 740 L 394.9 737.6 L 398.8 739.3 L 401.4 737.4 L 405.5 737.9 L 407.7 735.8 Z"
+        },
+        {
+          "code": "31",
+          "id": "jp-31",
+          "region": "chugoku",
+          "name": {
+            "ja": "鳥取県",
+            "en": "Tottori"
+          },
+          "capital": {
+            "ja": "鳥取市",
+            "en": "Tottori"
+          },
+          "decoys": [
+            {
+              "ja": "米子市",
+              "en": "Yonago"
+            },
+            {
+              "ja": "倉吉市",
+              "en": "Kurayoshi"
+            },
+            {
+              "ja": "境港市",
+              "en": "Sakaiminato"
+            }
+          ],
+          "trivia": {
+            "ja": "広大な鳥取砂丘で知られ、二十世紀梨や松葉ガニの名産地です。",
+            "en": "Famed for the Tottori Sand Dunes, Nijisseiki pears, and snow crabs."
+          },
+          "isSmall": true,
+          "center": {
+            "x": 336.1,
+            "y": 675.3
+          },
+          "path": "M 361 660.6 L 363.5 663.6 L 366 674.6 L 367.9 676 L 368 680.5 L 365.5 682.9 L 362.1 682 L 358.7 685 L 355.8 684.4 L 351.5 686.8 L 349.9 680.4 L 343.7 678.7 L 343.9 676.2 L 339.9 677.2 L 335.1 682.2 L 330.9 678 L 323.7 676.5 L 322 682.3 L 319.4 683.4 L 320.4 686.1 L 314.1 686.2 L 314.4 690.1 L 309.4 690.7 L 308 693.4 L 306.9 692.2 L 301.6 692.8 L 302.2 688.5 L 304.4 686.8 L 302.4 683.9 L 310 681 L 309.1 678 L 310.5 672.8 L 305.7 668.4 L 305.5 664.6 L 307.8 664.3 L 307.8 667.4 L 314 670.1 L 322.4 665.5 L 332.2 667.3 L 343.6 665.1 L 347 666.1 L 355.1 664.3 Z"
+        },
+        {
+          "code": "32",
+          "id": "jp-32",
+          "region": "chugoku",
+          "name": {
+            "ja": "島根県",
+            "en": "Shimane"
+          },
+          "capital": {
+            "ja": "松江市",
+            "en": "Matsue"
+          },
+          "decoys": [
+            {
+              "ja": "出雲市",
+              "en": "Izumo"
+            },
+            {
+              "ja": "浜田市",
+              "en": "Hamada"
+            },
+            {
+              "ja": "益田市",
+              "en": "Masuda"
+            }
+          ],
+          "trivia": {
+            "ja": "縁結びで有名な出雲大社や、世界遺産の石見銀山遺跡があります。",
+            "en": "Home to Izumo Taisha shrine and the UNESCO-listed Iwami Ginzan silver mine."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 272.2,
+            "y": 695.8
+          },
+          "path": "M 306.8 664.4 L 304.6 665.8 L 310.5 672.8 L 309.1 678 L 310 681 L 302.4 683.9 L 304.4 686.8 L 302.2 688.5 L 301.8 692.4 L 296.6 692.8 L 294.6 690.9 L 292.6 692.4 L 288.9 690.8 L 282.8 699.2 L 279.8 699.7 L 277.4 702.4 L 280.6 703.8 L 280.4 706.1 L 276.5 706 L 272.7 708.9 L 267.8 707.4 L 265.9 709.8 L 262.1 708.5 L 261.2 709.9 L 258.5 708.2 L 257.5 711.5 L 253.1 714 L 254.6 715.4 L 252.9 721.3 L 249.1 724.9 L 250.1 728.1 L 246.7 730.4 L 247.5 733.7 L 244.8 737.5 L 243 735.6 L 238.7 737.7 L 236.1 735.9 L 236.9 729.9 L 232.3 729.9 L 230.8 725.9 L 233.7 721.6 L 231.9 715.6 L 239.4 713.9 L 247.2 704.6 L 249.4 704.4 L 252.3 699.6 L 261.7 693.5 L 266.9 685.6 L 277 679.9 L 279.3 674.7 L 277.1 671.2 L 283 670.5 L 281.9 669.1 L 288.5 666.6 L 293.4 666.5 L 293.5 664.8 L 296.3 665 L 297.3 662.7 L 299.7 662.7 L 299.3 661.2 L 302.3 663.8 L 305.5 662.5 L 310.7 663.3 Z M 307 628.1 L 306.8 626.4 L 303.8 625 L 303.7 620.5 L 304.9 621 L 305.8 618.1 L 308.6 616.9 L 313.6 621.6 L 312.8 625.4 L 311.4 626 L 311.6 624.3 L 309.8 625.8 L 311.4 627.5 L 308.5 626.4 Z"
+        },
+        {
+          "code": "33",
+          "id": "jp-33",
+          "region": "chugoku",
+          "name": {
+            "ja": "岡山県",
+            "en": "Okayama"
+          },
+          "capital": {
+            "ja": "岡山市",
+            "en": "Okayama"
+          },
+          "decoys": [
+            {
+              "ja": "倉敷市",
+              "en": "Kurashiki"
+            },
+            {
+              "ja": "津山市",
+              "en": "Tsuyama"
+            },
+            {
+              "ja": "総社市",
+              "en": "Soja"
+            }
+          ],
+          "trivia": {
+            "ja": "降水量が少なく「晴れの国」と呼ばれ、白桃やマスカットの産地です。",
+            "en": "Nicknamed the \"Land of Sunshine\" and prized for white peaches and muscat grapes."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 334.2,
+            "y": 702.3
+          },
+          "path": "M 343.9 676.2 L 343.7 678.7 L 349.9 680.4 L 351.5 686.8 L 362.5 682.3 L 361.5 684.6 L 362.9 688.1 L 360.9 688.3 L 358.4 694.3 L 356.1 695.6 L 357 697.1 L 355.4 700 L 357.4 702.3 L 355.4 705.6 L 358.5 708.5 L 358.7 713.2 L 354.9 713.6 L 352.1 712 L 352.8 713.9 L 355 714.4 L 349 720.9 L 340.6 720.4 L 345.4 721.7 L 343.4 725.4 L 341.3 724.7 L 340 729 L 335.2 727.7 L 334.6 730.3 L 333 729.9 L 330.6 724.7 L 329.6 726.4 L 330.8 727.9 L 328.9 727.4 L 328.3 723.8 L 328 725.7 L 326.8 725 L 321.1 728.4 L 318.4 725.3 L 320.4 728.8 L 317.9 729.6 L 316.5 722.9 L 313.5 719 L 314.4 716.1 L 312.3 712.5 L 313.2 708.3 L 309.4 703.3 L 310.5 696.5 L 307.9 693.8 L 308.9 691.2 L 314.4 690.1 L 314.7 685.9 L 320.4 686.1 L 319.4 683.4 L 322 682.3 L 323.7 676.5 L 330.9 678 L 335.1 682.2 L 339.9 677.2 Z"
+        },
+        {
+          "code": "34",
+          "id": "jp-34",
+          "region": "chugoku",
+          "name": {
+            "ja": "広島県",
+            "en": "Hiroshima"
+          },
+          "capital": {
+            "ja": "広島市",
+            "en": "Hiroshima"
+          },
+          "decoys": [
+            {
+              "ja": "福山市",
+              "en": "Fukuyama"
+            },
+            {
+              "ja": "呉市",
+              "en": "Kure"
+            },
+            {
+              "ja": "尾道市",
+              "en": "Onomichi"
+            }
+          ],
+          "trivia": {
+            "ja": "厳島神社と原爆ドームの2つの世界遺産を有し、牡蠣とレモンの生産量日本一です。",
+            "en": "Home to two UNESCO sites and Japan's top producer of oysters and lemons."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 284.9,
+            "y": 718.6
+          },
+          "path": "M 288.2 691.4 L 289.8 690.7 L 292.6 692.4 L 294.6 690.9 L 296.6 692.8 L 307.1 692.2 L 310.5 696.5 L 309.2 702.6 L 313.2 708.3 L 312.3 712.5 L 314.4 716.1 L 313.5 719 L 316.8 724.1 L 316.4 729.3 L 314.7 727.4 L 315.8 730.6 L 314.5 729.9 L 311.7 734 L 308.6 731.9 L 306.8 732.5 L 308.2 731.2 L 307.1 729.6 L 306.3 731.3 L 299.1 732.3 L 298.8 735.1 L 296.9 736 L 290.8 735.7 L 287.7 738.3 L 286.1 736.9 L 284.7 739.2 L 283.2 738.9 L 283.5 741.3 L 277.8 743.5 L 275.6 741.9 L 272.8 744 L 273.7 741.2 L 271.6 740.3 L 270.5 735.7 L 272 734.2 L 264.2 734.3 L 258 740.3 L 258.7 743 L 256.3 743.4 L 256.7 742 L 253.8 741.5 L 253 735.9 L 250.2 734.5 L 250.7 729.5 L 248.6 726 L 252.9 721.3 L 254.6 715.4 L 253.1 714 L 257.5 711.5 L 258.5 708.2 L 261.2 709.9 L 262.1 708.5 L 265.9 709.8 L 267.8 707.4 L 272.7 708.9 L 276.5 706 L 280.4 706.1 L 280.6 703.8 L 277.4 702.4 L 279.8 699.7 L 282.8 699.2 Z M 267.5 747.8 L 268.9 745.1 L 268 743.9 L 267.5 745.2 L 264.8 740.2 L 267.2 740.4 L 269.6 743.2 L 269.4 741 L 267.7 740.6 L 267.8 738.7 L 269.9 738.1 L 270.4 747 Z"
+        },
+        {
+          "code": "35",
+          "id": "jp-35",
+          "region": "chugoku",
+          "name": {
+            "ja": "山口県",
+            "en": "Yamaguchi"
+          },
+          "capital": {
+            "ja": "山口市",
+            "en": "Yamaguchi"
+          },
+          "decoys": [
+            {
+              "ja": "下関市",
+              "en": "Shimonoseki"
+            },
+            {
+              "ja": "宇部市",
+              "en": "Ube"
+            },
+            {
+              "ja": "岩国市",
+              "en": "Iwakuni"
+            }
+          ],
+          "trivia": {
+            "ja": "本州最西端に位置し、日本最大級のカルスト台地「秋吉台」があります。",
+            "en": "Located at Honshu's western tip, featuring the vast Akiyoshidai karst plateau."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 225.3,
+            "y": 743
+          },
+          "path": "M 231.9 715.6 L 233.7 721.6 L 230.8 725.9 L 232.3 729.9 L 236.9 729.9 L 236.1 735.9 L 238.7 737.7 L 243 735.6 L 244.8 737.5 L 247.5 733.7 L 246.7 730.4 L 250 728 L 250.2 734.5 L 253 735.9 L 253.8 741.5 L 256.7 742 L 256.3 743.4 L 258.7 743 L 258.7 746.7 L 256.5 748.3 L 257.1 755.1 L 255.7 757.5 L 252.5 758.1 L 254.4 764.3 L 252.5 765.1 L 252.6 762.5 L 249 760.6 L 249.6 759.7 L 248 761 L 245.4 760.1 L 240.3 754.9 L 236.9 756 L 237.7 757.2 L 235.4 756.7 L 238.5 753.6 L 236.4 753.5 L 237.1 751.8 L 234.5 752.5 L 234.9 751.2 L 228.1 754.1 L 227.4 752.8 L 224.7 755.4 L 221.5 753.1 L 219.7 756.3 L 218.8 754.4 L 217.7 756.2 L 218.7 754 L 217.2 752.4 L 215.7 757.3 L 211.5 759.8 L 209.9 759.5 L 210.2 758.1 L 207.2 759.3 L 206.8 755.5 L 200.5 752 L 194.1 760.3 L 192.6 758.3 L 194.7 758.4 L 194.4 751.9 L 191.9 748.9 L 195.3 743 L 192.3 738.6 L 193.9 734.2 L 195.1 735.4 L 200.3 733.7 L 199.3 731.7 L 195.4 732.4 L 197.3 729.5 L 199.6 731.3 L 205 731 L 206.1 733.6 L 208.2 732.2 L 209 733.7 L 209.5 732.4 L 213.4 733 L 214.9 730.9 L 218.7 730.5 L 217.8 728.5 L 220.9 727 L 220.6 724.6 L 224.6 722.5 L 225.5 719.4 L 227.7 718.9 L 227.7 716.7 L 229.9 717.9 Z M 256.8 763.6 L 255.2 759.8 L 257.1 757.3 L 260.6 757.9 L 262.7 761 L 266.9 758.1 L 269.5 758.2 L 264.8 760.5 L 264.8 763.3 L 262.6 763.6 L 263.1 762.1 L 260.6 761 L 260.3 762.8 Z"
+        },
+        {
+          "code": "36",
+          "id": "jp-36",
+          "region": "shikoku",
+          "name": {
+            "ja": "徳島県",
+            "en": "Tokushima"
+          },
+          "capital": {
+            "ja": "徳島市",
+            "en": "Tokushima"
+          },
+          "decoys": [
+            {
+              "ja": "鳴門市",
+              "en": "Naruto"
+            },
+            {
+              "ja": "阿南市",
+              "en": "Anan"
+            },
+            {
+              "ja": "吉野川市",
+              "en": "Yoshinogawa"
+            }
+          ],
+          "trivia": {
+            "ja": "鳴門の渦潮や阿波おどりで知られ、すだちの生産量は全国の9割以上です。",
+            "en": "Known for the Naruto whirlpools, Awa Odori dance, and over 90% of Japan's sudachi."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 354.6,
+            "y": 759.8
+          },
+          "path": "M 364.4 743.2 L 371.3 741.4 L 371.3 743.4 L 374.1 744.8 L 371.6 754.6 L 372.4 756.3 L 373.8 754.7 L 377.2 759.6 L 373.5 763.6 L 379.3 764.9 L 362.3 775.2 L 360.7 779.1 L 359.2 779.4 L 360.7 779.6 L 358.2 779.9 L 358.3 781.6 L 352.5 780.7 L 350.4 776.8 L 352 775.7 L 351.6 773.6 L 346 773.2 L 344.8 765.3 L 341.3 764.9 L 339 767.4 L 335.4 764.3 L 331 764.8 L 327 762.9 L 327.7 754.6 L 332.5 750.8 L 340.2 748.6 L 343.1 751 L 345.6 748.4 L 349.1 748.4 L 351.6 745 L 360 744.5 L 363.1 746.2 Z"
+        },
+        {
+          "code": "37",
+          "id": "jp-37",
+          "region": "shikoku",
+          "name": {
+            "ja": "香川県",
+            "en": "Kagawa"
+          },
+          "capital": {
+            "ja": "高松市",
+            "en": "Takamatsu"
+          },
+          "decoys": [
+            {
+              "ja": "丸亀市",
+              "en": "Marugame"
+            },
+            {
+              "ja": "坂出市",
+              "en": "Sakaide"
+            },
+            {
+              "ja": "観音寺市",
+              "en": "Kanonji"
+            }
+          ],
+          "trivia": {
+            "ja": "日本で最も面積が小さい都道府県で、讃岐うどんの本場として親しまれます。",
+            "en": "Japan's smallest prefecture by area and the famous home of Sanuki udon."
+          },
+          "isSmall": true,
+          "center": {
+            "x": 341.9,
+            "y": 742.7
+          },
+          "path": "M 349.7 746.5 L 349.1 748.4 L 345.6 748.4 L 343.1 751 L 340.2 748.6 L 335.2 749.6 L 327.7 754.6 L 323.8 752.8 L 325.6 751.1 L 326.2 744 L 321.9 740.1 L 327.4 740.9 L 327.5 742.4 L 335 736.5 L 334.5 734.7 L 336.3 734.5 L 335.2 736.4 L 337.7 735.5 L 338.2 733 L 347 735.1 L 347.6 732.9 L 349.1 734.3 L 349.7 732 L 351.2 736.3 L 353.3 733.8 L 356 735.7 L 355.8 738.8 L 361.4 740.1 L 364.4 743.2 L 363.4 746.1 L 360 744.5 L 351.6 745 Z M 359.2 722.5 L 360.8 722.6 L 359.5 730 L 358.6 728.6 L 356.6 729.3 L 358.4 728.6 L 357.5 727.3 L 354.4 731.1 L 354.2 727.3 L 350 727.9 L 351.9 726.9 L 351.5 724.5 Z"
+        },
+        {
+          "code": "38",
+          "id": "jp-38",
+          "region": "shikoku",
+          "name": {
+            "ja": "愛媛県",
+            "en": "Ehime"
+          },
+          "capital": {
+            "ja": "松山市",
+            "en": "Matsuyama"
+          },
+          "decoys": [
+            {
+              "ja": "今治市",
+              "en": "Imabari"
+            },
+            {
+              "ja": "新居浜市",
+              "en": "Niihama"
+            },
+            {
+              "ja": "宇和島市",
+              "en": "Uwajima"
+            }
+          ],
+          "trivia": {
+            "ja": "日本最古級の道後温泉や今治タオル、柑橘類の豊かな品種で有名です。",
+            "en": "Home to ancient Dogo Onsen, Imabari towels, and dozens of citrus varieties."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 287.9,
+            "y": 778.2
+          },
+          "path": "M 272.4 776.3 L 278.7 772.3 L 280.6 769.1 L 280.6 761.9 L 283.1 760.6 L 283.7 755.4 L 291.2 751.4 L 291.5 749 L 289.8 748.5 L 292.2 747 L 300.7 759.7 L 310.4 755.7 L 319.7 757 L 323.8 752.8 L 328 754.9 L 328.2 760.2 L 326.8 762.2 L 321.6 762.1 L 319 765.2 L 308.4 765.1 L 306.4 767.9 L 304.3 767.3 L 300.6 775 L 298.7 775.4 L 298.1 781.8 L 295.7 785.4 L 285.9 786.3 L 290 795.1 L 285.1 797.3 L 284.2 801.2 L 280.4 805.1 L 276.7 802.7 L 278.9 807.4 L 279.8 816 L 275.7 818.1 L 275.8 816.1 L 273.3 816.2 L 274.2 817.1 L 271.6 815.9 L 270.8 817.8 L 272.2 818 L 270.5 818.9 L 269 816.6 L 271.1 815.6 L 269.5 814.8 L 270.8 813.8 L 270.7 815.1 L 273.5 815.4 L 271.5 814.4 L 270 810.2 L 266.5 809.9 L 266.7 811.5 L 265.1 811.8 L 266.8 808.9 L 270.1 809.8 L 268.4 805.9 L 271 805.6 L 268.1 805.2 L 267.6 803.3 L 269.2 803.2 L 266.4 801.3 L 268.9 800.9 L 270.2 803.6 L 271.7 803.3 L 270.4 801.8 L 271.5 800.8 L 273.8 800.3 L 271.9 798.8 L 273 797.5 L 269.4 798.4 L 272 794.9 L 264.7 794.8 L 267.1 792.5 L 267 791 L 265.3 792.2 L 265.1 790.9 L 266.8 787.5 L 265.3 787.6 L 267.1 786.4 L 263.9 785 L 262.1 787.1 L 261.3 785.7 L 254.2 791.6 L 251.8 792.2 L 252.6 790.8 L 251.5 790.8 L 247.4 793.3 L 252.7 788.9 L 254.8 789.4 L 254.4 787.8 L 259.4 787.2 L 259.3 785.8 L 267 781.7 Z M 293.1 744.2 L 292.3 743.1 L 294.8 740.6 L 293.3 740 L 296.2 738.1 L 297.8 742.5 Z"
+        },
+        {
+          "code": "39",
+          "id": "jp-39",
+          "region": "shikoku",
+          "name": {
+            "ja": "高知県",
+            "en": "Kochi"
+          },
+          "capital": {
+            "ja": "高知市",
+            "en": "Kochi"
+          },
+          "decoys": [
+            {
+              "ja": "四万十市",
+              "en": "Shimanto"
+            },
+            {
+              "ja": "南国市",
+              "en": "Nankoku"
+            },
+            {
+              "ja": "室戸市",
+              "en": "Muroto"
+            }
+          ],
+          "trivia": {
+            "ja": "森林率が約84%と全国1位で、「日本最後の清流」四万十川が流れます。",
+            "en": "Japan's most forested prefecture (~84%) and home to the clear Shimanto River."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 312.8,
+            "y": 788.5
+          },
+          "path": "M 323.1 763 L 326.1 762.1 L 331 764.8 L 335.4 764.3 L 339 767.4 L 341.3 764.9 L 344.8 765.3 L 346 773.2 L 351.6 773.6 L 352 775.7 L 350.4 776.8 L 352.5 780.7 L 358 781.2 L 353.2 790.3 L 351.7 799.1 L 340 785 L 330.2 782.1 L 322.2 784.2 L 322 781.2 L 321.3 783.2 L 322.7 784.5 L 311.9 789.1 L 314.4 789.2 L 315.1 787.8 L 317.1 788.9 L 311.5 790.1 L 310.4 792.6 L 308.9 789.7 L 306.2 794.4 L 307.7 798.2 L 305.1 802.6 L 305.7 804.3 L 303.2 804.4 L 299.5 811.7 L 296.9 810.9 L 295.6 812.2 L 295.5 819.8 L 292.6 821.3 L 296 828.9 L 293.4 828.6 L 293.5 825.8 L 291.9 825.3 L 289.3 825.1 L 288.7 826.5 L 288.4 825.1 L 285.1 827.6 L 281.1 824.6 L 277.2 826.7 L 278.5 821.5 L 281.6 819.9 L 280.9 817.3 L 278.4 817.4 L 280.1 814.6 L 276.7 802.7 L 280.4 805.1 L 284.2 801.2 L 285.1 797.3 L 290.2 794.6 L 285.7 786.5 L 295.7 785.4 L 298.1 781.8 L 298.7 775.4 L 300.6 775 L 304.3 767.3 L 306.4 767.9 L 308.4 765.1 L 319 765.2 L 321 762.4 Z"
+        },
+        {
+          "code": "40",
+          "id": "jp-40",
+          "region": "kyushu",
+          "name": {
+            "ja": "福岡県",
+            "en": "Fukuoka"
+          },
+          "capital": {
+            "ja": "福岡市",
+            "en": "Fukuoka"
+          },
+          "decoys": [
+            {
+              "ja": "北九州市",
+              "en": "Kitakyushu"
+            },
+            {
+              "ja": "久留米市",
+              "en": "Kurume"
+            },
+            {
+              "ja": "飯塚市",
+              "en": "Iizuka"
+            }
+          ],
+          "trivia": {
+            "ja": "福岡市と北九州市の2つの政令指定都市を擁する九州の玄関口です。",
+            "en": "Gateway to Kyushu with two ordinance-designated cities: Fukuoka and Kitakyushu."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 182.6,
+            "y": 782.7
+          },
+          "path": "M 182.9 760 L 187.6 758.4 L 186.7 759.8 L 189.4 759.3 L 189.7 760.9 L 186.2 762.6 L 189 762.6 L 190.2 759.9 L 191.8 759.4 L 191.3 760.8 L 193.4 761.8 L 196.9 757.5 L 199.6 757.4 L 198.3 763.9 L 196.6 765.2 L 198.7 766 L 197.8 767.8 L 203.2 777.1 L 207.6 777.5 L 207.2 783.8 L 200.1 783.2 L 193.6 787.4 L 193.2 791.2 L 190.7 793.3 L 192.3 797.7 L 190.3 799.4 L 193.2 802.3 L 191.6 806.8 L 183.2 803.2 L 182.2 806.7 L 178.4 806.4 L 174.4 810.1 L 174.9 812.9 L 169.6 813 L 170.9 810 L 166.8 801.4 L 171.3 796.2 L 172.1 797.8 L 173.6 794 L 176.3 793.3 L 176.3 787.8 L 174.4 787.5 L 170.3 790.3 L 169.6 788.5 L 163.8 785.5 L 152.7 786.1 L 152.7 784.5 L 157.8 782.1 L 158.4 780.8 L 156.1 781.6 L 156.9 780.3 L 154.8 779.4 L 157.5 778.8 L 160.6 774.6 L 163.6 779.5 L 169.7 778.5 L 171.2 773.4 L 167.7 776 L 164.4 773.5 L 166 775 L 169.6 773.6 L 173 769.6 L 171.9 766.1 L 173.3 765.8 L 173.5 763.6 L 175.4 763.4 L 175.7 761.7 L 181.1 761.9 Z"
+        },
+        {
+          "code": "41",
+          "id": "jp-41",
+          "region": "kyushu",
+          "name": {
+            "ja": "佐賀県",
+            "en": "Saga"
+          },
+          "capital": {
+            "ja": "佐賀市",
+            "en": "Saga"
+          },
+          "decoys": [
+            {
+              "ja": "唐津市",
+              "en": "Karatsu"
+            },
+            {
+              "ja": "鳥栖市",
+              "en": "Tosu"
+            },
+            {
+              "ja": "伊万里市",
+              "en": "Imari"
+            }
+          ],
+          "trivia": {
+            "ja": "有田焼・伊万里焼など陶磁器文化と吉野ヶ里遺跡で知られます。",
+            "en": "Famed for Arita and Imari porcelain as well as the Yoshinogari historical site."
+          },
+          "isSmall": true,
+          "center": {
+            "x": 156.1,
+            "y": 796.5
+          },
+          "path": "M 152.4 786 L 163.8 785.5 L 169.6 788.5 L 170.3 790.3 L 174.4 787.5 L 176.3 787.8 L 176.3 793.3 L 173.6 794 L 172.1 797.8 L 171.3 796.2 L 170.5 798.5 L 168.4 799.1 L 166.8 801.4 L 167.6 805 L 164.4 804.6 L 162.3 801.4 L 157.7 806.6 L 156.4 805.9 L 161.1 815.4 L 154.6 814.5 L 150.9 812 L 146.7 807.9 L 148.3 806.4 L 147.7 803.6 L 141.7 802.5 L 141.5 799.1 L 138.9 796.4 L 140.4 793.5 L 143.4 796.3 L 142.2 793.7 L 144.2 789.6 L 140 786.9 L 141.1 785.1 L 142.6 787.5 L 143.7 786.9 L 142.4 785.6 L 143.1 781.1 L 144.5 783.3 L 145.5 781.4 L 148.4 782.6 L 147.4 785.5 L 148.7 785.2 L 148.9 786.9 L 151.4 787.4 Z"
+        },
+        {
+          "code": "42",
+          "id": "jp-42",
+          "region": "kyushu",
+          "name": {
+            "ja": "長崎県",
+            "en": "Nagasaki"
+          },
+          "capital": {
+            "ja": "長崎市",
+            "en": "Nagasaki"
+          },
+          "decoys": [
+            {
+              "ja": "佐世保市",
+              "en": "Sasebo"
+            },
+            {
+              "ja": "諫早市",
+              "en": "Isahaya"
+            },
+            {
+              "ja": "大村市",
+              "en": "Omura"
+            }
+          ],
+          "trivia": {
+            "ja": "島の数が日本一多く、鎖国時代に唯一西洋へ開かれた出島がありました。",
+            "en": "Has the most islands in Japan and housed Dejima, Japan's historic window to Europe."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 146.8,
+            "y": 816
+          },
+          "path": "M 132.8 792.2 L 134.7 790.1 L 135 792.7 L 140.4 791.8 L 138.9 796.4 L 141.5 799.1 L 141.7 802.5 L 147.7 803.6 L 148.3 806.4 L 146.7 807.9 L 153.5 813.9 L 160.2 815.5 L 159.3 818 L 154.9 821.1 L 156.2 820.3 L 156.7 822.2 L 159.5 822.2 L 164.6 820 L 166.8 821.3 L 168.7 825.8 L 167.1 831.9 L 158.6 836.5 L 156.6 830.9 L 158.7 830.7 L 160.5 827.2 L 159.2 824.9 L 154.5 824.9 L 151.6 826.9 L 148 826.8 L 145.3 832.5 L 137.9 837.8 L 141.7 832.8 L 140.5 830.6 L 142.6 830.9 L 144.2 827.4 L 141.8 829.1 L 139.6 823.5 L 137.8 824.2 L 136.2 822.8 L 132.9 817.4 L 134.9 807.4 L 137.4 808.7 L 137.3 810.4 L 139 810.2 L 137.9 813.7 L 139.1 811.9 L 141.9 814 L 141.3 817.8 L 140.2 816.1 L 141.3 819.1 L 140.3 820.7 L 143.1 822.8 L 144.7 819.8 L 150.9 821.9 L 147.1 817.5 L 148.1 813.9 L 146.7 811.1 L 144.3 809.3 L 141.8 810.9 L 142.6 809.6 L 139.2 808.6 L 139.4 807.3 L 139.1 810.2 L 137.4 807.4 L 140.1 804.9 L 137.6 805.9 L 136.1 803.7 L 136.5 806.4 L 134.4 807.2 L 134 805.5 L 135.9 804.9 L 133 803.5 L 133 800.1 L 132.5 802.2 L 131.9 800.2 L 129 800.7 L 132.3 795.2 L 129.4 794.4 L 129.7 791.4 Z M 120.8 730.6 L 119.9 730 L 119.2 732.8 L 121.5 731.3 L 119.9 735.2 L 121.3 735.8 L 119.9 735.6 L 119.3 738.1 L 119.4 733.5 L 117.2 735.7 L 117.3 732.7 L 115.9 733 L 116.2 735.5 L 113.3 734.4 L 115.6 733.6 L 115.5 729.6 L 117.4 728.2 L 115.9 729.2 L 115.5 728 L 117.1 724.6 L 118.9 724.2 L 116.1 722.6 L 117.8 717.5 L 121.4 718 L 123.9 714.1 L 126.2 716.4 L 124.7 717.1 L 125.4 719.3 L 123.2 719.3 L 125.3 720.6 L 125.1 722.9 L 120.1 728.9 Z M 91.4 837.5 L 89.7 835.7 L 85.6 836.5 L 83 835.2 L 83.6 833.3 L 85.2 835.8 L 86.2 834.3 L 84.8 834.1 L 86.7 831.9 L 85.3 830.4 L 86.1 825.5 L 87.4 828 L 89.6 827 L 89.7 828.1 L 90.6 826.3 L 91.4 828.3 L 93.1 824.7 L 92.9 827.3 L 95.3 827.7 L 94.6 829.5 L 97.1 833.6 L 91.1 833.5 Z M 112.6 750.4 L 112.6 748.7 L 110.4 749.3 L 111.7 737.1 L 112.9 736 L 113 738.2 L 115.8 737.5 L 116.3 739.2 L 115.7 736.3 L 117 739.2 L 118.7 737.9 L 119.3 739.1 L 117.6 740 L 115.9 747.7 Z M 120.4 803.3 L 119.4 801.2 L 121.6 802.7 L 120.7 800 L 123.3 799.4 L 121.7 797.8 L 123.8 796.3 L 123.4 793.1 L 126.9 791.1 L 127.6 792.6 L 128.9 791.2 L 127.3 790.1 L 129 789.5 L 129.7 792.4 L 127.1 794 L 126.5 798.1 Z"
+        },
+        {
+          "code": "43",
+          "id": "jp-43",
+          "region": "kyushu",
+          "name": {
+            "ja": "熊本県",
+            "en": "Kumamoto"
+          },
+          "capital": {
+            "ja": "熊本市",
+            "en": "Kumamoto"
+          },
+          "decoys": [
+            {
+              "ja": "八代市",
+              "en": "Yatsushiro"
+            },
+            {
+              "ja": "天草市",
+              "en": "Amakusa"
+            },
+            {
+              "ja": "玉名市",
+              "en": "Tamana"
+            }
+          ],
+          "trivia": {
+            "ja": "世界最大級のカルデラを持つ阿蘇山と、豊かな地下水脈に恵まれています。",
+            "en": "Features Mt. Aso, one of the world's largest calderas, and abundant spring water."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 190.5,
+            "y": 833.2
+          },
+          "path": "M 204 802.5 L 211.3 814.4 L 211 819.3 L 214.5 822.7 L 211.4 823 L 210 827.7 L 204.3 833.5 L 203.9 837 L 201.1 836.8 L 199.5 839.1 L 199.6 845.2 L 204 851.5 L 200.7 856 L 203.9 861.1 L 199.3 860.3 L 197.4 863.3 L 194.1 862.6 L 191.8 864.5 L 187 864.7 L 184.3 864.2 L 179.6 859.6 L 176.5 862.4 L 170 863.4 L 167.8 859.9 L 169.9 856.8 L 171.7 856.7 L 171.1 855.2 L 174.1 853.3 L 172.9 851.6 L 174.1 849.4 L 178.1 845.5 L 176.6 842 L 178.1 841.2 L 176.5 839.8 L 182.3 834.2 L 172.6 835.6 L 172.6 834.1 L 179.8 829.5 L 180.1 825 L 178.6 822.2 L 171.9 818 L 170.4 812.9 L 174.9 812.9 L 174.4 810.1 L 178.4 806.4 L 182.2 806.7 L 183.2 803.2 L 198.1 811.7 L 199.8 808 L 197.6 805 L 198.3 802.5 Z M 167.5 847.1 L 163.1 846.8 L 161.8 848.3 L 160.7 845.7 L 160.3 851.7 L 158.8 852.5 L 158.1 851.1 L 157.2 853.3 L 158.5 853.3 L 154.9 855.7 L 155.2 857.2 L 150.1 859 L 151 856.7 L 148.9 856.4 L 150.1 854 L 151.7 853.1 L 152 854.6 L 152.8 852.9 L 153.4 854.4 L 153.9 853.1 L 149.4 851.4 L 152.7 842.4 L 151.4 839.7 L 152.6 841 L 159.4 839 L 160.1 844.7 L 165.8 840.7 L 169 840.3 L 169.4 841.7 L 172.7 840 L 169.9 847.7 L 167.6 848.7 Z"
+        },
+        {
+          "code": "44",
+          "id": "jp-44",
+          "region": "kyushu",
+          "name": {
+            "ja": "大分県",
+            "en": "Oita"
+          },
+          "capital": {
+            "ja": "大分市",
+            "en": "Oita"
+          },
+          "decoys": [
+            {
+              "ja": "別府市",
+              "en": "Beppu"
+            },
+            {
+              "ja": "中津市",
+              "en": "Nakatsu"
+            },
+            {
+              "ja": "日田市",
+              "en": "Hita"
+            }
+          ],
+          "trivia": {
+            "ja": "源泉数・湧出量ともに日本一の「おんせん県」で、別府・由布院が有名です。",
+            "en": "Japan's #1 hot spring prefecture in both number of sources and volume."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 219.4,
+            "y": 801.4
+          },
+          "path": "M 224.9 774 L 229.3 773.7 L 232 776.1 L 234.3 780.7 L 234.2 786.3 L 232.5 789.6 L 228.9 788.9 L 229.9 790.9 L 227.2 793.1 L 222.7 792.3 L 223.3 797.6 L 227 798.9 L 232 797 L 235.2 799.3 L 242.1 797.6 L 237.1 805.8 L 242 805.3 L 239.8 808 L 242.6 809.3 L 244 807.5 L 245.6 809.5 L 246.9 807.5 L 247.6 809.7 L 243.4 810.1 L 241.5 813.5 L 244.9 816.2 L 247 815.4 L 247 817 L 248.4 815.7 L 250.9 816.9 L 248.2 816.8 L 247.2 818.5 L 245.7 817.5 L 246.2 819.5 L 247.6 819.4 L 244.1 822.5 L 247.2 822.9 L 245.5 825 L 241.5 824.3 L 240.7 828 L 239.3 827.6 L 240 823.3 L 235.7 822.3 L 232.8 826.2 L 226 827.2 L 223.4 826.3 L 221.5 822.4 L 216 824.3 L 211.4 820 L 211.3 814.4 L 203.5 802.3 L 198.3 802.5 L 197.6 805 L 199.8 808 L 198.1 811.7 L 190.9 807.3 L 193.2 802.3 L 190.3 799.4 L 192.3 797.7 L 190.7 793.3 L 193.2 791.2 L 195.1 785.5 L 200.1 783.2 L 207.2 783.8 L 207.6 777.5 L 212.6 779.7 L 219.4 780 L 222.7 774.4 Z"
+        },
+        {
+          "code": "45",
+          "id": "jp-45",
+          "region": "kyushu",
+          "name": {
+            "ja": "宮崎県",
+            "en": "Miyazaki"
+          },
+          "capital": {
+            "ja": "宮崎市",
+            "en": "Miyazaki"
+          },
+          "decoys": [
+            {
+              "ja": "都城市",
+              "en": "Miyakonojo"
+            },
+            {
+              "ja": "延岡市",
+              "en": "Nobeoka"
+            },
+            {
+              "ja": "日向市",
+              "en": "Hyuga"
+            }
+          ],
+          "trivia": {
+            "ja": "温暖な気候と日照時間の長さで知られ、完熟マンゴーやプロ野球キャンプ地として人気です。",
+            "en": "Known for its warm sunny climate, ripe mangoes, and pro baseball spring camps."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 213,
+            "y": 859
+          },
+          "path": "M 223.1 826 L 226 827.2 L 232.8 826.2 L 235.7 822.3 L 240 823.3 L 239.5 828.2 L 241.3 827.7 L 239.7 830.7 L 238.5 829.9 L 236.2 831.8 L 235 835.9 L 231.6 839.2 L 231.7 841.2 L 233.1 840.6 L 233.7 842.1 L 230.4 842.7 L 229.6 845.2 L 231.1 844.3 L 230.2 845.9 L 231.8 846.1 L 229.6 847 L 226.2 855.8 L 220.6 877.6 L 222.2 882.4 L 220.3 888.3 L 221.3 890.3 L 217 895.4 L 217.4 899.4 L 214.9 906.4 L 213.6 904.7 L 211 905.3 L 210.3 902.7 L 206.4 900.8 L 208.3 897.7 L 207.7 891.5 L 202.5 889.5 L 201.2 891 L 198 882.7 L 192.7 880.7 L 194.5 876.7 L 189 873.1 L 188 869.4 L 184.4 865.7 L 185.9 864 L 197.4 863.3 L 199.3 860.3 L 203.9 861.1 L 200.7 856 L 204 851.5 L 199.6 845.2 L 199.6 838.9 L 201.1 836.8 L 203.9 837 L 204.3 833.5 L 210 827.7 L 211.4 823 L 215 822.6 L 216.3 824.3 L 221.5 822.4 Z"
+        },
+        {
+          "code": "46",
+          "id": "jp-46",
+          "region": "kyushu",
+          "name": {
+            "ja": "鹿児島県",
+            "en": "Kagoshima"
+          },
+          "capital": {
+            "ja": "鹿児島市",
+            "en": "Kagoshima"
+          },
+          "decoys": [
+            {
+              "ja": "霧島市",
+              "en": "Kirishima"
+            },
+            {
+              "ja": "鹿屋市",
+              "en": "Kanoya"
+            },
+            {
+              "ja": "薩摩川内市",
+              "en": "Satsumasendai"
+            }
+          ],
+          "trivia": {
+            "ja": "活火山の桜島や世界自然遺産の屋久島、種子島宇宙センターがあります。",
+            "en": "Home to active volcano Sakurajima, Yakushima Island, and Tanegashima Space Center."
+          },
+          "isSmall": false,
+          "center": {
+            "x": 180.8,
+            "y": 890.8
+          },
+          "path": "M 179 859.6 L 185.2 864.5 L 184.4 866.9 L 188 869.4 L 189 873.1 L 194.5 876.7 L 192.7 880.7 L 198 882.7 L 201.2 891 L 202.5 889.5 L 204.8 891.4 L 206.6 890.7 L 208.5 894.1 L 206.4 900.7 L 203.9 899.9 L 199.6 904.7 L 199.5 906.6 L 203.9 908.1 L 202.5 911.4 L 204.8 911.2 L 201.9 913.9 L 199.5 913.9 L 196.8 919 L 186.5 923.3 L 182.3 927 L 183.2 923.7 L 182 922.8 L 186.5 918.8 L 189.1 907.7 L 184.1 900.6 L 184.1 895.4 L 181.2 895.9 L 179 893.6 L 183.1 891.2 L 185 892.7 L 184.5 895.3 L 187.3 895 L 190.1 889.7 L 188.8 887.1 L 183.6 885.2 L 180.7 886.5 L 175.3 898.9 L 178 909 L 182.6 911.7 L 181.3 915.9 L 178.8 917.9 L 175.5 917.4 L 172.8 912.6 L 164.5 911.6 L 160.8 912.7 L 161.5 910.9 L 160.1 910 L 161.3 909.2 L 158.8 908.5 L 160.6 907.2 L 155.6 903.5 L 158.1 901.9 L 161.3 904.2 L 163.6 902.7 L 166.5 895.4 L 165.7 889.6 L 162.6 885.5 L 159.4 884.4 L 158.5 881.9 L 161.3 875.2 L 158.8 870.7 L 160.4 866.9 L 158.9 864.2 L 161.3 862.9 L 165.4 864 L 167.9 860.6 L 170 863.4 L 172.3 863.7 L 178.5 861.4 Z M 175.6 970 L 171.5 969.2 L 168.6 961.8 L 174.4 956.4 L 182.8 961.8 L 181.8 966.1 Z M 196.2 947.2 L 195.8 945.2 L 201.3 935.7 L 202.4 943.7 L 200.3 951 L 196.9 955.8 L 197.7 960.4 L 192.5 963.4 L 191.4 956.5 L 195.3 952.3 Z M 158.1 865.1 L 154.9 860 L 155.6 858 L 158 859.1 L 158.9 857.2 L 160.6 861.3 Z M 136.7 891.6 L 134 889.5 L 136.4 885.9 L 139.6 884.9 L 140.2 882.1 L 140.9 883.7 L 137.9 887 Z"
+        },
+        {
+          "code": "47",
+          "id": "jp-47",
+          "region": "kyushu",
+          "name": {
+            "ja": "沖縄県",
+            "en": "Okinawa"
+          },
+          "capital": {
+            "ja": "那覇市",
+            "en": "Naha"
+          },
+          "decoys": [
+            {
+              "ja": "沖縄市",
+              "en": "Okinawa City"
+            },
+            {
+              "ja": "うるま市",
+              "en": "Uruma"
+            },
+            {
+              "ja": "浦添市",
+              "en": "Urasoe"
+            }
+          ],
+          "trivia": {
+            "ja": "日本唯一の亜熱帯海洋性気候で、美しいサンゴ礁と独自の琉球文化が息づきます。",
+            "en": "Japan's only subtropical prefecture, celebrated for coral reefs and Ryukyu heritage."
+          },
+          "isSmall": true,
+          "center": {
+            "x": 234.4,
+            "y": 152.8
+          },
+          "path": "M 241.4 144 L 244.2 140.8 L 244.9 137.8 L 246.9 138.8 L 247.7 142.7 L 244.5 147.4 L 241.3 147.6 L 241.3 148.8 L 240.3 148.6 L 241.3 150.1 L 239.3 151.4 L 237 150.7 L 237.8 152 L 235.7 152.4 L 234 155.3 L 231.1 154.6 L 229.7 155.6 L 233 161.1 L 231 159.1 L 230 159.6 L 227 164.8 L 229.7 166.2 L 223.5 169.8 L 222.6 165.1 L 227.1 160.6 L 225.4 155.2 L 228.5 155.4 L 230.2 152.7 L 235.2 149.9 L 232 148.5 L 231.5 144.3 L 236 145.2 L 235.2 146.8 L 236.7 147.7 L 240.5 146.4 L 239.5 145.6 Z M 86.1 243 L 78.4 240.9 L 80.1 240.7 L 79.9 239.3 L 81.6 240.7 L 82.3 235.8 L 84 237.6 L 86.1 237.1 L 88.4 238.6 Z M 97 240.1 L 94.6 238.7 L 95.8 236.8 L 93.7 236.7 L 93.4 235.2 L 94.9 235.4 L 94.8 234 L 95.7 235.6 L 98.6 235.1 L 98.9 233.4 L 100.7 233.1 L 101.9 229 L 102.9 229.1 L 99.7 234.6 L 99.7 238.9 Z M 138.1 224.8 L 136.1 223 L 137.2 223.2 L 136.3 221.5 L 137.7 219.4 L 136.2 216.9 L 139.1 221.3 L 144 224.5 Z M 189.6 159 L 189 158.1 L 191.5 157.3 L 193.2 159.1 L 192.7 161.3 Z"
+        }
+      ]
+    },
+    "world": {
+      "asia": {
+        "id": "asia",
+        "viewBox": "0 0 1000 720",
+        "name": {
+          "ja": "アジア",
+          "en": "Asia"
+        },
+        "items": [
+          {
+            "code": "JP",
+            "id": "w-jp",
+            "region": "asia",
+            "colorIndex": 0,
+            "name": {
+              "ja": "日本",
+              "en": "Japan"
+            },
+            "capital": {
+              "ja": "東京",
+              "en": "Tokyo"
+            },
+            "decoys": [
+              {
+                "ja": "大阪",
+                "en": "Osaka"
+              },
+              {
+                "ja": "京都",
+                "en": "Kyoto"
+              },
+              {
+                "ja": "横浜",
+                "en": "Yokohama"
+              }
+            ],
+            "trivia": {
+              "ja": "約1万4千以上の島々からなる東アジアの島国です。",
+              "en": "An East Asian archipelago made up of over 14,000 islands."
+            },
+            "isSmall": true,
+            "center": {
+              "x": 903.8,
+              "y": 270.3
+            },
+            "path": "M 928.4 224.1 L 930.2 223.7 L 930 230.7 L 932.8 235.1 L 934.2 243.8 L 930.3 253.9 L 926.4 256.5 L 926.7 266.5 L 923.4 275 L 925.7 279.9 L 922.5 281.9 L 921.7 285 L 917.4 287.2 L 919.7 281.2 L 918.3 280.4 L 916.5 285.3 L 914.9 283.9 L 912.5 284.8 L 910.5 290.2 L 909.1 285.6 L 905 290.5 L 896.3 290.7 L 897.9 288.9 L 895.1 289.5 L 894.3 286.3 L 892.2 289.8 L 894.7 293.1 L 890.6 294.5 L 885.7 300.9 L 881.3 296 L 881.1 293.4 L 883.6 290.3 L 878.3 288.9 L 866 293.3 L 859.6 293.1 L 858.3 297.6 L 855.2 295.6 L 848.8 296.3 L 849.5 292.4 L 852.2 292.3 L 864.3 281.9 L 881.7 279.7 L 882.9 281.8 L 887.3 281 L 888.6 276.1 L 893.5 270.1 L 894.6 263.9 L 898.3 262.6 L 895 266.5 L 897.7 270 L 906 265.5 L 914.3 256.5 L 917.4 249.2 L 919.5 241.8 L 917 238.8 L 921.6 225.8 L 923.8 225.9 L 924.7 229.6 L 927.6 229.1 L 928.6 225.8 L 925.1 226.5 L 925.2 225.3 L 926.2 222.7 Z M 948.5 195.2 L 955.4 197.2 L 960.4 192.9 L 958.7 200.1 L 960.2 203.9 L 964 203 L 957 207.1 L 949.6 208.3 L 944 217.6 L 933.3 211.5 L 926.6 214 L 922.7 211.7 L 921.5 214.5 L 927.9 219.6 L 924 219.5 L 919.6 223.4 L 917.9 211.5 L 922.3 207.6 L 922 203.9 L 929.6 204.1 L 932.6 191.2 L 931.8 181.2 L 933.9 180 Z M 850.8 299.8 L 854.8 299.8 L 853.6 302.8 L 856.4 303 L 857.2 306.1 L 852.1 319.9 L 850 319.7 L 850.2 321.3 L 847 323.5 L 847.7 317.2 L 846 318.5 L 846.3 322 L 842.9 319.9 L 844.2 318.2 L 843.2 313.7 L 846.7 308.9 L 845.9 306.9 L 843.6 303.7 L 844.4 308.1 L 842.1 307.5 L 839.9 309.3 L 839.2 304.8 L 841.7 306.7 L 838.5 303.2 L 847.3 296.8 Z M 875.4 293.7 L 877.5 294 L 878.3 297.8 L 874 303.1 L 869.8 300.7 L 863.4 307.7 L 861 306.1 L 860.4 301.4 L 857.4 302.2 L 864.4 295.2 L 866.4 296.7 L 872.2 292.9 Z"
+          },
+          {
+            "code": "KR",
+            "id": "w-kr",
+            "region": "asia",
+            "colorIndex": 1,
+            "name": {
+              "ja": "韓国",
+              "en": "South Korea"
+            },
+            "capital": {
+              "ja": "ソウル",
+              "en": "Seoul"
+            },
+            "decoys": [
+              {
+                "ja": "釜山",
+                "en": "Busan"
+              },
+              {
+                "ja": "仁川",
+                "en": "Incheon"
+              },
+              {
+                "ja": "大邱",
+                "en": "Daegu"
+              }
+            ],
+            "trivia": {
+              "ja": "朝鮮半島の南半分を占め、IT産業やポップカルチャーで世界的に知られます。",
+              "en": "Occupies the southern Korean Peninsula, renowned for tech and pop culture."
+            },
+            "isSmall": true,
+            "center": {
+              "x": 825.4,
+              "y": 272.6
+            },
+            "path": "M 815.7 260.1 L 819.3 255.1 L 826.6 254.9 L 829.2 251.8 L 836.6 265 L 837.1 276.8 L 838.4 276.8 L 835.7 285 L 830.2 285.8 L 829.7 288 L 824.1 287.2 L 824.1 289.4 L 821.7 288.4 L 821.1 291.8 L 820.5 289 L 814.9 293.2 L 812.9 289.8 L 815.4 288.4 L 813.1 285.3 L 816.6 278.5 L 814.6 270.6 L 812.1 269.8 L 814.6 267.6 L 817.6 269.3 L 818.4 268.2 Z"
+          },
+          {
+            "code": "CN",
+            "id": "w-cn",
+            "region": "asia",
+            "colorIndex": 2,
+            "name": {
+              "ja": "中国",
+              "en": "China"
+            },
+            "capital": {
+              "ja": "北京",
+              "en": "Beijing"
+            },
+            "decoys": [
+              {
+                "ja": "上海",
+                "en": "Shanghai"
+              },
+              {
+                "ja": "広州",
+                "en": "Guangzhou"
+              },
+              {
+                "ja": "深圳",
+                "en": "Shenzhen"
+              }
+            ],
+            "trivia": {
+              "ja": "万里の長城や長江を擁し、アジア最大の国土面積を持ちます。",
+              "en": "Home to the Great Wall and Yangtze River, the largest country in East Asia."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 641.9,
+              "y": 261.5
+            },
+            "path": "M 671.6 405.5 L 661.5 401.6 L 660.6 397.2 L 662.4 394.9 L 655.2 393.7 L 650.8 390.1 L 646.2 394.5 L 642 394.7 L 640.5 396.9 L 638 394.8 L 633.3 397.6 L 629.1 395.1 L 626.5 398.2 L 623.2 397.3 L 621.8 399.3 L 623.2 408.4 L 619.7 408 L 618.7 403.5 L 611.7 405.8 L 609.4 401.1 L 603.8 400.3 L 606.2 393.4 L 601.3 391.4 L 599.8 385.4 L 601 383.6 L 591.2 385.4 L 592.3 382.7 L 591 379.2 L 593.2 374 L 599.7 368.7 L 599.6 354 L 596.9 354.2 L 595.4 349 L 592 345.8 L 589.4 348.3 L 581.3 346.6 L 583.6 343.5 L 582.5 341 L 580.2 342.1 L 581.9 339.2 L 579.4 337.5 L 574.4 341.1 L 568.5 338.7 L 561.9 343.8 L 557.9 344.7 L 552.5 351.3 L 548.1 352.6 L 542.6 349.5 L 540.7 350.5 L 532 347.6 L 524.2 356.2 L 522.2 349.4 L 514.5 351.8 L 506.7 349.3 L 505.1 350.8 L 503 349.2 L 501.9 351 L 499.4 347.8 L 495.1 347.4 L 495.4 345 L 492.6 345.3 L 488.2 342.2 L 487.3 339.5 L 483.3 339.8 L 471.4 329.6 L 466.5 329.5 L 464.2 332.2 L 448.7 320 L 446 320.9 L 445.8 314.9 L 443.1 309.8 L 445.6 309.1 L 447.2 311.3 L 449.6 310 L 445.8 296 L 447.6 293.3 L 442.3 290 L 440.5 282.2 L 433.1 281.5 L 429 278.3 L 426.1 279.1 L 424 276.8 L 423.5 271 L 412.1 266.3 L 417.9 263.9 L 416.1 261.8 L 415.7 253.9 L 411.4 251.4 L 407.7 251.9 L 406.4 243.6 L 408.5 242.3 L 409.2 237.6 L 415.7 234.7 L 415.7 233.2 L 421 231.7 L 422.2 235 L 427.2 234.5 L 431.7 227.6 L 441.1 227.1 L 445.9 222.1 L 457.4 217.1 L 456.9 210.6 L 459.7 208.4 L 458.6 206.6 L 461.7 205.4 L 458.3 195.4 L 459.3 188.7 L 454.6 186.9 L 468.6 181.8 L 470 183.6 L 475.1 184.2 L 475.8 181 L 473.5 179.1 L 479 161.3 L 491.6 163.7 L 492.5 165.3 L 497.9 162.7 L 500 147.5 L 506.2 145.8 L 508.8 139.2 L 515.5 138.3 L 517.2 145.5 L 525.5 151.9 L 528.8 151.6 L 535.4 155.9 L 540.8 168.3 L 540.6 174.2 L 537.9 179.9 L 539.6 183.5 L 560 186.2 L 569.2 192.7 L 574.1 193.5 L 574 196 L 582.1 210 L 621.6 212 L 626.7 215.9 L 638.7 220.1 L 644.8 218.9 L 644.8 221.1 L 648.5 221.8 L 662.3 214.6 L 683 212.8 L 690.4 209.5 L 695.1 203.5 L 702.2 199.5 L 698.1 192.5 L 701.9 184.9 L 715 188.4 L 722.5 181.3 L 731.2 180.6 L 735.1 177.5 L 738 171.4 L 743.9 170.6 L 744.7 168 L 747.1 168.8 L 755.6 166.1 L 759.3 167.7 L 763.5 167.1 L 762.3 161.7 L 752.9 152.1 L 747.3 152.1 L 744.1 155.9 L 739.5 153.5 L 732.8 155.6 L 730.7 153.4 L 729.9 150.4 L 732 149.1 L 738.9 130.5 L 748.1 134.2 L 758.8 127.6 L 758 123.5 L 765 108.8 L 770.3 102.6 L 769.6 96.7 L 764.8 94.8 L 772.1 87.5 L 790.1 84 L 801.7 89.4 L 803.7 88.5 L 808.1 90.6 L 813.5 99.3 L 821.2 124.2 L 823.1 125.9 L 822.8 130.8 L 826.3 133.6 L 831.7 133.2 L 834.5 135.9 L 837.9 135.7 L 843.3 141.6 L 846 141.9 L 849.1 155.3 L 860.9 155.2 L 866 150.7 L 874.9 147.6 L 877.8 149 L 878.4 155.2 L 873.9 160 L 871.6 171.8 L 864.4 185.3 L 856 182 L 849.3 187.3 L 851.4 195.7 L 850 208.1 L 845.2 209.7 L 845.8 212 L 840.9 207.1 L 839.4 212.9 L 836.4 213.3 L 833.4 217.2 L 826.6 217.7 L 828.5 221.6 L 827.4 223.9 L 816.6 220.4 L 810.8 228.9 L 802.3 233.4 L 797.5 238.8 L 786.4 242.1 L 773.5 250.7 L 773.1 248.8 L 777.5 247 L 778.6 244.2 L 774.4 244.2 L 774.3 242.6 L 782 233 L 778.7 228.1 L 777.9 229.5 L 773.6 228.9 L 768.2 235.7 L 759.8 240.5 L 756.6 246.2 L 747.4 246.7 L 746.4 253.8 L 749.2 256.1 L 756.3 257.5 L 757.6 265.7 L 762.7 266.2 L 766.5 261.1 L 770.3 259.5 L 777.2 263.2 L 785.1 263.7 L 782.6 269.3 L 779.4 268 L 770.8 271.2 L 769.4 276 L 765.9 275.3 L 766.7 277.4 L 758.1 288.2 L 766.6 293.6 L 771.1 308.5 L 778.8 316.2 L 777.5 317.2 L 768.5 313.6 L 764.8 315.1 L 770 314.7 L 777.3 320.7 L 779 324.3 L 766 330.4 L 768.3 329.9 L 769.4 331.4 L 774.2 329.8 L 780.6 333.7 L 776.1 337.1 L 779.1 335.9 L 779.7 337.1 L 779.3 340.2 L 775.7 340.3 L 777.5 341.8 L 775.9 344.6 L 776.9 347.7 L 773.4 347.4 L 770.3 350.1 L 765.2 361.8 L 761.3 360.8 L 763.6 364.7 L 760.3 367.1 L 757.8 366.5 L 761.6 367.5 L 761.6 372.8 L 758.2 372.3 L 759 374.1 L 756.6 374.3 L 754.1 379.3 L 747.8 380.6 L 749.5 382.5 L 744.2 388.1 L 740.6 387.6 L 737.2 393.5 L 718.3 397.1 L 714.4 392.2 L 713 393.8 L 714.7 399.5 L 711.1 399.6 L 707.2 403.2 L 705.5 401.6 L 705.1 403.5 L 702.3 402.6 L 699.7 405.1 L 695.1 405.4 L 691.6 407.9 L 690.4 406.9 L 688.5 410.1 L 691.2 413.7 L 689.9 415.5 L 686.4 414.9 L 684.7 410.4 L 686.8 405.7 L 683.9 404 L 680.7 406.1 L 675.5 402.2 L 675.7 404.4 Z M 694.1 418 L 695.1 420.8 L 687.8 430.6 L 683.6 432.5 L 677.2 429.9 L 677 423.6 L 681.6 418.9 L 691.8 418.1 L 692.3 416.8 Z"
+          },
+          {
+            "code": "MN",
+            "id": "w-mn",
+            "region": "asia",
+            "colorIndex": 3,
+            "name": {
+              "ja": "モンゴル",
+              "en": "Mongolia"
+            },
+            "capital": {
+              "ja": "ウランバートル",
+              "en": "Ulaanbaatar"
+            },
+            "decoys": [
+              {
+                "ja": "ダルハン",
+                "en": "Darkhan"
+              },
+              {
+                "ja": "エルデネト",
+                "en": "Erdenet"
+              },
+              {
+                "ja": "ホブド",
+                "en": "Khovd"
+              }
+            ],
+            "trivia": {
+              "ja": "世界で最も人口密度が低い独立国の一つで、広大な草原とゴビ砂漠が広がります。",
+              "en": "One of the world's least densely populated countries, famed for vast steppes."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 633.2,
+              "y": 163.9
+            },
+            "path": "M 515.9 138.4 L 518.9 134.9 L 525.9 134.4 L 533.2 127.3 L 549.7 119.9 L 551 117.9 L 553.1 120.1 L 555.5 119 L 556.8 121.1 L 565.6 121.7 L 568.5 128.1 L 575.5 129.5 L 579.7 128.4 L 589.7 131.5 L 596.5 124.7 L 593.3 115.6 L 594.9 110.7 L 601.5 102.4 L 609.4 106.9 L 626.4 111.9 L 627.7 121.3 L 635.6 126 L 641.5 126.6 L 651.6 122.7 L 661.9 124.6 L 665.9 128.5 L 671.2 129 L 671.6 132.5 L 676.6 136.5 L 692.8 138.6 L 708.9 134.1 L 720.4 125.1 L 723.9 125.6 L 729.2 129.6 L 736.3 128.7 L 738.9 130.5 L 732 149.1 L 729.9 150.4 L 730.7 153.4 L 732.8 155.6 L 739.5 153.5 L 744.1 155.9 L 747.3 152.1 L 752.9 152.1 L 762.3 161.7 L 763.7 166.4 L 762.2 167.8 L 755.6 166.1 L 747.1 168.8 L 744.7 168 L 743.9 170.6 L 738 171.4 L 735.1 177.5 L 731.2 180.6 L 722.5 181.3 L 715 188.4 L 701.9 184.9 L 698.1 192.5 L 702.2 199.5 L 695.1 203.5 L 690.4 209.5 L 682.2 213 L 662.3 214.6 L 648.5 221.8 L 644.8 221.1 L 644.8 218.9 L 638.7 220.1 L 626.7 215.9 L 621.6 212 L 582.1 210 L 574 196 L 574.1 193.5 L 569.2 192.7 L 560 186.2 L 539.6 183.5 L 537.9 179.9 L 540.6 174.2 L 540.8 168.3 L 535.4 155.9 L 528.8 151.6 L 525.5 151.9 L 517.2 145.5 Z"
+          },
+          {
+            "code": "KZ",
+            "id": "w-kz",
+            "region": "asia",
+            "colorIndex": 4,
+            "name": {
+              "ja": "カザフスタン",
+              "en": "Kazakhstan"
+            },
+            "capital": {
+              "ja": "アスタナ",
+              "en": "Astana"
+            },
+            "decoys": [
+              {
+                "ja": "アルマトイ",
+                "en": "Almaty"
+              },
+              {
+                "ja": "シムケント",
+                "en": "Shymkent"
+              },
+              {
+                "ja": "カラガンダ",
+                "en": "Karaganda"
+              }
+            ],
+            "trivia": {
+              "ja": "世界最大の内陸国で、バイコヌール宇宙基地があります。",
+              "en": "The world's largest landlocked country and site of the Baikonur Cosmodrome."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 357.6,
+              "y": 146.9
+            },
+            "path": "M 385.7 215 L 371.8 223.5 L 366.1 231.8 L 363.3 229.8 L 362.4 225.9 L 353 226.1 L 351.3 217.6 L 347.5 217.5 L 348.3 207.2 L 345.9 208.4 L 339 199.5 L 335.4 201.2 L 316.5 201.9 L 308.9 192.2 L 290 179.5 L 270 185.7 L 270.1 224.6 L 265.9 224.8 L 261.4 217.9 L 255.7 214.1 L 247.5 216 L 243.2 219.8 L 244 209.6 L 233.9 205.3 L 230.3 194.4 L 225.9 191.5 L 227.1 189.7 L 235.8 190.7 L 231.7 186.5 L 234.8 181.7 L 248.6 182 L 245.3 179.3 L 248.1 172.5 L 247.6 165 L 243.1 163.5 L 240.4 165.3 L 233 162.1 L 218.9 168.8 L 218 170.8 L 213 168.1 L 212.8 166.1 L 215.9 165.9 L 209.7 155.3 L 203 154.9 L 201.2 149.3 L 198.1 147.2 L 198.4 142.6 L 201 138.5 L 199.2 136 L 200.7 130.2 L 205.3 123.4 L 211 130.1 L 214.3 129.3 L 213.3 121 L 225.8 112.7 L 230 107.2 L 234.3 110.4 L 241 107.5 L 243.7 110.3 L 249.7 110.3 L 255.9 115.8 L 259.1 121.9 L 259.8 116.1 L 267.8 121.4 L 274 116 L 278.1 115.5 L 281.4 117.6 L 284.4 115.1 L 288.4 115.5 L 297.5 122.5 L 301.6 118.1 L 304.4 120.2 L 308.4 120 L 311.9 118 L 313.1 112.3 L 301.3 104.7 L 308.8 99.6 L 307.1 95.3 L 309.2 91.5 L 317.2 91.1 L 310.4 87.5 L 310.6 85.4 L 313 84.4 L 308.7 83.1 L 310.6 77.9 L 316 78.9 L 335.6 73.1 L 340.4 73.7 L 343.4 69.9 L 364.1 65.2 L 364.5 62.7 L 370.5 59.6 L 379.8 62.7 L 384.1 60.8 L 387.5 70.2 L 386.8 75.4 L 393.8 75.5 L 395.2 73.9 L 397.2 78.9 L 398.6 76.4 L 403.3 78.7 L 406.7 77.3 L 403.9 82 L 404.7 85.4 L 408.2 83.1 L 412 84.9 L 420.3 77 L 431.2 72.3 L 429.7 76.3 L 428 76.2 L 428.4 77.9 L 439.1 87.7 L 455.5 119 L 461.3 112.7 L 464.3 113.9 L 463.9 116.7 L 466.3 116.8 L 466.9 119.4 L 474.8 119.6 L 481.5 116.3 L 486 119 L 489 125.5 L 494.1 127.7 L 496 133 L 503.3 134.4 L 507.1 131.1 L 506.8 133.6 L 512.1 139.3 L 508.2 139.7 L 506.2 145.8 L 500 147.5 L 497.9 162.7 L 492.5 165.3 L 491.6 163.7 L 479 161.3 L 473.5 179.1 L 475.8 181 L 475.1 184.2 L 470 183.6 L 468.6 181.8 L 454.6 186.9 L 459.3 188.7 L 458.3 195.4 L 461.7 205.4 L 458.6 206.6 L 459.7 208.4 L 457.2 209.9 L 457.2 215.6 L 448.8 209.5 L 432.3 207.4 L 419.8 208.8 L 410.9 204.5 L 405.8 207.1 L 405.3 213.3 L 392 209 L 388.1 209.9 Z"
+          },
+          {
+            "code": "IN",
+            "id": "w-in",
+            "region": "asia",
+            "colorIndex": 5,
+            "name": {
+              "ja": "インド",
+              "en": "India"
+            },
+            "capital": {
+              "ja": "ニューデリー",
+              "en": "New Delhi"
+            },
+            "decoys": [
+              {
+                "ja": "ムンバイ",
+                "en": "Mumbai"
+              },
+              {
+                "ja": "ベンガルール",
+                "en": "Bengaluru"
+              },
+              {
+                "ja": "コルカタ",
+                "en": "Kolkata"
+              }
+            ],
+            "trivia": {
+              "ja": "世界最大の人口を擁し、ヒマラヤ山脈からインド洋まで多様な風土を持ちます。",
+              "en": "The world's most populous nation, spanning from the Himalayas to the Indian Ocean."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 452.7,
+              "y": 391
+            },
+            "path": "M 364.2 385.8 L 368.5 384.9 L 368.9 381.9 L 376.9 383.2 L 386.4 381.2 L 383.4 370.4 L 379.1 368.3 L 379.5 363.2 L 374.6 361.2 L 374.8 357.9 L 381.5 350 L 384.5 352.8 L 392.8 350.5 L 396.4 343.6 L 401.1 340.6 L 404.5 333.1 L 407.8 331.7 L 408.5 328.7 L 414.1 323.3 L 413.5 316.2 L 419.5 312.6 L 414.5 310 L 414.4 307.6 L 412 307.5 L 409.3 303.6 L 410.4 300.7 L 409.1 298.7 L 411.2 296.6 L 408.5 295.4 L 408.9 290 L 411.6 288.9 L 422.5 291.4 L 429.3 289.2 L 438.6 282 L 440.5 282.2 L 442.7 290.4 L 447.6 293.3 L 445.8 296 L 449.6 310 L 447.2 311.3 L 445.6 309.1 L 443.1 309.8 L 445.8 314.9 L 445.9 320.7 L 448.7 320 L 463.4 331.1 L 458.7 335 L 456.1 342.9 L 476.7 354.4 L 481 355.7 L 487.2 354.7 L 496.1 361.1 L 517.3 364.3 L 518.5 350.7 L 523.6 350.2 L 523.1 357.4 L 526.2 360.5 L 548.2 360.2 L 548.9 356.4 L 545.1 354.1 L 545.4 352.3 L 552.5 351.3 L 557.9 344.7 L 561.9 343.8 L 568.5 338.7 L 574.4 341.1 L 579.4 337.5 L 581.9 339.2 L 580.2 342.1 L 582.5 341 L 583.6 343.5 L 581.3 346.6 L 589.4 348.3 L 589.5 350.8 L 585.9 353.8 L 587.7 357.9 L 584.8 356 L 580.6 356.7 L 572.4 362.4 L 572.5 367.2 L 568.2 373.4 L 569.2 375.7 L 564.7 385.6 L 558.5 384.1 L 558.8 391.9 L 557.2 392.7 L 557.2 399.5 L 555.3 401.5 L 553.8 400.3 L 552.7 401.6 L 550.2 387.3 L 547.7 387.2 L 545.3 393.2 L 543 392.1 L 541.8 388.1 L 543.4 383.8 L 547.3 382.9 L 550 377.1 L 551.9 376.6 L 548.7 374.7 L 531.5 373.6 L 530.3 365.7 L 527.9 367.5 L 525.2 364 L 523.8 365.4 L 520.2 362.7 L 518 368.5 L 524.7 373.9 L 520.9 374.5 L 517.5 379.3 L 523 382.3 L 521.7 387.3 L 524.5 391.5 L 525.5 404.3 L 523.1 404.8 L 522.3 400.4 L 521.9 404.2 L 518.3 404.4 L 518.9 400.2 L 516.9 398.3 L 518.6 400.4 L 517 402.8 L 508.6 407.7 L 509.5 412.2 L 507.7 415.3 L 503.6 418.8 L 496.1 419.9 L 495.6 421.2 L 497.6 421 L 487.3 431.9 L 473.8 441.6 L 473 445.9 L 465.5 447.7 L 463.1 452.4 L 460.6 451.3 L 457.9 452.7 L 456 457.8 L 458 470.5 L 456.1 469.5 L 458.2 471.5 L 453.2 487.7 L 454.3 495.5 L 450.3 496 L 447.4 501.4 L 451 504.3 L 443.4 505 L 440.6 510.6 L 436.4 513 L 429 506.6 L 427.4 498.6 L 416.5 477.8 L 412.2 462.5 L 404.1 446.7 L 400.5 429 L 401.6 426 L 400 425.5 L 401.4 423.9 L 399 419.3 L 400.7 412.4 L 398.5 405.9 L 402.4 403.5 L 398 403.9 L 399.2 401.6 L 398.1 400 L 400 399.4 L 395.2 399.1 L 394.1 402.9 L 395.8 405.3 L 393.9 408.4 L 386.3 411.8 L 382.1 411 L 370.4 399 L 379.7 396.6 L 382.1 392.3 L 375.8 395 L 372.5 394.3 L 366.1 388.2 L 368.9 385.9 L 364.7 388 Z"
+          },
+          {
+            "code": "TH",
+            "id": "w-th",
+            "region": "asia",
+            "colorIndex": 6,
+            "name": {
+              "ja": "タイ",
+              "en": "Thailand"
+            },
+            "capital": {
+              "ja": "バンコク",
+              "en": "Bangkok"
+            },
+            "decoys": [
+              {
+                "ja": "チェンマイ",
+                "en": "Chiang Mai"
+              },
+              {
+                "ja": "プーケット",
+                "en": "Phuket"
+              },
+              {
+                "ja": "パタヤ",
+                "en": "Pattaya"
+              }
+            ],
+            "trivia": {
+              "ja": "東南アジアで唯一、欧米の植民地にならなかった歴史を持ちます。",
+              "en": "The only Southeast Asian nation never colonized by a European power."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 617.9,
+              "y": 457
+            },
+            "path": "M 611 415.3 L 614 416.5 L 614 421.6 L 619.4 421.6 L 617.4 438 L 626.3 432.5 L 630.6 435.7 L 635.4 430.9 L 640.5 431.7 L 646.7 438.6 L 647.3 446.7 L 653.6 453.2 L 652.3 462.2 L 649.2 464.6 L 646.9 463 L 634.8 463.8 L 627.9 470.1 L 632.7 484.6 L 630.1 480.7 L 624.2 477.2 L 617 477.1 L 617.5 470.9 L 614.7 469.8 L 610.2 471.5 L 610 480.9 L 603.6 495.5 L 603.6 500.1 L 604.3 503.7 L 608.8 503.6 L 612.2 511.5 L 614.2 519.7 L 612 515.4 L 611.3 516.8 L 613.3 520 L 621.6 522.5 L 626.3 527.3 L 624.5 530.6 L 622.1 529.9 L 618.6 532 L 618.2 527.3 L 612.1 523.9 L 611 525.8 L 607.7 522.4 L 606.9 518.7 L 605.1 518.5 L 600 511.6 L 597.4 512.2 L 596.4 510.3 L 600.5 492.8 L 607.1 484 L 603.3 474.1 L 603.4 468.7 L 596.2 458.6 L 601.5 447.6 L 599.7 447.8 L 589.8 430 L 592.6 429.5 L 594.7 420 L 601.7 419.8 L 602.9 417.1 L 606.1 416.7 L 605.9 414.9 Z"
+          },
+          {
+            "code": "VN",
+            "id": "w-vn",
+            "region": "asia",
+            "colorIndex": 7,
+            "name": {
+              "ja": "ベトナム",
+              "en": "Vietnam"
+            },
+            "capital": {
+              "ja": "ハノイ",
+              "en": "Hanoi"
+            },
+            "decoys": [
+              {
+                "ja": "ホーチミン市",
+                "en": "Ho Chi Minh City"
+              },
+              {
+                "ja": "ダナン",
+                "en": "Da Nang"
+              },
+              {
+                "ja": "フエ",
+                "en": "Hue"
+              }
+            ],
+            "trivia": {
+              "ja": "南北に細長いS字型の国土を持ち、世界遺産ハロン湾が有名です。",
+              "en": "An S-shaped coastal nation famed for UNESCO-listed Ha Long Bay."
+            },
+            "isSmall": true,
+            "center": {
+              "x": 658.4,
+              "y": 443.5
+            },
+            "path": "M 671.6 405.5 L 665.4 410.1 L 661.6 409.7 L 662.2 411.9 L 656.3 418.4 L 653.5 426.4 L 660.2 434.7 L 659.1 436.2 L 678.2 455.4 L 683 477.5 L 681.2 477.2 L 681.6 482.6 L 679.4 487.5 L 666.1 494.9 L 664.1 492.8 L 663.7 494.8 L 661.1 494.3 L 662.2 495.7 L 660 495.7 L 662.5 497.1 L 661 499.1 L 657.4 496.3 L 660.8 500.8 L 659.3 501.5 L 655.1 498 L 657.7 502.7 L 646.9 509 L 647.5 501.1 L 649.4 498.4 L 644.2 494.8 L 647.5 493.8 L 649 490.8 L 654.5 490.2 L 657.6 491.8 L 655.2 485.1 L 659.5 484.7 L 659.6 482.7 L 668 479.4 L 668.8 470.9 L 666.6 465.4 L 669.2 456.4 L 665.4 452 L 667.2 450.1 L 661.5 446.5 L 660.3 442.7 L 649.9 431.5 L 649.8 429 L 640.1 423.6 L 641.2 420.6 L 645.5 421 L 648.1 417.8 L 643.8 414.3 L 645.4 412.6 L 641.7 410.1 L 638.1 412.2 L 634 410.6 L 632.1 407.5 L 632.8 404 L 630.6 404.1 L 626.5 398.2 L 629.1 395.1 L 633.1 397.6 L 635.7 394.9 L 640.5 396.9 L 642 394.7 L 646.2 394.5 L 650.8 390.1 L 655.2 393.7 L 662.4 394.9 L 660.6 397.2 L 661.5 401.6 Z"
+          },
+          {
+            "code": "PH",
+            "id": "w-ph",
+            "region": "asia",
+            "colorIndex": 0,
+            "name": {
+              "ja": "フィリピン",
+              "en": "Philippines"
+            },
+            "capital": {
+              "ja": "マニラ",
+              "en": "Manila"
+            },
+            "decoys": [
+              {
+                "ja": "セブ",
+                "en": "Cebu"
+              },
+              {
+                "ja": "ダバオ",
+                "en": "Davao"
+              },
+              {
+                "ja": "ケソン",
+                "en": "Quezon City"
+              }
+            ],
+            "trivia": {
+              "ja": "7,600以上の島々からなる東南アジアの群島国家です。",
+              "en": "An archipelagic nation in Southeast Asia comprising over 7,600 islands."
+            },
+            "isSmall": true,
+            "center": {
+              "x": 775.4,
+              "y": 450.7
+            },
+            "path": "M 773 429.3 L 778.8 431.9 L 782 430.5 L 781.1 437 L 783.9 441.4 L 781 448.9 L 776.8 450.9 L 775.2 455.8 L 778.1 465.1 L 781.6 467 L 781.5 465.2 L 784.8 463.9 L 787.2 464.9 L 788.5 468.4 L 790.1 465.9 L 794 467.7 L 791.9 469.2 L 793.7 473.5 L 796.5 474.1 L 795.8 477.8 L 795 475 L 790.1 474 L 784.5 467.1 L 784.6 472.8 L 778.2 466.9 L 774.9 469.2 L 769.4 468 L 771.8 461.3 L 769 459.4 L 767.9 462.8 L 765.1 459.6 L 762.7 448.4 L 767.4 449.5 L 767.3 437.2 L 769.1 430.1 Z M 810.9 503.3 L 813.2 506.2 L 811.9 509 L 814.4 512 L 815.3 519.5 L 812.3 522.6 L 812.3 526.8 L 809.5 518.8 L 808.4 519.4 L 806.1 523.8 L 808.3 529.4 L 805.8 532.3 L 804.9 528.7 L 802.5 530.2 L 796 526.1 L 795.3 521.5 L 797 518.3 L 792.8 515.1 L 790.7 518.2 L 784.7 515.5 L 781.1 521.8 L 779.2 520.8 L 781.8 514.1 L 787 512.4 L 791 508.1 L 794.2 510.3 L 793.8 513.3 L 798.5 509 L 801 509.2 L 802.1 506 L 807 505.7 L 806.7 499.9 Z M 805 478.1 L 807.2 480.8 L 808.8 489.7 L 803.4 487.4 L 803.1 484.1 L 798.8 481.1 L 797.7 477.8 Z M 783.8 485.3 L 788.9 485.9 L 788.6 487.9 L 785.9 491.5 L 779.6 494.5 L 780.8 485.1 L 779.3 483.4 Z M 788.7 505.3 L 783 499.4 L 786.6 497.3 L 787.5 491 L 789.6 490.2 L 792 491.9 L 788.9 499.1 L 790.1 503.7 Z M 743.7 510.2 L 744 508.1 L 758.5 494.2 L 761 487.7 L 762.1 494.1 L 755.1 498.6 L 752.4 503.8 Z"
+          },
+          {
+            "code": "ID",
+            "id": "w-id",
+            "region": "asia",
+            "colorIndex": 3,
+            "name": {
+              "ja": "インドネシア",
+              "en": "Indonesia"
+            },
+            "capital": {
+              "ja": "ジャカルタ",
+              "en": "Jakarta"
+            },
+            "decoys": [
+              {
+                "ja": "スラバヤ",
+                "en": "Surabaya"
+              },
+              {
+                "ja": "バンドン",
+                "en": "Bandung"
+              },
+              {
+                "ja": "デンパサール",
+                "en": "Denpasar"
+              }
+            ],
+            "trivia": {
+              "ja": "赤道直下に約1万7千の島々が連なる世界最大の島嶼国です。",
+              "en": "The world's largest island country, stretching across roughly 17,000 islands."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 718.3,
+              "y": 577.3
+            },
+            "path": "M 684.4 560 L 684.6 563.1 L 691.2 569 L 701.2 567.8 L 706.4 563.6 L 715.2 566.1 L 722.1 564.4 L 724.2 558.2 L 727.3 556.1 L 726.8 553.3 L 729.4 552.2 L 731.1 543.2 L 742.1 542.1 L 745.8 543.4 L 747.3 547.1 L 741.8 547.6 L 749.6 557.7 L 747.4 560 L 756.7 568 L 753.2 569.3 L 748.4 567.1 L 745.4 573.8 L 745.7 581.6 L 740.7 585.1 L 739.3 583.7 L 739.4 585.9 L 735.7 589.4 L 738 593.4 L 734.9 598.3 L 735.6 599.8 L 733.3 603.4 L 723.5 607.8 L 720.8 600.6 L 715.9 602.3 L 710.7 598.3 L 708.6 601.3 L 701.6 603.1 L 700.4 597.9 L 689.3 598.5 L 687.1 585.5 L 681.6 581.8 L 681.6 575.4 L 679.1 572.9 L 680.1 564.1 Z M 583 535.2 L 591.1 535.4 L 597 544 L 608 551 L 614.1 558.7 L 616.9 560.6 L 616.4 558.3 L 618.1 558.2 L 628.5 569.1 L 633.5 571.1 L 629.7 574 L 635.8 571.6 L 638.4 573.4 L 639.3 575.3 L 636.5 577.1 L 636.6 580.1 L 643.9 583.9 L 644.9 589.7 L 647.5 591.8 L 646 595.7 L 651.7 594 L 656.7 599.6 L 654.4 620.6 L 651.4 618.5 L 649.3 620.1 L 645.9 618.3 L 645.6 621.3 L 622.2 600.1 L 616.9 593 L 612.4 582 L 607.5 575.3 L 603.5 572.9 L 599.2 561.2 L 592.3 557.4 L 591.4 553.6 L 586.6 548 L 575.9 539.6 L 573.2 532.6 Z M 926.5 595.8 L 926.5 646.3 L 918.8 638.9 L 919.8 637 L 914.2 639.1 L 913.1 637.5 L 910.4 639.5 L 911.9 634.4 L 909.3 631.8 L 912.6 631.3 L 908.1 629.3 L 910.2 628.7 L 906.9 624.7 L 905.1 620.5 L 906.1 619.5 L 904.2 619.8 L 904 617.9 L 897.9 613.9 L 881.8 610 L 877.9 607.1 L 879.5 606.1 L 872.4 605.1 L 870.1 602.5 L 871.4 599.2 L 868 605.7 L 864.2 607 L 863 601.1 L 857 597.2 L 862.8 597.2 L 866.4 594.5 L 870.3 595.9 L 872 591.9 L 859.5 592.9 L 856.6 587.7 L 849.5 586.3 L 851.4 582.2 L 860.2 578.4 L 872.4 581.4 L 874.6 586.1 L 874.1 593.4 L 876.2 597.5 L 877 595 L 879.7 600.7 L 882.3 601.7 L 887 598.8 L 891.1 593.2 L 896.4 591.9 L 896.7 589.8 L 902 587.1 L 917.3 593.8 Z M 802.3 567.9 L 798.7 572 L 793.5 573.3 L 769 571.5 L 766 573.5 L 765 579.9 L 769.7 586.2 L 773.4 586 L 776.7 582 L 779.7 582.8 L 789 580 L 791 581.6 L 790.6 583.4 L 786.9 582.6 L 781.9 587.6 L 775 590.1 L 782.2 598.1 L 781.9 603.6 L 786.5 607 L 786.7 609.6 L 780.8 610.7 L 780.3 613 L 776.8 612.4 L 777 607.3 L 771.4 602.8 L 772.6 596.9 L 769.5 596.2 L 766.5 598.4 L 767.8 618.9 L 761.1 619 L 759.6 616.7 L 761.6 606.8 L 760.4 602.8 L 756.2 602.5 L 755.1 596.6 L 759.3 590.5 L 760.7 582.6 L 762.3 580.9 L 763.3 582.3 L 762.3 576.3 L 766.6 568.1 L 769.2 569 L 772.9 565.4 L 786.4 569.1 L 794.2 569.2 L 804 562.6 L 804.9 564 Z M 667 622.1 L 674.4 624.3 L 677 628.2 L 690.6 629.4 L 693.7 625.3 L 696.4 627.4 L 706.9 629.2 L 710.6 634.9 L 721.3 636 L 722.7 643.6 L 712.4 639.8 L 698.9 640 L 681.7 635.3 L 671.2 635.5 L 659.9 632.7 L 660.4 630.2 L 657.9 629.3 L 650.6 628.5 L 656.9 621.4 Z M 824.2 569.1 L 831.6 563.5 L 831.7 567.1 L 828.3 570 L 833.2 574 L 826.2 572 L 825.4 573.3 L 829.6 582.5 L 823.9 577.5 L 821.9 566.8 L 823.4 561.4 L 826.6 558.6 L 826.4 565.3 L 823.6 567.8 Z"
+          },
+          {
+            "code": "SA",
+            "id": "w-sa",
+            "region": "asia",
+            "colorIndex": 1,
+            "name": {
+              "ja": "サウジアラビア",
+              "en": "Saudi Arabia"
+            },
+            "capital": {
+              "ja": "リヤド",
+              "en": "Riyadh"
+            },
+            "decoys": [
+              {
+                "ja": "ジェッダ",
+                "en": "Jeddah"
+              },
+              {
+                "ja": "メッカ",
+                "en": "Mecca"
+              },
+              {
+                "ja": "ダンマーム",
+                "en": "Dammam"
+              }
+            ],
+            "trivia": {
+              "ja": "アラビア半島の大部分を占める、世界有数の産油国です。",
+              "en": "Covers most of the Arabian Peninsula and is one of the world's top oil producers."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 181.2,
+              "y": 382.2
+            },
+            "path": "M 239.2 426.1 L 216.5 429.5 L 209.8 433 L 201.8 442.8 L 198.6 440.2 L 176.9 439.7 L 173.1 438.2 L 171.3 439.5 L 171.1 444.9 L 168.3 447.4 L 164.4 438.8 L 156.2 428.7 L 152.5 419.9 L 144.6 414.7 L 141.1 409.9 L 138.8 402.4 L 139.4 396.4 L 134.8 387 L 127.7 382.1 L 124.7 373.6 L 109.5 349.9 L 105.1 349.6 L 107.7 338.3 L 116.3 339.7 L 121.6 333.7 L 127.1 332.6 L 131.1 328.1 L 123.2 319.2 L 140.1 313.4 L 149.5 315.1 L 162.7 322.9 L 182.9 339.6 L 204.1 341.5 L 205.9 345.5 L 211.9 345.5 L 214.6 352.6 L 225.1 361.8 L 224.1 366.6 L 228.2 375.4 L 231.1 379.6 L 234.8 379.8 L 234 381.7 L 236 382.2 L 243.6 393.6 L 264 395.5 L 267.5 401.4 L 262.3 418 Z"
+          },
+          {
+            "code": "TR",
+            "id": "w-tr",
+            "region": "asia",
+            "colorIndex": 6,
+            "name": {
+              "ja": "トルコ",
+              "en": "Turkey"
+            },
+            "capital": {
+              "ja": "アンカラ",
+              "en": "Ankara"
+            },
+            "decoys": [
+              {
+                "ja": "イスタンブール",
+                "en": "Istanbul"
+              },
+              {
+                "ja": "イズミル",
+                "en": "Izmir"
+              },
+              {
+                "ja": "アンタルヤ",
+                "en": "Antalya"
+              }
+            ],
+            "trivia": {
+              "ja": "アジアとヨーロッパの2大陸にまたがる文明の十字路です。",
+              "en": "Straddles both Asia and Europe, bridging two continents at the Bosporus."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 111.3,
+              "y": 247.7
+            },
+            "path": "M 158.3 222.6 L 165.7 223.4 L 168.2 222.1 L 174.7 228.6 L 175 236.8 L 180.7 238.1 L 183.9 241.5 L 182.1 240.4 L 180.6 243.8 L 177.7 244.3 L 181 254.6 L 179.2 258.8 L 182.1 260.8 L 183.5 266.3 L 179.7 267.9 L 178.4 264.7 L 168.1 264 L 165.6 266.4 L 163.7 264.8 L 152.1 266.7 L 141.7 270.7 L 132.7 268.6 L 126.9 271.1 L 120.9 269.6 L 120.7 275 L 116.8 278.9 L 115 278.1 L 114.3 274.3 L 117.2 270.9 L 116.2 268.5 L 111.1 271.8 L 105.8 269.4 L 98 275.5 L 91 276.9 L 79.9 269.6 L 74.4 268.9 L 72.9 274.7 L 67 275.8 L 63.4 274.2 L 61.5 270.4 L 49.8 270.4 L 55.9 267.4 L 48.3 267.9 L 50.4 266.1 L 46.8 261.3 L 48.1 258.1 L 40.8 255.2 L 41.9 251.6 L 43.8 254.6 L 47.4 253.5 L 44.5 250.9 L 46.4 249.2 L 43.8 245.1 L 45.5 242.6 L 39.4 243.4 L 39.9 238.1 L 44.3 234 L 51.9 234.7 L 53 232.8 L 53.7 234.3 L 61.8 234.1 L 60.1 232.6 L 61.4 231.7 L 68.3 230.6 L 62.6 228.5 L 62.9 225.6 L 79.1 226.8 L 87.2 220.4 L 94.8 217.5 L 108.1 216.9 L 110.3 220.4 L 116.2 220.9 L 118.9 225.1 L 121.8 224.2 L 134.2 228.6 L 142.2 226.8 L 148.7 228.3 Z M 54.1 217.9 L 55.5 222.2 L 62.2 225.5 L 61.4 227.8 L 50.1 228.1 L 40.1 237.3 L 40.5 234.9 L 44.7 231.7 L 38.8 230.7 L 43.4 223.7 L 41.1 219.9 L 48.1 216.6 L 50.4 218.4 Z"
+          }
+        ]
+      },
+      "europe": {
+        "id": "europe",
+        "viewBox": "0 0 1000 720",
+        "name": {
+          "ja": "ヨーロッパ",
+          "en": "Europe"
+        },
+        "items": [
+          {
+            "code": "GB",
+            "id": "w-gb",
+            "region": "europe",
+            "colorIndex": 0,
+            "name": {
+              "ja": "イギリス",
+              "en": "United Kingdom"
+            },
+            "capital": {
+              "ja": "ロンドン",
+              "en": "London"
+            },
+            "decoys": [
+              {
+                "ja": "マンチェスター",
+                "en": "Manchester"
+              },
+              {
+                "ja": "エディンバラ",
+                "en": "Edinburgh"
+              },
+              {
+                "ja": "バーミンガム",
+                "en": "Birmingham"
+              }
+            ],
+            "trivia": {
+              "ja": "グリニッジ天文台を通る本初子午線（経度0度）の基準地があります。",
+              "en": "Home to the Prime Meridian (0° longitude) at Greenwich Observatory."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 319.2,
+              "y": 416.2
+            },
+            "path": "M 318 457.9 L 311.7 461.6 L 309 461.2 L 305.7 458.4 L 302.2 458.7 L 303.6 457.2 L 300.7 455.9 L 295.5 457.8 L 291.8 453.7 L 303.1 446.3 L 304.8 442.7 L 303.5 436.5 L 297.7 438.3 L 301.9 432.6 L 310.3 429.3 L 313.7 430.7 L 314 427.9 L 317.2 429.8 L 314 426.4 L 316 415 L 313 415.9 L 308.7 408.3 L 310 404.6 L 314.3 401.5 L 309.1 401.6 L 305 404.5 L 296.3 403.4 L 295.3 406.1 L 293.1 403.1 L 292.7 400.9 L 297.7 391.8 L 295.7 385.1 L 298.7 383.9 L 296 381.9 L 296.5 379.9 L 292.1 384.8 L 294.5 378.6 L 290.3 382.9 L 288.8 393.7 L 286.7 394.2 L 289.3 386.3 L 288.2 386.2 L 289 378.2 L 292.5 369 L 287.8 373.1 L 283 369.7 L 287.1 367.2 L 285.7 366.3 L 288.8 360.1 L 286.2 356.3 L 288.6 354.2 L 287.4 349.9 L 288.3 347.9 L 292.9 347.9 L 290.3 344.3 L 291 341.1 L 294.4 340.6 L 293.8 335.7 L 295.2 334.3 L 300.2 335.8 L 314.1 333.4 L 312.5 339.5 L 304.7 346.4 L 304.2 348.5 L 306 349.1 L 303.2 353.7 L 310.6 351.2 L 324 351.3 L 327 355.6 L 318.8 372.6 L 311.5 376.2 L 315.8 375.6 L 318 378.2 L 311 382.3 L 306.7 381.1 L 314.2 383.7 L 318.7 382.3 L 323.3 384.5 L 328.3 390.5 L 332.6 405.8 L 344.2 416 L 342.9 417.7 L 346.2 424.8 L 342.3 422.6 L 338.3 422.8 L 342.1 423.3 L 347.8 429.4 L 348.6 432.4 L 345.5 436.7 L 347.8 438.3 L 350.7 435.6 L 355.7 435.8 L 362.4 440.5 L 360.8 450.2 L 357.5 452.2 L 357.1 454.9 L 352.6 456.1 L 354 458.7 L 349.3 460.4 L 359.4 462.1 L 359.2 465 L 354.7 469.1 L 347.1 471.7 L 337.1 471.7 L 330.7 469.6 L 331.5 470.8 L 329.7 472 L 324.5 472.3 L 324.4 474.3 L 314.7 472.5 L 310.6 473.8 L 307.8 480 L 302.6 477.6 L 297.2 479.2 L 293.3 483.2 L 288.2 483 L 302.7 464.9 L 313.3 464.6 L 320.4 455.9 Z M 282.1 416.5 L 277.8 417.1 L 273.7 411 L 271 415.8 L 268.1 415.6 L 262.9 410.9 L 266.6 407.8 L 265 405.9 L 268.7 404.7 L 270.4 400.1 L 273.2 399.8 L 274.8 397.4 L 283 396.8 L 287.2 403.9 L 285.6 406.9 L 289.1 407.3 L 289.6 410.4 L 287.7 408.5 L 288.3 413.3 L 284.2 417.2 Z M 282.3 338.7 L 278.7 343.9 L 280.1 345.2 L 274.1 350.2 L 275.7 347.1 L 273.6 345.6 L 273.4 342.1 L 277 342 L 276.5 339.9 L 281.9 336 Z M 282.9 355 L 283 358.6 L 287.7 359.8 L 284.9 363.6 L 284 360.7 L 281.1 360.7 L 276.6 356.2 L 280.7 352 Z M 331.8 295.4 L 334.4 297.3 L 331.9 308.8 L 332 303.2 L 328.2 300.6 L 331.1 299.6 L 329.1 296.3 L 331.2 293.9 Z M 286.6 376.5 L 281.2 377.5 L 282.9 373.9 L 281.4 371.6 L 283.3 371 L 286.8 373.9 Z"
+          },
+          {
+            "code": "FR",
+            "id": "w-fr",
+            "region": "europe",
+            "colorIndex": 1,
+            "name": {
+              "ja": "フランス",
+              "en": "France"
+            },
+            "capital": {
+              "ja": "パリ",
+              "en": "Paris"
+            },
+            "decoys": [
+              {
+                "ja": "マルセイユ",
+                "en": "Marseille"
+              },
+              {
+                "ja": "リヨン",
+                "en": "Lyon"
+              },
+              {
+                "ja": "ニース",
+                "en": "Nice"
+              }
+            ],
+            "trivia": {
+              "ja": "本土の形から「六角形（レグザゴーヌ）」と呼ばれ、世界最多の観光客を迎えます。",
+              "en": "Nicknamed \"L'Hexagone\" for its shape and the world's most visited country."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 369.9,
+              "y": 533.6
+            },
+            "path": "M 422 520.8 L 419.3 523.2 L 415.5 522.9 L 415.8 524.8 L 410.3 530.4 L 405.4 541.2 L 407.7 541.5 L 410 538 L 413.6 538.4 L 413.5 541.9 L 416 545.4 L 413.7 548.1 L 417.4 553 L 416.6 555.3 L 412.1 557.8 L 415.7 561.2 L 414.8 568.2 L 419 571 L 422.3 570.6 L 420.8 576.2 L 411.5 584.1 L 406.9 585.9 L 399.7 583.7 L 396.2 580.7 L 392.7 581.7 L 384.6 579 L 378 584.2 L 375.9 588.1 L 377.5 594.7 L 365.6 595.8 L 362.3 592.3 L 352.8 589.1 L 350.2 591.2 L 339.1 589.7 L 331.9 585.5 L 330.6 586.4 L 330.8 583.6 L 327.3 582.4 L 330 579 L 332.4 565 L 334.1 563.2 L 333.4 562.1 L 332.4 563.5 L 334.1 551.1 L 339.5 558.7 L 337 552 L 332.9 548.5 L 334.6 548.1 L 333.4 539.8 L 326.9 536.8 L 324.2 532.4 L 324.6 529.1 L 322.8 527.2 L 324.5 525.6 L 327.4 526.4 L 319.7 525 L 320.5 522.6 L 317 522 L 316.8 520.3 L 301.4 517.3 L 297.7 514.1 L 301.2 512.1 L 298.7 510.3 L 302.1 510.1 L 296.9 507.8 L 299.2 505.3 L 312.3 501.8 L 317.8 506.5 L 320.3 504.8 L 324.8 505.8 L 325.7 504.1 L 331.1 504.7 L 326.3 488.8 L 332.3 488.9 L 333.5 493.4 L 343.4 494.8 L 349.2 492.5 L 346.3 491.5 L 346.9 488.5 L 357.6 483.9 L 361.1 479.8 L 361.9 469.8 L 370.6 466.4 L 372.9 471.9 L 376.5 471.5 L 382.3 479 L 387.2 480 L 387 484.3 L 391 484.4 L 393.8 481.4 L 394.3 487.2 L 400.7 491.5 L 408.1 491.7 L 413.1 496.9 L 420.4 497.1 L 427.3 499.8 L 422 512.3 Z M 440.9 589.6 L 441.7 598.4 L 437.9 608.9 L 434.1 606.2 L 431.7 595.7 L 434.2 592.3 L 439.2 590.8 L 439.7 586.6 Z"
+          },
+          {
+            "code": "ES",
+            "id": "w-es",
+            "region": "europe",
+            "colorIndex": 2,
+            "name": {
+              "ja": "スペイン",
+              "en": "Spain"
+            },
+            "capital": {
+              "ja": "マドリード",
+              "en": "Madrid"
+            },
+            "decoys": [
+              {
+                "ja": "バルセロナ",
+                "en": "Barcelona"
+              },
+              {
+                "ja": "セビリア",
+                "en": "Seville"
+              },
+              {
+                "ja": "バレンシア",
+                "en": "Valencia"
+              }
+            ],
+            "trivia": {
+              "ja": "イベリア半島の大部分を占め、サグラダ・ファミリアなど多数の世界遺産があります。",
+              "en": "Covers most of the Iberian Peninsula, famed for Sagrada Familia and Alhambra."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 309,
+              "y": 620.9
+            },
+            "path": "M 326.9 581.2 L 330.8 583.6 L 330.6 586.4 L 331.9 585.5 L 344.6 591.2 L 351.4 591.2 L 352.1 589 L 358.7 591.1 L 359.7 594.6 L 362.3 593.7 L 365.1 595.7 L 371.8 596 L 377.5 594.7 L 377.9 601.4 L 366.1 610.2 L 355.5 613.3 L 352.3 616.5 L 354 617.8 L 351.1 619.3 L 341.7 633.7 L 343 639.7 L 347 643.6 L 339.8 649.3 L 337.2 658.6 L 331.6 659.1 L 328.4 661.3 L 322.9 669.4 L 300.8 669.7 L 292.7 673.5 L 288.1 678.4 L 283.9 676.4 L 280.5 670.8 L 282.2 667.3 L 280.3 668.3 L 275.6 662.6 L 270.1 663.9 L 269.1 658.7 L 274.7 651 L 270.8 647.6 L 274.3 639.8 L 268.8 631.9 L 274.5 630.1 L 273.9 625.2 L 276.2 622.9 L 275 614 L 282.1 606.6 L 278.9 605.1 L 278.1 601.4 L 262.6 603.2 L 261.4 598.7 L 255.5 601.6 L 257.1 596.9 L 255.9 596.7 L 255.9 591.8 L 253.7 592.5 L 254.7 589.7 L 251.6 587.2 L 252.2 584.5 L 261.6 580.8 L 261.5 578.8 L 267.2 576.2 L 273.6 579.2 L 285.9 577.9 L 299.3 581.1 L 308.6 579.7 L 321.4 582.3 Z M 376.8 630.2 L 380 631.4 L 376.1 636.6 L 369 633 L 377 627.8 Z"
+          },
+          {
+            "code": "PT",
+            "id": "w-pt",
+            "region": "europe",
+            "colorIndex": 3,
+            "name": {
+              "ja": "ポルトガル",
+              "en": "Portugal"
+            },
+            "capital": {
+              "ja": "リスボン",
+              "en": "Lisbon"
+            },
+            "decoys": [
+              {
+                "ja": "ポルト",
+                "en": "Porto"
+              },
+              {
+                "ja": "コインブラ",
+                "en": "Coimbra"
+              },
+              {
+                "ja": "ファロ",
+                "en": "Faro"
+              }
+            ],
+            "trivia": {
+              "ja": "ユーラシア大陸最西端のロカ岬があり、大航海時代の先駆けとなった国です。",
+              "en": "Home to Cabo da Roca, mainland Europe's westernmost point."
+            },
+            "isSmall": true,
+            "center": {
+              "x": 264.3,
+              "y": 631.7
+            },
+            "path": "M 256.2 601.4 L 261.4 598.7 L 262.6 603.2 L 278.1 601.4 L 278.9 605.1 L 282.2 606.9 L 275 614 L 276.2 622.9 L 273.9 625.2 L 274.5 630.1 L 268.8 631.9 L 274.3 639.8 L 270.8 647.6 L 274.7 651 L 269.7 656.9 L 270.1 663.9 L 265.8 666.1 L 258.1 664.6 L 254 665.8 L 255.9 660.7 L 255.2 647.7 L 257.4 648 L 251.8 647.7 L 251.5 645 L 256.1 639.5 L 252.6 643.9 L 249.2 644 L 250.2 636.1 L 255.7 625.9 L 257.2 617.4 L 256.5 604.7 L 255.1 603.8 Z"
+          },
+          {
+            "code": "DE",
+            "id": "w-de",
+            "region": "europe",
+            "colorIndex": 4,
+            "name": {
+              "ja": "ドイツ",
+              "en": "Germany"
+            },
+            "capital": {
+              "ja": "ベルリン",
+              "en": "Berlin"
+            },
+            "decoys": [
+              {
+                "ja": "ミュンヘン",
+                "en": "Munich"
+              },
+              {
+                "ja": "フランクフルト",
+                "en": "Frankfurt"
+              },
+              {
+                "ja": "ハンブルク",
+                "en": "Hamburg"
+              }
+            ],
+            "trivia": {
+              "ja": "9か国と国境を接する欧州経済の中心地で、1,500以上のビール醸造所があります。",
+              "en": "Borders nine countries and is Europe's largest economy."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 450.1,
+              "y": 464.8
+            },
+            "path": "M 441.3 521.8 L 431.7 518.1 L 430.3 520.8 L 421.5 520.6 L 422 512.3 L 427.3 499.8 L 420.4 497.1 L 413.1 496.9 L 409.2 492.4 L 410.7 487 L 406.8 482.3 L 409.2 476.7 L 404.3 467.4 L 407 465.6 L 407.7 461.3 L 405.2 454.9 L 413.2 453.1 L 413 450.4 L 416 447.3 L 415.8 444.8 L 412.7 442.9 L 413.3 441.2 L 416 441.2 L 417.6 435.6 L 416.4 428.7 L 417.9 424 L 426 423.4 L 427 427.2 L 428.4 427.5 L 429.3 424.8 L 430.9 428.4 L 432.2 420.2 L 438.1 420.5 L 444 425.7 L 439.2 420.5 L 435.8 419.3 L 435.1 413.6 L 432.5 413 L 435.6 408.7 L 432.7 402.3 L 442.3 403.2 L 446.4 406.4 L 444.8 409.9 L 453.5 412.6 L 456.4 411.5 L 456.3 414.9 L 454.3 416.8 L 455.4 418.1 L 460.3 419 L 467.5 415.1 L 472.2 410 L 476.8 411 L 481 415.6 L 483.8 415.4 L 485.3 420.6 L 489.2 422.7 L 490.8 431.4 L 487.9 437.1 L 492.9 442.9 L 494.2 450.3 L 492.7 454.4 L 496.9 463.9 L 494.4 470.8 L 489.8 467.3 L 490.4 469.6 L 482.1 472.7 L 475.9 477.4 L 471.9 477.6 L 469.2 481 L 467.3 479.1 L 471.6 485.5 L 470.3 487.9 L 473.3 493 L 484.7 503 L 483.8 506.4 L 481.4 505.8 L 480.3 509.2 L 474.1 513 L 476.7 522.5 L 473.3 519.6 L 468.5 518.9 L 468.3 520.4 L 456.7 523.8 L 455 521.9 L 450.6 521.4 L 448 525.5 L 445.9 522.1 Z M 483.7 411.4 L 483.7 413.2 L 481.4 412.2 L 480.7 413.8 L 478.4 412.4 L 479.9 406 L 483.1 408.4 Z"
+          },
+          {
+            "code": "IT",
+            "id": "w-it",
+            "region": "europe",
+            "colorIndex": 5,
+            "name": {
+              "ja": "イタリア",
+              "en": "Italy"
+            },
+            "capital": {
+              "ja": "ローマ",
+              "en": "Rome"
+            },
+            "decoys": [
+              {
+                "ja": "ミラノ",
+                "en": "Milan"
+              },
+              {
+                "ja": "ヴェネツィア",
+                "en": "Venice"
+              },
+              {
+                "ja": "フィレンツェ",
+                "en": "Florence"
+              }
+            ],
+            "trivia": {
+              "ja": "長靴形の半島が特徴で、世界遺産の登録数が世界最多クラスです。",
+              "en": "Famous for its boot-shaped peninsula and having the most UNESCO World Heritage sites."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 467,
+              "y": 577.9
+            },
+            "path": "M 416 545.4 L 423.8 545.5 L 430.2 537.8 L 430.6 540.7 L 434.2 543.2 L 435.6 546.8 L 439.1 537.1 L 441.4 539.9 L 445.5 539 L 447 541 L 447 535.5 L 450.5 536.3 L 450.7 531.6 L 456.2 532.9 L 458.7 530 L 468.1 528.4 L 470.3 534 L 483.6 536.7 L 480.3 540.5 L 482.9 541.8 L 481.4 544.5 L 485.4 549.9 L 483.8 550.3 L 482.9 547.7 L 478.6 547.6 L 469.2 552.4 L 468.7 555.3 L 471.7 559.2 L 468.9 562.7 L 470.4 569.8 L 482.2 579 L 486.7 591.2 L 492.1 597.3 L 498.4 601.5 L 508.5 602 L 505.8 607.2 L 518 613.3 L 530.4 622.5 L 532 626 L 530.5 629.8 L 525.7 623.7 L 518.8 620.7 L 516.2 621.3 L 512.1 630.7 L 518.1 635.6 L 518.7 640.5 L 513.1 643.1 L 512.3 648.2 L 507.4 654.2 L 504 654.2 L 503.2 651.2 L 509 641.3 L 503.8 627.5 L 496.2 624.2 L 494.4 618.5 L 490.1 619.5 L 491.3 617.7 L 487.1 616.6 L 483.9 610.9 L 476.9 610.5 L 462.7 596.7 L 457.7 595.3 L 458 593.3 L 451.4 587.3 L 448.7 575 L 446.6 572.7 L 433.7 567 L 426 574.7 L 420.8 576.2 L 422.3 570.6 L 419 571 L 414.8 568.2 L 415.7 561.2 L 412.1 557.8 L 417.3 553.3 L 413.7 548.1 Z M 502.5 650.6 L 497.7 660.4 L 499.7 665.5 L 497.9 670.1 L 491.7 668.7 L 488.1 664.9 L 472.9 658.6 L 470.8 655.7 L 473.8 651.1 L 475.5 653 L 480 651.1 L 484.5 653.7 Z M 442.4 615.7 L 444.2 620.8 L 442.5 623.8 L 441.7 638.3 L 436.6 637.4 L 435.7 641 L 432.5 641.5 L 430.2 637.8 L 431.5 629.5 L 428 615.8 L 433 615.5 L 438.4 610.7 Z"
+          },
+          {
+            "code": "PL",
+            "id": "w-pl",
+            "region": "europe",
+            "colorIndex": 6,
+            "name": {
+              "ja": "ポーランド",
+              "en": "Poland"
+            },
+            "capital": {
+              "ja": "ワルシャワ",
+              "en": "Warsaw"
+            },
+            "decoys": [
+              {
+                "ja": "クラクフ",
+                "en": "Krakow"
+              },
+              {
+                "ja": "グダニスク",
+                "en": "Gdansk"
+              },
+              {
+                "ja": "ヴロツワフ",
+                "en": "Wroclaw"
+              }
+            ],
+            "trivia": {
+              "ja": "作曲家ショパンや科学者キュリー夫人の故郷として知られます。",
+              "en": "Birthplace of composer Frederic Chopin and scientist Marie Curie."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 541.2,
+              "y": 448.4
+            },
+            "path": "M 583.7 459.6 L 588.7 470 L 587.5 471.4 L 588.7 475.4 L 581.8 481.1 L 574.1 491 L 575.7 499.1 L 563.9 493 L 558.2 492.9 L 556.1 494.5 L 551 493.4 L 547.9 496.6 L 544.8 496.2 L 545 493.6 L 541.7 490.1 L 536.8 493.3 L 532.8 485.7 L 527.3 483.3 L 525.8 484.3 L 523.3 482 L 524.1 479 L 521.2 479.8 L 515.7 477.1 L 516.9 480.1 L 513.3 482.2 L 509 477.1 L 511.1 474.7 L 509.7 473.4 L 506.9 474.1 L 496.7 467.7 L 494.8 470.2 L 496.9 463.9 L 492.7 454.4 L 494.2 450.3 L 492.9 442.9 L 487.9 437.1 L 490.8 431.4 L 489.2 422.7 L 492.5 424.2 L 492.2 421.1 L 488.7 418.9 L 508.7 413 L 512.5 408.5 L 527.9 403.5 L 534.7 406.2 L 531.5 405.1 L 533.8 410.6 L 537 412 L 543.3 410.1 L 576.6 411.3 L 582.2 415.6 L 586.6 434.6 L 586.8 440 L 579.4 446.9 L 584.3 451 Z"
+          },
+          {
+            "code": "UA",
+            "id": "w-ua",
+            "region": "europe",
+            "colorIndex": 7,
+            "name": {
+              "ja": "ウクライナ",
+              "en": "Ukraine"
+            },
+            "capital": {
+              "ja": "キーウ",
+              "en": "Kyiv"
+            },
+            "decoys": [
+              {
+                "ja": "ハルキウ",
+                "en": "Kharkiv"
+              },
+              {
+                "ja": "オデーサ",
+                "en": "Odesa"
+              },
+              {
+                "ja": "リヴィウ",
+                "en": "Lviv"
+              }
+            ],
+            "trivia": {
+              "ja": "肥沃な黒土地帯が広がり、「欧州の穀倉」と呼ばれる農業大国です。",
+              "en": "Known as the \"Breadbasket of Europe\" for its fertile black-soil plains."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 660.9,
+              "y": 495.9
+            },
+            "path": "M 731.5 528.3 L 724.7 528.5 L 717.1 533.9 L 707.3 535.2 L 699.2 542.8 L 701.8 540.3 L 701.3 537.9 L 697.5 541.6 L 698.5 548.3 L 695.8 544.7 L 686.9 541.3 L 683.1 543.5 L 680.8 541.8 L 673.5 543.1 L 666.9 540.2 L 668.8 538 L 664.2 536.2 L 672.3 537.4 L 674.5 535.3 L 669.1 534.9 L 666.2 526.5 L 667.4 534.8 L 663.9 534.6 L 664.2 532.9 L 662.6 535.1 L 656.5 536.3 L 650.7 546.3 L 644.7 548.4 L 645.5 555 L 642.4 552.7 L 635.9 555.4 L 630.3 552.3 L 633.3 551.3 L 633.2 549.2 L 637.8 543.6 L 637.9 537.6 L 640.2 536.7 L 640.4 538.8 L 645.5 537.8 L 646.8 539.2 L 649.8 538.1 L 647.7 536.4 L 647.2 532.2 L 644.1 530.2 L 643.8 525.6 L 639.7 522.4 L 639.6 515.2 L 637.6 515.4 L 636 512.9 L 632.9 513.3 L 623.6 507.4 L 616.5 508.8 L 611.1 511.6 L 609.6 514.8 L 596.8 518.9 L 592.7 515.5 L 579 513.3 L 576.4 515.5 L 568.8 508.5 L 569 506 L 573 498.3 L 576 498.8 L 574.7 490 L 588.7 475.4 L 587.5 471.4 L 588.7 470 L 584.4 462.9 L 583.8 458.1 L 587.5 458.4 L 591.4 453.9 L 607.2 453.1 L 619.5 455.7 L 625.2 460.2 L 630.1 458.1 L 635.6 460.9 L 639.3 457.8 L 641.8 461.8 L 650 460.2 L 653.9 463.7 L 654.3 456.8 L 658.3 450.9 L 669.9 450.8 L 673.1 446.6 L 686.2 446 L 692.9 455.3 L 690.1 456.9 L 691 463.8 L 699.6 464.6 L 702.4 467.6 L 705 478 L 710.3 477.4 L 715.4 480.5 L 723.5 477.3 L 729.8 485.1 L 732 483 L 738.6 486.6 L 741.2 486.1 L 747.4 490.5 L 750.4 490.4 L 750.7 495.5 L 746.4 499.3 L 749.6 502.1 L 747.5 502.4 L 746 505.7 L 747.9 506.4 L 749.1 510.6 L 747.3 516.4 L 738.4 516.9 L 733.1 520.5 Z"
+          },
+          {
+            "code": "GR",
+            "id": "w-gr",
+            "region": "europe",
+            "colorIndex": 0,
+            "name": {
+              "ja": "ギリシャ",
+              "en": "Greece"
+            },
+            "capital": {
+              "ja": "アテネ",
+              "en": "Athens"
+            },
+            "decoys": [
+              {
+                "ja": "テッサロニキ",
+                "en": "Thessaloniki"
+              },
+              {
+                "ja": "パトラ",
+                "en": "Patras"
+              },
+              {
+                "ja": "イラクリオン",
+                "en": "Heraklion"
+              }
+            ],
+            "trivia": {
+              "ja": "古代オリンピックと民主政の発祥地で、エーゲ海に数千の島々が浮かびます。",
+              "en": "Birthplace of the Olympic Games and democracy, with thousands of Aegean islands."
+            },
+            "isSmall": true,
+            "center": {
+              "x": 573.5,
+              "y": 633.6
+            },
+            "path": "M 611.2 604.4 L 613.9 606 L 614.3 608.7 L 611.3 610.9 L 611.6 614.2 L 609.1 617.5 L 598.9 614.2 L 585.3 617.5 L 586.4 621.9 L 591.2 625.5 L 585 623 L 587.2 627.9 L 582 623.9 L 584.5 628 L 581.6 627.5 L 580.8 624.5 L 576.6 622.1 L 576.9 619.6 L 573.9 620.8 L 573.5 626.9 L 580.9 638.2 L 579.2 639.2 L 579.3 637.1 L 576.8 636.5 L 578.3 640 L 573.3 642.2 L 587.4 649.9 L 588.3 657.1 L 582.7 653 L 578 655 L 582.6 660.6 L 579.3 662 L 574.9 659.3 L 579.3 673.1 L 574.8 668.8 L 571.8 672.8 L 568.3 665.8 L 566.4 669.5 L 563.3 665.1 L 564.3 661.3 L 558.9 654.5 L 561.5 650.9 L 564.1 651.2 L 565.8 649.2 L 576.1 653.9 L 579.5 651.7 L 571.8 647.8 L 562.2 649.3 L 560.8 647.2 L 559.3 649 L 555.1 642.1 L 558.5 641.9 L 558.6 640.1 L 555.2 640.4 L 550.4 636.3 L 547.3 631.2 L 549.8 631.6 L 550.4 627.7 L 554 625.8 L 557.7 619.1 L 557.1 616.1 L 563.2 615.8 L 567.5 612.3 L 572.5 612.5 L 575.4 609.7 L 588.3 607 L 593 606.7 L 600.4 610.8 L 607.2 609.9 L 609.6 608.2 L 608.8 604.6 Z M 586.3 684.6 L 589.4 683.8 L 590.9 686.7 L 605.3 686.9 L 605.9 689.7 L 611.2 687.3 L 609.7 691 L 595.8 692 L 592.4 689.2 L 583.6 688 L 583.4 684.6 L 585.1 683.1 Z M 581.8 641.1 L 589.1 645.1 L 590.5 650.6 L 593.7 651.9 L 593.2 653.7 L 588.1 648.4 L 584.2 647.7 L 580.2 643.1 L 576.3 642.2 L 580.2 640.1 Z M 612.1 636.2 L 614 639.9 L 612.7 640.9 L 609.1 639.5 L 610.8 637.9 L 608.7 639.3 L 606.4 637.9 L 609.7 635.6 Z"
+          },
+          {
+            "code": "NO",
+            "id": "w-no",
+            "region": "europe",
+            "colorIndex": 1,
+            "name": {
+              "ja": "ノルウェー",
+              "en": "Norway"
+            },
+            "capital": {
+              "ja": "オスロ",
+              "en": "Oslo"
+            },
+            "decoys": [
+              {
+                "ja": "ベルゲン",
+                "en": "Bergen"
+              },
+              {
+                "ja": "トロンハイム",
+                "en": "Trondheim"
+              },
+              {
+                "ja": "トロムソ",
+                "en": "Tromso"
+              }
+            ],
+            "trivia": {
+              "ja": "氷河が削った壮大なフィヨルド地形と白夜・オーロラで有名です。",
+              "en": "Celebrated for dramatic glacial fjords, the midnight sun, and northern lights."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 495.8,
+              "y": 192.9
+            },
+            "path": "M 553.6 91.7 L 548.5 92.2 L 550.8 97 L 547 105.6 L 549.7 107.3 L 547 110.7 L 530.1 105.2 L 528.7 105.9 L 528.9 114.9 L 526.2 121.3 L 520.2 117.5 L 514.8 123.2 L 512.8 130.3 L 508.1 135.7 L 510.9 145.4 L 501 159.9 L 501.6 164.5 L 497.1 168 L 492.1 168.9 L 493 177.3 L 491.5 189.3 L 483.1 206.5 L 487.4 209.3 L 488.1 216 L 486.2 219.7 L 478.6 218.3 L 474.4 220 L 468.1 229.3 L 466.4 236.2 L 468.6 242.7 L 467.6 251.7 L 469.5 258.4 L 468 270.6 L 475.3 278.4 L 473.5 284.6 L 469.4 285.8 L 472.3 297.2 L 471.3 304.2 L 465.7 309.1 L 463.2 314.5 L 464.4 320.6 L 462.8 327.7 L 461 328 L 460 324.2 L 454.6 322.7 L 452.2 311.1 L 448 326.1 L 444.6 327.1 L 441.7 324.1 L 442.7 326.9 L 427.6 342.9 L 420.5 345.2 L 415.9 345.2 L 414.6 342.7 L 411.7 343.8 L 412.4 340.6 L 406.2 338.4 L 400.8 331.6 L 401.8 326 L 406.7 328.8 L 409.4 326.3 L 406.7 327.2 L 404.6 324.4 L 405.2 320.4 L 409.8 315.2 L 399.3 323 L 396.9 321.8 L 398.7 313.5 L 400.4 312.1 L 403.4 313.2 L 407.9 310 L 403 309.1 L 407.1 301.6 L 410.9 298 L 411 303.2 L 413 297.8 L 415.8 295.9 L 407.3 299.3 L 397.1 313.6 L 397.7 304.6 L 402.6 303.8 L 398.5 302.2 L 397 297.3 L 402.1 292.3 L 398.1 294.7 L 396.8 293.4 L 395.7 285 L 413.6 282.8 L 416.2 286.8 L 416.2 283.9 L 421.9 281.4 L 419.3 279.5 L 420.3 276.7 L 417.6 282.4 L 412.4 281.5 L 411.8 279.7 L 409.6 283 L 398.9 283.6 L 396.7 281.9 L 395.6 276.7 L 399 275.6 L 394.9 270.8 L 395.4 266.7 L 405.9 269.2 L 413.1 267.4 L 398.3 266 L 396.6 264.1 L 397 261.2 L 399.2 261.3 L 404.8 255.6 L 406.5 257.1 L 411.6 255.8 L 412.7 254.5 L 407.1 255.8 L 409.3 251.3 L 421.6 252.7 L 422.8 251.9 L 421.2 250 L 426.9 248.7 L 413.1 248.9 L 415.2 244.3 L 421.6 240.5 L 427 240.7 L 432.2 246.1 L 427.5 239.1 L 428.7 236.3 L 432.4 235 L 429.6 231.5 L 431.8 229.2 L 437.4 229.3 L 437.6 232.4 L 443.1 228.6 L 446.4 233.9 L 453.8 232.3 L 453.5 228.6 L 460 224.5 L 458.1 222.4 L 460.9 220 L 459.4 218.9 L 455.4 221.9 L 456.7 223.6 L 455.6 225.3 L 446.7 231.2 L 443.8 226.9 L 441.8 226.8 L 451.9 210.3 L 462.7 201 L 459.3 202.4 L 461.2 197.1 L 468 192.3 L 469.5 194.5 L 473.9 191.4 L 475.6 188.4 L 470.6 192.1 L 467.6 187.8 L 473.3 174.6 L 476.8 173.2 L 474.3 169.6 L 483.3 167.7 L 487 164.7 L 477.7 166.4 L 478.6 156 L 482.8 152.1 L 486.2 152.1 L 483.1 149.2 L 487.7 143.7 L 500.9 141.5 L 499.7 140.1 L 491.1 139.7 L 496.4 131.7 L 502.7 137.7 L 503.7 133.2 L 499.2 131 L 499.8 126.7 L 495.3 129.4 L 494.7 125.5 L 498.1 121.1 L 503 121.8 L 499.9 118.5 L 506.9 114.1 L 510 123.5 L 510.8 117.9 L 508.9 111.7 L 510.8 109.8 L 516.5 110.7 L 522.5 108.7 L 521.3 107.2 L 512.7 107.6 L 512.1 105.8 L 520.9 98.4 L 524.1 89.9 L 528.1 88.3 L 529.7 79.3 L 535.8 83.8 L 533.3 78.7 L 537.1 76.7 L 539.2 71.3 L 544.1 69.6 L 543.7 80.7 L 546.9 69 L 550.6 65.5 L 550.7 75.1 L 548.4 83 L 552.2 77.3 L 554.8 77.9 L 552.7 72.9 L 553.6 66.4 L 559.1 67.2 L 560 63.8 L 561.8 63.5 L 567.3 68.7 L 565.5 61.9 L 561 56.9 L 565.3 57 L 569.8 54.7 L 570.8 56 L 574.5 52.7 L 577 54.8 L 578.1 60.8 L 581.2 64.3 L 581.5 56.5 L 592 42.7 L 590.4 38.9 L 594.4 33.5 L 600.5 38.4 L 602.3 36.3 L 605.6 38.1 L 600 49.2 L 598.3 60.6 L 614.7 35.5 L 613.9 51.6 L 618 48.5 L 619.9 41.5 L 623.6 39.6 L 620.5 35.2 L 624.1 30.7 L 632.2 34.3 L 631.5 39 L 627.2 43.5 L 631 43.8 L 630.2 56.5 L 636.6 37.8 L 639.3 37.9 L 645.8 44.4 L 649.1 42.7 L 650.6 47.6 L 654.4 48.2 L 657.8 51.9 L 658 55.7 L 651.1 60.2 L 636.1 59.6 L 636.4 61.2 L 644.4 64.5 L 645.3 71.4 L 649.3 72.2 L 650.8 67.9 L 652.8 72 L 653.3 69.9 L 657.2 70.3 L 657.8 74.1 L 656.4 77.6 L 650 74.7 L 649.3 80.4 L 642.3 84.3 L 640 90.8 L 638 92.1 L 636.8 87.7 L 641.7 79.2 L 639.7 73.5 L 632.4 69.1 L 625.6 62 L 619.4 66.6 L 613.3 66.4 L 608.7 73 L 605.6 84.7 L 605.4 93.1 L 600.4 97.8 L 597.3 104.1 L 587.7 98.4 L 580.9 102.6 L 571.7 100.6 L 563.4 85 L 558.9 85.7 L 558.1 91.6 Z M 504.4 105 L 510.2 96.2 L 512.1 103 L 506.6 109.4 L 501.2 111.9 L 499.6 110.2 L 493 115 L 489.2 115.2 L 492.5 109.4 L 497.7 108.3 L 500.9 103.5 L 501.6 91.5 L 507.3 84.2 L 508 86.6 L 505 92.1 L 506.1 100.3 Z M 522 75.7 L 527.1 78.3 L 526.6 87.2 L 521.9 87.2 L 517.8 92.4 L 515 90.8 L 516.7 88.8 L 517 82.4 L 520.6 81.9 L 519.3 79.1 Z M 539.8 61.9 L 540.7 63.5 L 543.3 63.3 L 540.6 69.1 L 537.2 70.9 L 535 76.2 L 528.4 76.8 L 530.6 70.7 L 533.9 70.3 L 534 67.1 L 537.7 62.8 L 538.5 56.6 Z M 498.8 94.4 L 500.7 98.9 L 499 103.5 L 490.7 102.2 L 492.2 97.8 L 494.7 98.6 L 495.4 95.2 L 497.1 95.7 L 497.1 92.8 Z M 582.1 39.3 L 575.9 47.7 L 571.1 48.4 L 567.5 44.1 L 577.3 42.5 L 579.7 39.3 Z"
+          },
+          {
+            "code": "SE",
+            "id": "w-se",
+            "region": "europe",
+            "colorIndex": 2,
+            "name": {
+              "ja": "スウェーデン",
+              "en": "Sweden"
+            },
+            "capital": {
+              "ja": "ストックホルム",
+              "en": "Stockholm"
+            },
+            "decoys": [
+              {
+                "ja": "ヨーテボリ",
+                "en": "Gothenburg"
+              },
+              {
+                "ja": "マルメ",
+                "en": "Malmo"
+              },
+              {
+                "ja": "ウプサラ",
+                "en": "Uppsala"
+              }
+            ],
+            "trivia": {
+              "ja": "ノーベル賞の創設者アルフレッド・ノーベルの祖国であり、授賞式が開かれます。",
+              "en": "Homeland of Alfred Nobel and host of the annual Nobel Prize ceremonies."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 516.8,
+              "y": 232.8
+            },
+            "path": "M 460.2 325.6 L 461 328 L 462.8 327.7 L 464.4 320.6 L 463.2 314.5 L 465.7 309.1 L 471.3 304.2 L 472.3 297.2 L 469.4 285.8 L 473.5 284.6 L 475.3 278.4 L 468 270.6 L 469.5 258.4 L 467.6 251.7 L 468.6 242.7 L 466.4 236.2 L 468.1 229.3 L 474.4 220 L 478.6 218.3 L 486.2 219.7 L 488.1 216 L 487.4 209.3 L 483.1 206.5 L 491.5 189.3 L 493 177.3 L 492.1 168.9 L 497.1 168 L 501.6 164.5 L 501 159.9 L 510.9 145.4 L 508.1 135.7 L 512.8 130.3 L 514.8 123.2 L 520.2 117.5 L 526.2 121.3 L 528.9 114.9 L 528.7 105.9 L 530.1 105.2 L 547 110.7 L 549.7 107.3 L 547 105.6 L 550.8 97 L 548.5 92.2 L 553.6 91.7 L 567.5 106.1 L 576.2 110.3 L 584.1 121.6 L 582.2 134.8 L 585.1 135.7 L 584.1 143.4 L 587.6 151.7 L 584.7 160.1 L 584.7 165.8 L 589.3 177 L 584.6 176.4 L 578.7 178.7 L 575.1 175.3 L 573 177.2 L 571.6 175.6 L 570.1 182.1 L 566.7 183.7 L 566.3 186.3 L 563.1 186.7 L 563.6 190.2 L 561.6 188.9 L 563.2 193.5 L 558.8 201.1 L 562.7 209.3 L 557.6 215.9 L 555 223.1 L 546.4 229 L 544.5 232.3 L 540.8 232 L 537.5 237.4 L 533.2 238.7 L 530.2 242.8 L 532.1 243 L 531.7 245 L 528.8 247.4 L 526.1 245.2 L 527.5 251.5 L 525.4 253.7 L 522.7 254.8 L 521.1 253.6 L 521.3 257.4 L 523.4 259.6 L 520.8 267.5 L 521.7 271.4 L 518.9 270.5 L 518.3 273.7 L 519.5 292 L 523.6 295.4 L 526.6 294.3 L 535 304.7 L 536.9 311.2 L 526.7 319.2 L 532.7 318.5 L 530 324.1 L 516.7 333 L 509 333.4 L 514.8 334.4 L 516.2 336.2 L 513.4 337.3 L 514.6 341.5 L 512.5 349.2 L 513.4 355.1 L 510.4 369.8 L 505.1 380.5 L 494.5 379.9 L 494.2 382.2 L 490.7 383.2 L 488.8 385.8 L 490.1 391.3 L 488.4 393.6 L 475.4 393.3 L 476.2 387.3 L 471.2 377.5 L 474.5 378 L 473 374.8 L 475.1 374.6 L 475.3 371.5 L 470.7 366.2 L 463.7 351 L 463.4 346.2 L 460.8 343.4 L 460.6 339.1 L 458.8 338.6 L 457.8 326.5 L 458.2 324.7 Z M 537.9 348.8 L 535.3 351.2 L 536.3 357 L 528.5 365.9 L 530 362.9 L 528.1 359.4 L 528.4 354.1 L 532.5 348.9 L 536.2 347.3 Z M 512.2 377.5 L 511.2 378.4 L 511 372.4 L 517.2 358 Z"
+          },
+          {
+            "code": "FI",
+            "id": "w-fi",
+            "region": "europe",
+            "colorIndex": 3,
+            "name": {
+              "ja": "フィンランド",
+              "en": "Finland"
+            },
+            "capital": {
+              "ja": "ヘルシンキ",
+              "en": "Helsinki"
+            },
+            "decoys": [
+              {
+                "ja": "タンペレ",
+                "en": "Tampere"
+              },
+              {
+                "ja": "トゥルク",
+                "en": "Turku"
+              },
+              {
+                "ja": "ロヴァニエミ",
+                "en": "Rovaniemi"
+              }
+            ],
+            "trivia": {
+              "ja": "約18万以上の湖がある「森と湖の国」で、サウナ文化の本場です。",
+              "en": "Known as the Land of a Thousand Lakes (over 180,000) and the home of sauna."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 611.2,
+              "y": 198.8
+            },
+            "path": "M 589.3 177 L 584.7 165.8 L 584.7 160.1 L 587.6 151.7 L 584.1 143.4 L 585.1 135.7 L 582.2 134.8 L 584.1 121.6 L 576.2 110.3 L 567.5 106.1 L 553.6 91.7 L 558.1 91.6 L 558.9 85.7 L 563.4 85 L 571.7 100.6 L 580.9 102.6 L 587.7 98.4 L 597.3 104.1 L 600.4 97.8 L 605.4 93.1 L 608.1 74.1 L 613.3 66.4 L 619.4 66.6 L 627.1 62 L 632.4 69.1 L 639.7 73.5 L 641.7 79.2 L 636.8 87.7 L 638 92.1 L 632.4 95.5 L 636 97.3 L 633 107.1 L 635.2 115.2 L 641.8 118.7 L 648.3 129.2 L 639 149.6 L 649.3 177.4 L 649.4 180 L 645.6 181.4 L 646.6 182.8 L 644.5 190.6 L 646.7 193 L 644.4 197.3 L 646.3 201.2 L 649.5 202.9 L 648.3 207.8 L 649.5 211.5 L 653.4 214.6 L 653.8 218.3 L 648.3 226.1 L 660.4 238.1 L 664 245.3 L 660.4 254.2 L 645.3 274.3 L 626.2 295.4 L 622.8 296.9 L 620.1 295.3 L 613.4 297.9 L 613.7 293.6 L 611.8 297.7 L 607.5 296.7 L 608.4 299.4 L 605.5 300.9 L 604.5 299.6 L 592.3 305.9 L 582.3 306.6 L 577.8 310.1 L 579.6 305.9 L 576.8 302.1 L 575.1 305.2 L 572.2 305.7 L 573.4 298.6 L 566 296 L 565.5 294.2 L 563.6 295.5 L 561.8 294.2 L 561.1 286.5 L 563.5 273.3 L 560 264.8 L 560.9 258.6 L 558.5 251 L 562.2 242 L 564 241.8 L 562.9 238.1 L 570.7 235.7 L 570 232.9 L 572.9 228.1 L 583.7 219.1 L 593.4 201.3 L 597.3 199.3 L 600.8 199.9 L 601.4 185 L 594.6 180.3 L 594.1 175.6 L 591.8 177.6 Z"
+          }
+        ]
+      },
+      "americas": {
+        "id": "americas",
+        "viewBox": "0 0 1000 720",
+        "name": {
+          "ja": "北米・中南米",
+          "en": "Americas"
+        },
+        "items": [
+          {
+            "code": "CA",
+            "id": "w-ca",
+            "region": "americas",
+            "colorIndex": 0,
+            "name": {
+              "ja": "カナダ",
+              "en": "Canada"
+            },
+            "capital": {
+              "ja": "オタワ",
+              "en": "Ottawa"
+            },
+            "decoys": [
+              {
+                "ja": "トロント",
+                "en": "Toronto"
+              },
+              {
+                "ja": "バンクーバー",
+                "en": "Vancouver"
+              },
+              {
+                "ja": "モントリオール",
+                "en": "Montreal"
+              }
+            ],
+            "trivia": {
+              "ja": "世界で2番目に広い国土を持ち、海岸線の長さは世界最長です。",
+              "en": "The world's second-largest country with the longest coastline on Earth."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 490,
+              "y": 172
+            },
+            "path": "M 395.8 198.4 L 389.3 193.8 L 383.5 181.4 L 376 171.6 L 368.8 178 L 362.4 169.5 L 362.8 167.6 L 355.8 167.9 L 355.8 86.4 L 362.4 87.8 L 369.4 93.5 L 376.7 96.3 L 374.4 92 L 377.2 88.3 L 379.7 88.2 L 379.8 86.1 L 381.8 87.9 L 380.7 90.5 L 393.5 81.4 L 397.1 80.6 L 397.2 82.7 L 385.6 91 L 384.3 95.8 L 386.5 94.7 L 386 92.3 L 389.4 88.7 L 392 88.5 L 392.4 91 L 395.5 85.7 L 399.9 83.1 L 400.1 85.3 L 404.4 79.9 L 402.6 78.2 L 403.2 76.5 L 411.5 89.2 L 413.5 88.7 L 412.9 86.3 L 415.8 81.1 L 416.5 89.4 L 419.5 89.1 L 421.3 84.7 L 424.8 84.7 L 442.5 94 L 450.6 94.6 L 454.4 99.1 L 450.1 101.8 L 450.1 104.8 L 459.9 106.1 L 468.6 103.1 L 476.2 110.2 L 476.1 111.7 L 474.3 111.7 L 478.7 118.1 L 477.1 112.7 L 479.2 113.7 L 476.3 104.8 L 484.3 97.2 L 477.1 101.4 L 473.5 100.2 L 475 97 L 482.8 93.9 L 488.9 102.5 L 492.6 101.9 L 496.8 105.6 L 509.2 105.7 L 511.1 104.9 L 510.3 102.4 L 514.6 106.8 L 515.5 104.5 L 511.9 103.8 L 510.2 99.5 L 514.7 98.2 L 516.3 100.6 L 518.3 100 L 517.2 102.7 L 520 100.6 L 518.5 107.8 L 522 112.5 L 518.3 112.3 L 520.6 116.1 L 519.7 113.2 L 522 113.1 L 522.6 110.1 L 521.8 102.9 L 524.4 102.4 L 529.2 97 L 527.7 93.1 L 526.9 95.3 L 525 95.1 L 526.2 89.9 L 528.5 88.8 L 528.1 90.8 L 528.9 88.2 L 526.2 88.4 L 520 84.8 L 517.8 80.5 L 520.3 76.8 L 517.9 73.9 L 518.2 69.1 L 519.6 67.1 L 521.4 68 L 520.4 65 L 524.9 60.4 L 530.7 68 L 530.9 73.4 L 536 80.8 L 533.3 80.2 L 532.6 81.6 L 534.5 82.3 L 531.2 86.2 L 540.1 88.2 L 537.2 90.2 L 540 94.3 L 541 100.6 L 544.4 90.5 L 547.9 93.6 L 549.7 99.1 L 549.4 100.6 L 547.8 100.2 L 547.9 103.6 L 551.4 110.9 L 554.3 108 L 557.4 96.4 L 560.4 95.4 L 558.1 84.3 L 569.5 86.5 L 568.1 88 L 573.2 91.2 L 571.1 94.3 L 573.6 95.7 L 568.9 98.7 L 573.5 107.9 L 572.8 111.9 L 565.8 118.4 L 561.6 112.9 L 559.5 113.5 L 562.8 115.5 L 564.1 119.8 L 561.3 119.9 L 557.8 116.6 L 553.7 117 L 556.5 120.7 L 551 127.6 L 542.6 122.3 L 536.5 122.2 L 542 123.7 L 545.5 127.5 L 552.6 128.8 L 548.6 137.5 L 546 139.1 L 544.6 138.1 L 544.9 139.3 L 541.6 137.8 L 541.2 141.6 L 538.8 142.5 L 528.3 137.8 L 528.8 140.1 L 533.7 141.4 L 532.7 142.7 L 535 141.5 L 539.1 144.7 L 538.9 147.4 L 533.1 148.6 L 534.7 150.4 L 532.4 150.8 L 532.5 153.8 L 530 152.2 L 531.1 153.4 L 528.7 155.5 L 529.7 156.9 L 524.4 166.4 L 523.7 176.8 L 526.1 179.3 L 525.9 182.2 L 526.7 179.1 L 530.1 179.2 L 532.9 188.9 L 531.5 191.6 L 539.6 189.5 L 557.5 200.2 L 558.6 203.6 L 563.9 202.1 L 569.5 203.7 L 571.5 221.2 L 575.8 223.9 L 576.6 226.1 L 575.1 227.6 L 577.8 226.7 L 580.6 229.7 L 579.3 226.3 L 580.8 224.7 L 582.2 227.2 L 583.8 220.9 L 581.8 210.2 L 579.2 206.2 L 586.3 202.2 L 590.8 195.3 L 589.5 185.9 L 583.6 179.5 L 586.5 172.5 L 587.9 173.2 L 588.1 170 L 586.9 164 L 584.8 164.1 L 587.2 158.5 L 585 152.9 L 587.8 150.6 L 597.7 154.2 L 601.1 151.4 L 604.8 154.1 L 606.6 158.2 L 608.7 158 L 609.5 161.5 L 614.7 163.8 L 616.6 162.6 L 615.8 169.6 L 612.2 169.9 L 615.6 170.7 L 617 175.1 L 616.3 178.2 L 614.1 179 L 620.5 179.1 L 620.6 183.1 L 618.1 184.9 L 621.9 180.9 L 623.1 184.3 L 627.9 178.8 L 629.2 181.3 L 631.1 173.9 L 632.7 174.5 L 631.3 171.7 L 632.8 171.8 L 633.5 167.7 L 634.7 168.1 L 633.7 170 L 635.5 169.6 L 638.6 175.9 L 636.6 176.9 L 639.3 176.8 L 640.6 179.6 L 638.2 182 L 641.6 180.8 L 639.2 184.2 L 642 183.2 L 644 184.9 L 642 187.8 L 646.2 191 L 646.1 193.2 L 642 192.4 L 645.9 195.3 L 645.8 197.7 L 649.8 199.1 L 648.9 203.7 L 652 202.1 L 653.1 203 L 651.7 205.3 L 653.8 202.8 L 660.6 206.7 L 649.7 212.5 L 649.9 214.9 L 658.6 209.8 L 657.2 209.1 L 660.5 209.4 L 660.8 213.6 L 663.8 211.8 L 665.8 213.6 L 666.4 218.7 L 664.5 219.3 L 666.9 221.4 L 662.1 225.7 L 656.5 226.6 L 650.8 232.6 L 627.4 232.9 L 624.2 237.8 L 620.9 238.6 L 615.8 244.1 L 610.9 242.7 L 615.5 244.7 L 612.1 249.8 L 598.9 258.3 L 600.1 259.3 L 589.8 268.1 L 582.9 268.1 L 581.2 268.9 L 581.7 272.2 L 568.4 277.8 L 566.7 275.5 L 570.4 268.4 L 568.9 259.3 L 563.7 255.4 L 563.1 253 L 561.6 253.5 L 560.4 251.1 L 547.6 243.5 L 543.7 245.2 L 536.2 244.9 L 530.8 241.8 L 524.9 241.1 L 522.9 237.6 L 522.9 239.7 L 421.2 239.8 L 420.7 235.9 L 419.5 237.5 L 417.7 236.3 L 419.3 235.9 L 418.4 233.3 L 416.8 235.4 L 414.9 234 L 414.7 229.1 L 413.9 231.2 L 410.2 231.2 L 408.6 228 L 406.6 229.1 L 404.3 227.5 L 405.3 224.8 L 408 224.2 L 404.2 225.5 L 403.9 221.4 L 406 220.1 L 407.9 222.1 L 406.1 219.8 L 406.8 217.5 L 402.8 223.7 L 403 217 L 401.9 217.6 L 398.9 213.3 L 400.1 212.2 L 403.5 214.8 L 400.7 213.1 L 401.3 211.3 L 397.5 215 L 395 212.5 L 397.3 208.9 L 394.3 207.8 L 397.5 201.1 L 395.7 203.7 Z M 554.2 71.7 L 559.6 70.1 L 560.4 71.8 L 561.1 64.6 L 556.6 60.5 L 558.8 57.5 L 562.6 59.8 L 557.6 51.6 L 558.5 48.8 L 562.6 50.2 L 558.3 46.8 L 562.1 42.4 L 564.4 42.9 L 564.6 40.9 L 570.2 38.8 L 573.1 40.1 L 577.2 51 L 573.7 56.6 L 576 54.9 L 574.8 61.4 L 578.6 58.2 L 578.8 55 L 581.8 57.1 L 583.3 61.7 L 582.9 56.1 L 587.2 58.2 L 583.9 53.5 L 589.5 51.6 L 596 55.8 L 593 63.6 L 595.9 59.6 L 599.1 59.8 L 598.9 62.1 L 595.7 63.7 L 597.5 64.1 L 596.4 69.3 L 600.5 63 L 599.3 67.2 L 601.1 65.1 L 603 68.6 L 604.1 64.1 L 609.8 67.2 L 609.5 70.1 L 605 73.7 L 608.3 71.3 L 612.2 71.2 L 611.9 74.1 L 607.7 78.1 L 610 77.3 L 609.4 81.3 L 611.1 76.4 L 614.3 73.7 L 620.3 76.3 L 620.2 78.2 L 614.4 82.2 L 619.1 80.5 L 619.2 83.3 L 622.5 79.7 L 624.8 85.6 L 621.9 85.1 L 617.4 87.8 L 624.7 88.4 L 626.8 91.2 L 619.7 91 L 618.1 92.1 L 622.5 92.4 L 622.4 95.3 L 617.1 94.6 L 626.5 98.6 L 625.9 102.4 L 628.4 100.3 L 627.6 104.7 L 629.4 102.4 L 631.4 106.2 L 633.2 102.8 L 632.8 105.1 L 637.1 107.3 L 636.5 109.3 L 634 109.3 L 640 110.4 L 637.6 114.2 L 643.4 112.2 L 646.4 115.8 L 643.4 115.9 L 645.3 118 L 644.3 118.9 L 641.8 118.1 L 643.8 121.4 L 641.6 121.4 L 641.4 124.9 L 638.5 123.1 L 637.9 131.1 L 635.3 129 L 635.5 127 L 634.1 129.1 L 631.4 123.8 L 634.9 118.9 L 629.9 121.8 L 630.5 119.9 L 629 120.6 L 625.6 116 L 624.8 118.9 L 622.4 117.5 L 624.3 122.4 L 619.2 119.9 L 621.1 121 L 622.2 125.6 L 625.1 126.7 L 626.7 132.1 L 626.9 130.5 L 628.4 132.9 L 629.4 131.5 L 631.3 132.9 L 630.9 134.8 L 632.6 135.3 L 630.8 136.5 L 635 141.4 L 634.1 145.2 L 632.2 141 L 634.1 147.8 L 632.3 147.7 L 632.5 150.1 L 626.8 145 L 626.6 146.5 L 622.3 141.2 L 622.9 143.8 L 618.6 141.5 L 629.3 153.4 L 629 155.7 L 620 153.1 L 616.1 149 L 609.7 146.6 L 607.4 143.8 L 609.6 142.5 L 605.5 140.5 L 602.1 135.7 L 602.7 134.1 L 599.8 135.4 L 597.6 132 L 597.5 134.8 L 593.8 134.6 L 589.6 137 L 585.3 134.8 L 585.1 131.1 L 587.9 126.6 L 593.4 128.6 L 594.8 131.9 L 593.5 128 L 601.7 126.3 L 598.5 120.2 L 606.6 110.2 L 602.7 99.6 L 600.7 99.5 L 600.7 96.3 L 599.1 97.7 L 596.8 95.1 L 597.4 92.7 L 590.6 96.2 L 590.7 93 L 594 90.9 L 591.1 88.3 L 591.9 86.3 L 590.1 87.2 L 589.3 84.6 L 587 84.3 L 586.3 80.1 L 584.4 80.3 L 581.6 76.2 L 580.4 78.4 L 582.5 82.6 L 580 83.9 L 572.2 81.7 L 574.8 85.6 L 572.5 83.3 L 569.8 84.4 L 566.7 82.6 L 557.1 82.3 L 555.1 81.1 L 554.9 77.7 L 549.6 80.1 L 545.9 77.1 L 543.7 71.1 L 552.2 71.6 L 542.4 66.6 L 542.4 54.7 L 548.4 40.6 L 556.5 37.3 L 560.1 39 L 553.9 51.1 L 555.5 61.5 L 559.9 67.8 Z M 452.3 53.2 L 455.8 52.5 L 456.8 48.8 L 458.8 48.3 L 464.2 51.7 L 462.7 56.7 L 468.1 52.4 L 466.4 48.1 L 468.8 48.4 L 473.4 53.7 L 476.8 64.7 L 478.6 61.5 L 475.2 46.3 L 476 43.8 L 481.6 45.7 L 485.5 50.8 L 489.3 65.2 L 488.8 71.1 L 492.2 75.9 L 494.1 77.2 L 494.2 75.6 L 501.5 81.5 L 501.5 86.2 L 497.3 84.3 L 495.7 87.4 L 492.7 86.5 L 493.9 91 L 497.8 88.3 L 498.5 92.9 L 494.7 94.9 L 488.6 94.4 L 481 88.6 L 478.1 93.1 L 470.7 96.4 L 457.8 98.3 L 455.4 91.1 L 445.1 88.8 L 442.8 81.6 L 452.1 79.4 L 462.9 79.4 L 455.1 75.2 L 441.2 75.9 L 438.3 72.1 L 449.5 66.2 L 439.9 67.3 L 438.8 66.5 L 440.6 64.3 L 436.5 64 L 439.2 52.7 L 451.9 43.5 L 454.1 47.3 Z M 433.3 33.8 L 435.3 32.7 L 435.6 35.1 L 437.7 32.1 L 441.4 32.2 L 449.1 42.3 L 436.2 52.1 L 434.1 56.7 L 431.7 57.8 L 430.1 66 L 426 66.8 L 421.1 70.7 L 417.8 64.1 L 411.1 60.5 L 418.5 38.4 L 415.2 30.7 L 426.9 28 L 434 32.2 Z M 625.1 260.2 L 622.7 257.3 L 622.6 250.1 L 617.4 248.1 L 611.5 259.7 L 597.5 261.1 L 606.9 253 L 612.7 250.4 L 621.1 241.8 L 628.6 238.5 L 633.5 238.6 L 635.7 240.4 L 635.2 242.9 L 631.9 245.1 L 626.7 245.1 L 634 246.7 L 631.7 250 L 633.5 250.3 L 634.5 254.6 L 641.1 257.7 L 644 256.6 L 647.3 259.6 L 635.5 263.4 L 631.1 268.6 L 628.8 267.1 L 628.9 263.6 L 634.9 259.3 L 636 261 L 638.8 259.2 L 633.3 259.3 L 635.4 256.7 L 634.2 256.2 L 629.6 259.9 Z M 505.3 36 L 508.3 38.8 L 514.1 36.8 L 516.2 39.2 L 511 48.7 L 513.9 47.8 L 515.7 52.8 L 517.9 51.9 L 517.6 62.3 L 514.1 64.6 L 511.9 64.2 L 511.4 62 L 511.8 66.8 L 510.1 68.4 L 495.4 51.1 L 497.2 47.2 L 500.6 51.6 L 503.5 51 L 503.8 48.5 L 504.8 49.3 L 503.3 45.7 L 505.9 45.5 L 503.9 43.6 L 502 44.7 L 499.7 42 L 501.7 40.5 L 503.4 42.5 L 501.8 38.1 L 505.3 38 Z"
+          },
+          {
+            "code": "US",
+            "id": "w-us",
+            "region": "americas",
+            "colorIndex": 1,
+            "name": {
+              "ja": "アメリカ合衆国",
+              "en": "United States"
+            },
+            "capital": {
+              "ja": "ワシントンD.C.",
+              "en": "Washington, D.C."
+            },
+            "decoys": [
+              {
+                "ja": "ニューヨーク",
+                "en": "New York"
+              },
+              {
+                "ja": "ロサンゼルス",
+                "en": "Los Angeles"
+              },
+              {
+                "ja": "シカゴ",
+                "en": "Chicago"
+              }
+            ],
+            "trivia": {
+              "ja": "50の州とコロンビア特別区からなり、グランドキャニオンなど壮大な自然を有します。",
+              "en": "Comprises 50 states and Washington, D.C., spanning six time zones."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 507.7,
+              "y": 285.2
+            },
+            "path": "M 597.5 261.1 L 611.5 259.7 L 617.4 248.1 L 622.6 250.1 L 622.7 257.3 L 625.6 262 L 620 264.9 L 619.2 263.3 L 617.8 266 L 613.7 267.9 L 610.8 274.5 L 613.1 277.4 L 614.2 275.8 L 614.8 277.8 L 610.4 278.7 L 609.6 277.2 L 609.1 279.2 L 604 279.7 L 600.1 282.2 L 600.2 279.8 L 599.8 286.8 L 597.2 290.6 L 594.5 288.3 L 596.1 285.9 L 594.3 287.5 L 596.3 293.2 L 593 299.1 L 594 295.4 L 591.5 291.9 L 592.9 287.8 L 590.7 289.4 L 591.5 294.8 L 588.3 293.3 L 589 291.1 L 588.2 292.4 L 591.8 295.7 L 591 296.7 L 588.7 294.5 L 591.7 299.6 L 588.2 298.3 L 592.8 300.2 L 594.5 305.2 L 593 301.4 L 593.4 303.8 L 590.1 303.3 L 593.7 305 L 592.1 307.2 L 589 306.5 L 591.2 309.5 L 587.6 310 L 585.7 313.5 L 575.3 320 L 573.2 324.7 L 573.6 331.3 L 578 343.7 L 576.9 349.7 L 574.1 350.5 L 571.9 347 L 568.3 340.8 L 569.4 339.3 L 567.8 339.4 L 568.5 335.1 L 564.7 330.8 L 558.8 331.8 L 557.8 329.2 L 551.9 329 L 552.7 328 L 549 329.5 L 549 327.5 L 548.5 328.9 L 540.5 329.3 L 543.9 330.3 L 542.7 332.1 L 545.3 333.8 L 544 334.7 L 541.2 332.4 L 541 334.2 L 537 333.4 L 534.8 331.1 L 533.5 332.3 L 527.7 330.5 L 524.4 333 L 523.4 331.7 L 522.5 334.8 L 519 336.8 L 517.5 335.8 L 518.3 336.9 L 515.6 338.2 L 514.6 341.5 L 513.4 341 L 514.9 347.5 L 508.5 345.2 L 500.2 331.5 L 496.7 331 L 493.4 334.6 L 489.2 332.2 L 487.3 328 L 481.8 322.9 L 465 324.8 L 451.6 318.9 L 442.8 319.6 L 437.8 313.2 L 430 310.7 L 423.3 297.3 L 423.4 296.1 L 424.8 297.6 L 423.9 295.2 L 426.8 295 L 421.4 295.3 L 416.6 284.6 L 417.5 278.8 L 415.8 272.2 L 417.8 254.7 L 420.6 255.1 L 417.5 254.4 L 418.4 250.8 L 415.2 243.1 L 422.2 244.4 L 420.9 248.7 L 423.1 245.6 L 423 249 L 421.3 249.9 L 422.5 250 L 424.2 245.1 L 422.2 239.7 L 522.9 239.7 L 523.7 237.7 L 524.9 241.1 L 530.8 241.8 L 536.2 244.9 L 543.7 245.2 L 547.6 243.5 L 560.4 251.1 L 561.6 253.5 L 563.1 253 L 563.7 255.4 L 568.9 259.3 L 570.4 268.4 L 566.7 275.5 L 568.4 277.8 L 581.7 272.2 L 581.2 268.9 L 582.9 268.1 L 589.8 268.1 Z M 395.8 198.4 L 395.1 203.9 L 392.8 205.3 L 392.1 197.1 L 388.2 200.4 L 390.3 196.3 L 383.3 189.9 L 382.6 186.7 L 384.5 187.2 L 383 185.4 L 384.3 185.1 L 381.2 183.8 L 381.8 180.7 L 380.6 182.7 L 378.5 181.1 L 376.4 174.3 L 377.4 182.6 L 374.4 181.5 L 373.6 177 L 373.2 178.9 L 370.4 177 L 373.8 181.1 L 371.8 182.6 L 360.3 173.5 L 361.2 170.4 L 362.1 172.9 L 363.1 171.3 L 361.5 170 L 357.9 172.2 L 354.3 170.8 L 354.3 169.2 L 344.3 170 L 341.6 167.7 L 342.4 165.2 L 340.3 167.3 L 335.5 164.7 L 336.2 161.7 L 331 163.6 L 331.2 161.1 L 329 162.2 L 328 166.5 L 330.4 166.5 L 328.7 170.2 L 325.2 169.3 L 324.5 171.8 L 324 170.7 L 319.6 175.5 L 316.7 176 L 316.1 174.5 L 319.2 171.8 L 316.2 171.7 L 318.1 164.8 L 321.4 162.5 L 326.4 163.6 L 322.8 161.4 L 325.1 158.9 L 319.6 161.2 L 314.4 167.6 L 312 167.9 L 313.4 169.8 L 308.1 174.7 L 307.9 176.4 L 310.9 178.1 L 307.5 183.2 L 287.8 200.1 L 287.4 198.7 L 281.5 201.7 L 281 200.1 L 279 203.2 L 277 202.5 L 274.4 205.1 L 280.4 198.3 L 285.5 198.9 L 285.5 195.6 L 295.8 187.6 L 295.6 181.4 L 298.2 176.3 L 293.1 180 L 292 178.3 L 293.5 177.4 L 290.9 177.5 L 290.4 181.5 L 285.2 176.9 L 278.7 179.8 L 280.6 176.5 L 277.7 168 L 279.4 165 L 276.8 168.1 L 277.2 170.2 L 273.1 171.6 L 267 166.1 L 269 163.5 L 270.6 165.8 L 274.1 164.5 L 272.9 162.9 L 267.9 163.2 L 268.8 161.9 L 267.3 160.6 L 266.3 161.9 L 264.4 156.6 L 269.2 151.2 L 270.5 145.4 L 274.6 146.8 L 278.2 142.9 L 282.5 142.6 L 283.7 140.5 L 281.1 135.4 L 283.4 132.6 L 282.4 131.2 L 280.1 132.1 L 276.3 135.9 L 274.9 133.5 L 275.1 135.4 L 264.2 134.1 L 261.3 129.2 L 264.1 128 L 257.1 124.8 L 263.2 120.4 L 266 120.6 L 265.5 118.9 L 270.3 116.4 L 273.3 116.5 L 271.8 119.8 L 273.1 121 L 282.8 120 L 279.6 118 L 277.9 113.1 L 280.8 117.6 L 285.7 117.1 L 280.8 116.4 L 280.3 112.4 L 273.7 111.6 L 271.5 106.9 L 261.8 99.5 L 263.9 94.3 L 272.4 92.7 L 279.7 79.1 L 279 81 L 286.1 76.3 L 287 79.7 L 288.8 77 L 286.3 75.8 L 287.7 74.2 L 294.2 73.3 L 299.4 67.2 L 302.7 70.4 L 301.2 73.5 L 305 70.9 L 307.7 74 L 311.2 72.5 L 314.6 73.5 L 314 75.6 L 316.6 76.6 L 315.9 77.8 L 325.7 77.3 L 342.6 82.9 L 347.7 81.5 L 355.8 86.4 L 355.8 167.9 L 362.8 167.6 L 362.4 169.5 L 368.8 178 L 376 171.6 L 383.5 181.4 L 389.3 193.8 Z M 312.4 185.5 L 314.9 187.2 L 312.3 187.7 L 313.2 188.7 L 308.3 192.5 L 309.2 191.1 L 307.5 190.1 L 307.2 191.6 L 306 188 L 308 186.7 L 309.6 189 L 309 185.2 Z M 382.9 195.4 L 388 201 L 386.3 201.1 L 388.7 202.8 L 388.4 205.9 L 382.5 199.1 L 384.1 198.2 L 382.3 197.9 Z"
+          },
+          {
+            "code": "MX",
+            "id": "w-mx",
+            "region": "americas",
+            "colorIndex": 2,
+            "name": {
+              "ja": "メキシコ",
+              "en": "Mexico"
+            },
+            "capital": {
+              "ja": "メキシコシティ",
+              "en": "Mexico City"
+            },
+            "decoys": [
+              {
+                "ja": "グアダラハラ",
+                "en": "Guadalajara"
+              },
+              {
+                "ja": "モンテレイ",
+                "en": "Monterrey"
+              },
+              {
+                "ja": "カンクン",
+                "en": "Cancun"
+              }
+            ],
+            "trivia": {
+              "ja": "マヤ・アステカ文明の遺跡が残り、スペイン語圏最大の人口を持つ国です。",
+              "en": "Home to Maya and Aztec heritage and the largest Spanish-speaking population."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 495.3,
+              "y": 354.1
+            },
+            "path": "M 442.8 319.6 L 451.6 318.9 L 465 324.8 L 481.8 322.9 L 487.3 328 L 489.2 332.2 L 493.4 334.6 L 495.7 331.5 L 500 331.4 L 508.5 345.2 L 515.7 347.1 L 513.1 360.9 L 520.1 375.3 L 525.5 377.8 L 532.8 375.9 L 536.1 376.7 L 539 373.3 L 540.4 366.8 L 552.2 364.4 L 553.5 366.3 L 550.2 372.2 L 549.7 377.1 L 548.8 375.3 L 544.8 379.2 L 538.1 379.2 L 538.1 381.3 L 536.6 381.3 L 540.1 385.8 L 535.4 385.8 L 533.6 391.6 L 525.8 385 L 527.1 386 L 523.9 384.5 L 518 387.4 L 492.7 377.2 L 485.3 370.8 L 486.3 364.9 L 484.2 360.5 L 475.9 350.7 L 471.1 348.1 L 471.5 344.8 L 460.9 334.6 L 457.7 325.5 L 450.8 322.4 L 452.2 330.4 L 463.1 344.1 L 466.4 353.7 L 470.9 357.1 L 469.1 359.4 L 461.3 351.7 L 460.2 346.1 L 450.6 339.9 L 454 340.1 L 454.1 337 L 448.1 331.5 Z"
+          },
+          {
+            "code": "CU",
+            "id": "w-cu",
+            "region": "americas",
+            "colorIndex": 3,
+            "name": {
+              "ja": "キューバ",
+              "en": "Cuba"
+            },
+            "capital": {
+              "ja": "ハバナ",
+              "en": "Havana"
+            },
+            "decoys": [
+              {
+                "ja": "サンティアゴ・デ・クーバ",
+                "en": "Santiago de Cuba"
+              },
+              {
+                "ja": "カマグエイ",
+                "en": "Camaguey"
+              },
+              {
+                "ja": "トリニダード",
+                "en": "Trinidad"
+              }
+            ],
+            "trivia": {
+              "ja": "カリブ海最大の島国で、クラシックカーが走るハバナ旧市街が世界遺産です。",
+              "en": "The Caribbean's largest island nation, famed for historic Old Havana."
+            },
+            "isSmall": true,
+            "center": {
+              "x": 581.6,
+              "y": 364.2
+            },
+            "path": "M 571.5 358.3 L 578.8 359.4 L 599.5 370.1 L 586.5 371.3 L 588.3 368.2 L 585.1 367.8 L 582.8 364.5 L 571.4 362.1 L 571.5 360.3 L 560.4 363.5 L 563.4 360.3 Z"
+          },
+          {
+            "code": "CO",
+            "id": "w-co",
+            "region": "americas",
+            "colorIndex": 4,
+            "name": {
+              "ja": "コロンビア",
+              "en": "Colombia"
+            },
+            "capital": {
+              "ja": "ボゴタ",
+              "en": "Bogota"
+            },
+            "decoys": [
+              {
+                "ja": "メデジン",
+                "en": "Medellin"
+              },
+              {
+                "ja": "カリ",
+                "en": "Cali"
+              },
+              {
+                "ja": "カルタヘナ",
+                "en": "Cartagena"
+              }
+            ],
+            "trivia": {
+              "ja": "南米で唯一、太平洋とカリブ海の両方に面し、コーヒーやエメラルドが名産です。",
+              "en": "The only South American country bordering both the Pacific and Caribbean Sea."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 603.2,
+              "y": 430.9
+            },
+            "path": "M 609.8 401.6 L 604.8 405.4 L 602.4 411.5 L 604.4 411.8 L 607.3 419.5 L 614.2 419.8 L 616.7 422.8 L 623.8 422.6 L 622.5 428.7 L 624.4 432.7 L 622.4 435 L 626 440.2 L 624.1 437.5 L 615.2 439 L 615.2 441.3 L 617.7 442.8 L 614.4 443.1 L 616.8 449.5 L 614.8 460.6 L 612 459 L 614.3 454.9 L 611.1 453.2 L 603.9 453.9 L 597.1 445.9 L 587.7 443.7 L 581.7 439.3 L 588.8 430.9 L 587.2 429.8 L 588.2 424.1 L 585.8 418.8 L 588.4 416 L 587.7 413.6 L 589.9 416.2 L 589.4 413.8 L 594.1 410.6 L 593.8 408 L 597 404.4 L 598.6 405.7 L 599.5 403.6 L 602.6 403.7 L 608.4 399.5 L 610 399.9 Z"
+          },
+          {
+            "code": "VE",
+            "id": "w-ve",
+            "region": "americas",
+            "colorIndex": 5,
+            "name": {
+              "ja": "ベネズエラ",
+              "en": "Venezuela"
+            },
+            "capital": {
+              "ja": "カラカス",
+              "en": "Caracas"
+            },
+            "decoys": [
+              {
+                "ja": "マラカイボ",
+                "en": "Maracaibo"
+              },
+              {
+                "ja": "バレンシア",
+                "en": "Valencia"
+              },
+              {
+                "ja": "バルキシメト",
+                "en": "Barquisimeto"
+              }
+            ],
+            "trivia": {
+              "ja": "世界一の落差（979m）を誇る「エンジェルフォール」があります。",
+              "en": "Home to Angel Falls, the world's highest uninterrupted waterfall at 979 m."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 628.4,
+              "y": 419.2
+            },
+            "path": "M 651 413.9 L 648.5 417.6 L 649.8 419.6 L 646.9 420.7 L 646 423.5 L 648.8 427.3 L 640.7 432.1 L 633.6 429.6 L 636.3 436.1 L 638.7 437.1 L 630.8 442.7 L 626 440.7 L 624.8 436.5 L 622.4 435 L 624.4 432.7 L 622.5 428.7 L 623.8 422.6 L 616.7 422.8 L 614.2 419.8 L 607.3 419.5 L 604.4 411.8 L 602.4 411.5 L 604.8 405.4 L 609.8 401.6 L 607.5 402.7 L 608.8 406.1 L 606.9 409.2 L 608.5 412 L 610.1 411.6 L 609 405.7 L 615.3 403.1 L 613.6 401.5 L 614.6 400.4 L 616 403.1 L 620.5 404.2 L 621.4 406.7 L 628.3 406.2 L 632.4 408.3 L 637.5 406.7 L 635.4 406.2 L 644.2 405.8 L 640.5 406.6 L 642.6 409.3 L 648.2 410.9 L 645.2 413.7 Z"
+          },
+          {
+            "code": "PE",
+            "id": "w-pe",
+            "region": "americas",
+            "colorIndex": 6,
+            "name": {
+              "ja": "ペルー",
+              "en": "Peru"
+            },
+            "capital": {
+              "ja": "リマ",
+              "en": "Lima"
+            },
+            "decoys": [
+              {
+                "ja": "クスコ",
+                "en": "Cusco"
+              },
+              {
+                "ja": "アレキパ",
+                "en": "Arequipa"
+              },
+              {
+                "ja": "トルヒーヨ",
+                "en": "Trujillo"
+              }
+            ],
+            "trivia": {
+              "ja": "インカ帝国の空中都市マチュ・ピチュやナスカの地上絵で知られます。",
+              "en": "Famed for the Incan citadel of Machu Picchu and the mysterious Nazca Lines."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 598.9,
+              "y": 479.1
+            },
+            "path": "M 614.8 460.6 L 604.1 463.9 L 603.2 468.8 L 600.1 472.8 L 603.8 478.1 L 602.9 479.6 L 606 480 L 606.7 481.8 L 612.7 479.7 L 612.3 485.6 L 616.2 485.4 L 619.4 491.1 L 616.7 502.9 L 618.9 505.6 L 613.1 513.2 L 593 499.1 L 582.7 476.7 L 578.2 469.9 L 574 467.3 L 575 465.8 L 573.3 462.2 L 577 457.5 L 576.4 461.3 L 581.7 463.3 L 584.2 457.6 L 594.3 450.8 L 595.5 447.3 L 594.1 445.6 L 595.6 445.3 L 603.9 453.9 L 611.1 453.2 L 614.3 454.9 L 612 459 Z"
+          },
+          {
+            "code": "BR",
+            "id": "w-br",
+            "region": "americas",
+            "colorIndex": 7,
+            "name": {
+              "ja": "ブラジル",
+              "en": "Brazil"
+            },
+            "capital": {
+              "ja": "ブラジリア",
+              "en": "Brasilia"
+            },
+            "decoys": [
+              {
+                "ja": "リオデジャネイロ",
+                "en": "Rio de Janeiro"
+              },
+              {
+                "ja": "サンパウロ",
+                "en": "Sao Paulo"
+              },
+              {
+                "ja": "サルバドール",
+                "en": "Salvador"
+              }
+            ],
+            "trivia": {
+              "ja": "南米最大の国土を持ち、広大なアマゾン熱帯雨林が広がっています。",
+              "en": "South America's largest country, containing most of the Amazon rainforest."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 676.4,
+              "y": 486.4
+            },
+            "path": "M 626 440.7 L 631.1 442.7 L 638.6 437.3 L 636.3 436.1 L 633.6 429.6 L 640.7 432.1 L 647.4 428.6 L 648.7 426.1 L 651.1 426.6 L 650.6 428.6 L 652.7 430.8 L 651.1 435.4 L 655.2 440.8 L 661.6 437.8 L 665.8 438.4 L 665.8 436 L 676.7 437.2 L 682.2 429.4 L 687.9 440.9 L 680.3 450.2 L 677.8 450.8 L 684.3 448.6 L 686.1 452.5 L 690 451.5 L 688.9 454.9 L 694.4 447.9 L 697.5 447.5 L 707 451.5 L 706.8 456.9 L 708.6 454.2 L 708.7 455.4 L 711.7 453.8 L 724.1 455.6 L 734.3 463.1 L 740.2 463.9 L 741.4 465.5 L 742.4 475.9 L 730.4 492.4 L 728.2 492.2 L 727.1 510.8 L 720.4 527.4 L 716.6 531.2 L 707.1 531.6 L 694.1 541 L 692.2 540.8 L 693.4 541.8 L 691.9 554 L 680.1 568.9 L 685.4 561.8 L 682.8 560.1 L 682.9 563.1 L 675.3 576 L 676.2 571.6 L 673.8 568.7 L 667.1 563.5 L 665.7 564.5 L 662.6 560.4 L 659.8 560.7 L 666.7 552.4 L 673.6 548 L 674.2 544.6 L 673.4 542.1 L 670.7 541.7 L 672.1 535.5 L 667.8 535.2 L 666.4 528.8 L 658.5 527.9 L 657.9 518.6 L 660.2 512.7 L 656.9 509 L 657.1 505.4 L 650.5 505.3 L 649.2 495.9 L 632.9 489.2 L 631.4 480.8 L 619.7 485.9 L 612.3 485.6 L 612.7 479.7 L 606.7 481.8 L 606 480 L 602.9 479.6 L 603.8 478.1 L 600.1 472.8 L 603.2 468.8 L 604.1 463.9 L 611.7 460.4 L 614.7 460.9 L 616.8 449.5 L 614.4 443.1 L 617.7 442.8 L 615.2 441.3 L 615.2 439 L 624.1 437.5 Z M 688.9 446 L 693.4 446.3 L 691.8 450.3 L 685.7 451.7 L 685.2 446.2 Z"
+          },
+          {
+            "code": "AR",
+            "id": "w-ar",
+            "region": "americas",
+            "colorIndex": 0,
+            "name": {
+              "ja": "アルゼンチン",
+              "en": "Argentina"
+            },
+            "capital": {
+              "ja": "ブエノスアイレス",
+              "en": "Buenos Aires"
+            },
+            "decoys": [
+              {
+                "ja": "コルドバ",
+                "en": "Cordoba"
+              },
+              {
+                "ja": "ロサリオ",
+                "en": "Rosario"
+              },
+              {
+                "ja": "メンドーサ",
+                "en": "Mendoza"
+              }
+            ],
+            "trivia": {
+              "ja": "タンゴの発祥地で、南米最高峰アコンカグアやイグアスの滝を擁します。",
+              "en": "Birthplace of tango and home to Mt. Aconcagua and Iguazu Falls."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 631.4,
+              "y": 587.5
+            },
+            "path": "M 659.8 560.7 L 656.5 578.4 L 661.4 583.2 L 660.7 585.6 L 663.1 587.8 L 663 590.4 L 657.7 597.2 L 647 599.8 L 642.6 598.9 L 642.4 608.8 L 637.9 610.1 L 632.6 608.4 L 632.9 614.7 L 635 616.3 L 637.3 614.7 L 637.9 617.6 L 633 617.5 L 635.3 619 L 631.9 622 L 630.5 629.3 L 625.8 630.6 L 623.4 634.8 L 626.4 639.8 L 629.8 640.6 L 628.4 644.2 L 629.9 644.8 L 623.9 650.4 L 622.2 656.2 L 621 656.9 L 619.5 654.9 L 618.4 656.3 L 620.4 657.2 L 617 662.2 L 618.1 665.2 L 616.6 665.4 L 620.5 669.7 L 607.6 667.8 L 605.9 665.2 L 606.1 660.2 L 603.1 660.5 L 601.6 653.9 L 605.1 649.5 L 608.4 637.9 L 609.7 630.5 L 607.1 628.1 L 610.4 627 L 608 626.1 L 606.8 617 L 608.4 602.8 L 611.6 597.7 L 610.3 589.8 L 613.2 586.3 L 612.6 582.6 L 615.2 578.1 L 612.6 565.5 L 615.2 560.7 L 615.9 553.3 L 620.8 547.4 L 619.9 538.3 L 624.3 535.5 L 626.6 528.3 L 628.4 526.7 L 633.4 528 L 635.3 530.7 L 636.8 527.5 L 640.8 527.4 L 647.3 534.4 L 658.5 539.6 L 660 541.5 L 656.2 548.8 L 666.7 549.2 L 670.2 545.6 L 670.7 541.7 L 673.4 542.1 L 673.6 548 L 666.7 552.4 Z M 619.5 685.3 L 619.6 671.8 L 620.1 675.5 L 624.5 680.3 L 632.2 684.2 L 627.4 686.5 Z"
+          },
+          {
+            "code": "CL",
+            "id": "w-cl",
+            "region": "americas",
+            "colorIndex": 2,
+            "name": {
+              "ja": "チリ",
+              "en": "Chile"
+            },
+            "capital": {
+              "ja": "サンティアゴ",
+              "en": "Santiago"
+            },
+            "decoys": [
+              {
+                "ja": "バルパライソ",
+                "en": "Valparaiso"
+              },
+              {
+                "ja": "コンセプシオン",
+                "en": "Concepcion"
+              },
+              {
+                "ja": "アントファガスタ",
+                "en": "Antofagasta"
+              }
+            ],
+            "trivia": {
+              "ja": "南北約4,300kmの非常に細長い国土を持ち、イースター島も領有しています。",
+              "en": "Stretches ~4,300 km north to south and includes Easter Island (Rapa Nui)."
+            },
+            "isSmall": true,
+            "center": {
+              "x": 609.3,
+              "y": 594.1
+            },
+            "path": "M 613.1 513.2 L 616.4 510 L 617.9 512.1 L 622.4 530.7 L 625.5 531.4 L 624.3 535.5 L 619.9 538.3 L 620.8 547.4 L 615.9 553.3 L 615.2 560.7 L 612.7 564.8 L 615.2 578.1 L 612.6 582.6 L 613.2 586.3 L 610.3 589.8 L 611.6 597.7 L 608.4 602.8 L 606.8 617 L 608 626.1 L 610.4 627 L 607.1 628.1 L 609.7 630.5 L 608.4 637.9 L 605.1 649.5 L 601.6 653.9 L 603.1 660.5 L 606.1 660.2 L 607.5 667.7 L 620.3 669.6 L 617.4 669.1 L 611.7 672.5 L 609.9 679.3 L 605.8 676 L 607.6 675.3 L 608.1 676.8 L 610.2 672.7 L 605.3 676.7 L 603.5 675.3 L 604.7 672.4 L 609.1 671.5 L 604.8 671.1 L 603.3 674.3 L 601.4 672.9 L 603.3 670.8 L 600 671.7 L 599.1 668.5 L 604.5 667.6 L 605.4 669.4 L 605.4 666.1 L 603.1 664.7 L 605.2 666.7 L 601.8 668.1 L 599.3 666 L 600.3 663.6 L 596.1 660.2 L 597.7 658.3 L 600.8 661.7 L 601.3 659.1 L 600.1 661 L 597.8 657.4 L 600.2 656.3 L 599 654 L 600.7 654.1 L 600.3 650.8 L 598.7 652.9 L 600 647.8 L 598.3 647.7 L 597.9 645.2 L 602.3 646 L 601.1 643.3 L 599.2 645 L 597.7 643.6 L 599.6 642.9 L 598.9 638.6 L 596.5 637.2 L 594.8 639.4 L 593.8 638.2 L 596.7 635.3 L 596.2 633.8 L 599.5 633.3 L 600.2 631.4 L 598.6 635.6 L 601 633.5 L 600.6 637.5 L 601 631.8 L 603.9 631.6 L 602.2 629.8 L 604.9 627.2 L 602.7 625 L 604.5 615.5 L 605.8 616.1 L 604.3 613.7 L 606.2 611.7 L 601.8 613.2 L 600.2 609.9 L 602.9 600.9 L 601.3 592.1 L 606.5 582 L 609.3 571.3 L 609.1 555.4 L 612.3 544.7 L 614.3 525.4 Z M 619.6 671.8 L 619.5 685.3 L 607.7 683.8 L 611.7 682 L 613.5 683.3 L 611.5 680.7 L 612.7 677.7 L 613.8 682.2 L 617.4 683.5 L 618.1 682.5 L 614.1 679.3 L 617 676.4 L 613.4 676.2 L 613.3 672.4 L 616.8 670.8 Z"
+          }
+        ]
+      },
+      "africa": {
+        "id": "africa",
+        "viewBox": "0 0 1000 720",
+        "name": {
+          "ja": "アフリカ",
+          "en": "Africa"
+        },
+        "items": [
+          {
+            "code": "MA",
+            "id": "w-ma",
+            "region": "africa",
+            "colorIndex": 0,
+            "name": {
+              "ja": "モロッコ",
+              "en": "Morocco"
+            },
+            "capital": {
+              "ja": "ラバト",
+              "en": "Rabat"
+            },
+            "decoys": [
+              {
+                "ja": "カサブランカ",
+                "en": "Casablanca"
+              },
+              {
+                "ja": "マラケシュ",
+                "en": "Marrakesh"
+              },
+              {
+                "ja": "フェズ",
+                "en": "Fez"
+              }
+            ],
+            "trivia": {
+              "ja": "ジブラルタル海峡を挟んで欧州と向かい合い、青い街シャウエンが人気です。",
+              "en": "Faces Europe across the Strait of Gibraltar, famous for blue-washed Chefchaouen."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 284.2,
+              "y": 100.9
+            },
+            "path": "M 336.8 49.2 L 340.5 52.9 L 341.5 67.8 L 343.4 73.2 L 346.8 76.5 L 345.4 80.2 L 331.3 80.5 L 329.9 82.9 L 323.5 84.4 L 324.3 91.7 L 313.1 96.7 L 309 101.8 L 300.1 103.1 L 298.8 105.6 L 294.3 105.2 L 281.4 114 L 280.2 129.6 L 274.9 129.9 L 271.4 132.2 L 263.3 130.5 L 257.8 131.9 L 258.3 134.3 L 255 139.3 L 252.1 140.4 L 248.9 151.5 L 243.5 155.6 L 241.3 159.5 L 236.3 162.2 L 233.5 175.2 L 228.9 182.7 L 209.5 183.4 L 219 160.8 L 227.6 152.5 L 231.8 137.9 L 239 133.3 L 244.5 121.9 L 256.5 118 L 268.1 107.5 L 272.7 100.2 L 270.9 94.2 L 271.5 87.1 L 276.3 75.4 L 282.6 68.5 L 296.5 61 L 304.9 42 L 310.5 40.7 L 310.7 43.8 L 316.1 48.1 L 326.7 48 L 330.3 46 L 331.5 48.9 Z"
+          },
+          {
+            "code": "DZ",
+            "id": "w-dz",
+            "region": "africa",
+            "colorIndex": 1,
+            "name": {
+              "ja": "アルジェリア",
+              "en": "Algeria"
+            },
+            "capital": {
+              "ja": "アルジェ",
+              "en": "Algiers"
+            },
+            "decoys": [
+              {
+                "ja": "オラン",
+                "en": "Oran"
+              },
+              {
+                "ja": "コンスタンティーヌ",
+                "en": "Constantine"
+              },
+              {
+                "ja": "アンナバ",
+                "en": "Annaba"
+              }
+            ],
+            "trivia": {
+              "ja": "アフリカ大陸で最大の面積を持ち、国土の約8割がサハラ砂漠です。",
+              "en": "Africa's largest country by area, with about 80% covered by the Sahara."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 378.3,
+              "y": 117
+            },
+            "path": "M 429.7 29.7 L 426.6 34.2 L 428.2 48.1 L 426.9 53.1 L 420.6 59.9 L 420.5 62.5 L 427.6 75.7 L 433.8 80.5 L 437.9 99.1 L 436.1 100.2 L 440.3 109.5 L 441 134.3 L 437 138.9 L 444.2 153.8 L 455 156.4 L 458.9 163.9 L 420.3 188.5 L 406.2 201.3 L 384.5 205.7 L 382.6 204.3 L 383.9 201.9 L 382.9 197.9 L 371 193.5 L 365.9 189 L 365.8 186.4 L 281.1 128 L 281.2 114.3 L 294.3 105.2 L 298.8 105.6 L 300.1 103.1 L 309 101.8 L 313.1 96.7 L 324.3 91.7 L 323.5 84.4 L 329.9 82.9 L 331.3 80.5 L 345.4 80.2 L 346.8 76.5 L 343.4 73.2 L 341.5 67.8 L 340.5 52.9 L 336.8 49.2 L 341.5 48.4 L 352.2 41.2 L 355.5 41.5 L 358.6 38 L 366.7 34.2 L 378.2 33.3 L 388.4 30.1 L 396.9 30.1 L 401.5 32.8 L 411.7 28.1 L 415.6 29.9 L 418.2 29.3 L 417.9 28 L 424 30.5 Z"
+          },
+          {
+            "code": "EG",
+            "id": "w-eg",
+            "region": "africa",
+            "colorIndex": 2,
+            "name": {
+              "ja": "エジプト",
+              "en": "Egypt"
+            },
+            "capital": {
+              "ja": "カイロ",
+              "en": "Cairo"
+            },
+            "decoys": [
+              {
+                "ja": "アレクサンドリア",
+                "en": "Alexandria"
+              },
+              {
+                "ja": "ギザ",
+                "en": "Giza"
+              },
+              {
+                "ja": "ルクソール",
+                "en": "Luxor"
+              }
+            ],
+            "trivia": {
+              "ja": "ナイル川の恵みで古代文明が栄え、ギザのピラミッドとスエズ運河を擁します。",
+              "en": "Cradle of ancient civilization along the Nile, home to the Pyramids and Suez Canal."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 612.9,
+              "y": 134.6
+            },
+            "path": "M 673.3 178.1 L 626.5 178.1 L 626.2 176.2 L 624.6 178.1 L 570.9 178.1 L 570.9 109.4 L 568.5 99.3 L 570.9 93.6 L 569.9 88 L 572.1 85 L 590.5 87.6 L 606.2 93.1 L 623.5 85.3 L 630.4 85.9 L 632.5 87.9 L 630.4 86.5 L 629.4 88.4 L 632.3 90.4 L 633.2 88.4 L 636.6 90.7 L 650.3 88.1 L 656.4 106.5 L 650.5 123.3 L 642.1 115.5 L 636.2 101.6 L 634.5 105 L 639.1 115.5 L 644.7 122 L 648.2 134.1 L 658.9 154.9 L 663.9 159.9 L 661.6 161.4 L 663.2 169.2 Z"
+          },
+          {
+            "code": "NG",
+            "id": "w-ng",
+            "region": "africa",
+            "colorIndex": 3,
+            "name": {
+              "ja": "ナイジェリア",
+              "en": "Nigeria"
+            },
+            "capital": {
+              "ja": "アブジャ",
+              "en": "Abuja"
+            },
+            "decoys": [
+              {
+                "ja": "ラゴス",
+                "en": "Lagos"
+              },
+              {
+                "ja": "カノ",
+                "en": "Kano"
+              },
+              {
+                "ja": "イバダン",
+                "en": "Ibadan"
+              }
+            ],
+            "trivia": {
+              "ja": "アフリカ最大の人口（2億人超）を擁し、映画産業「ノリウッド」が盛んです。",
+              "en": "Africa's most populous nation (over 200M) and home to the Nollywood film industry."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 425.5,
+              "y": 289.1
+            },
+            "path": "M 473 253.2 L 477 258.7 L 478.1 264.8 L 481.7 266.9 L 481.4 272.3 L 473.8 278.1 L 469.5 289.5 L 467.2 290.7 L 465.5 296.7 L 462.7 298 L 457.2 309.5 L 458 310.8 L 454.1 315.9 L 451.5 316.5 L 447.2 311.3 L 445.6 312.9 L 443.2 311.9 L 433.9 320.4 L 429.6 331.3 L 426.8 330 L 427.3 333 L 418.6 333.1 L 416.8 331.6 L 417.5 333.4 L 415.5 334.4 L 414.2 331.6 L 415 334.6 L 412.5 333.7 L 409 335.4 L 404 332.2 L 402.1 326.9 L 403.7 325.1 L 400.7 324.6 L 402.9 323.9 L 399.9 323.6 L 394 317.5 L 385.6 316.8 L 387.9 315.3 L 379.2 317.3 L 379.8 294 L 382.1 293.7 L 388.5 281.9 L 385.9 273.5 L 387.3 263.5 L 394 253.7 L 403.2 251.7 L 410.1 253.6 L 415.6 259.3 L 423.3 256.4 L 431.2 260.2 L 438.7 261.1 L 446.1 256.5 L 454.1 256.3 L 463.2 258.6 Z"
+          },
+          {
+            "code": "ET",
+            "id": "w-et",
+            "region": "africa",
+            "colorIndex": 4,
+            "name": {
+              "ja": "エチオピア",
+              "en": "Ethiopia"
+            },
+            "capital": {
+              "ja": "アディスアベバ",
+              "en": "Addis Ababa"
+            },
+            "decoys": [
+              {
+                "ja": "ディレ・ダワ",
+                "en": "Dire Dawa"
+              },
+              {
+                "ja": "ゴンダール",
+                "en": "Gondar"
+              },
+              {
+                "ja": "メケレ",
+                "en": "Mekelle"
+              }
+            ],
+            "trivia": {
+              "ja": "アラビカ種コーヒーの原産地とされ、独自の暦と文字を今に伝えます。",
+              "en": "Widely considered the birthplace of Arabica coffee, with its own calendar."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 697,
+              "y": 297.5
+            },
+            "path": "M 659.5 324.9 L 654.7 314.8 L 647.8 307.4 L 640.1 303.6 L 642.4 299.4 L 649.4 298.1 L 651 281.1 L 653.5 278 L 656.6 278.2 L 658.2 269.8 L 663 262.7 L 666.9 261.5 L 670.3 248.3 L 676.6 246.5 L 679.3 249.2 L 682 243 L 686.7 246.7 L 692.3 245 L 701.5 246.5 L 707.3 249.5 L 720.7 264.1 L 715.7 271 L 715.7 277.2 L 725.4 277 L 723.1 280.5 L 724.7 284 L 734.5 294.4 L 760.3 303.2 L 768.9 303.2 L 742.8 329.9 L 730.7 330.5 L 724.8 335 L 716.5 338 L 710 338.1 L 706.8 335.4 L 698.9 339.1 L 695.9 342.5 L 683.8 340.8 L 673.6 334.2 L 666 333.8 L 663.8 330.8 L 663.6 326.2 Z"
+          },
+          {
+            "code": "CD",
+            "id": "w-cd",
+            "region": "africa",
+            "colorIndex": 5,
+            "name": {
+              "ja": "コンゴ民主共和国",
+              "en": "DR Congo"
+            },
+            "capital": {
+              "ja": "キンシャサ",
+              "en": "Kinshasa"
+            },
+            "decoys": [
+              {
+                "ja": "ルブンバシ",
+                "en": "Lubumbashi"
+              },
+              {
+                "ja": "ゴマ",
+                "en": "Goma"
+              },
+              {
+                "ja": "キサンガニ",
+                "en": "Kisangani"
+              }
+            ],
+            "trivia": {
+              "ja": "コンゴ川流域に広大な熱帯雨林が広がり、希少動物オカピの生息地です。",
+              "en": "Spans the vast Congo Basin rainforest and is the native home of the okapi."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 559.4,
+              "y": 397.3
+            },
+            "path": "M 620.6 443 L 604.7 445.6 L 604.4 448.2 L 600.4 452 L 602.4 457.3 L 602.5 464.6 L 600 471.8 L 601.1 474.7 L 606.1 479.4 L 609.7 480 L 612.4 477.7 L 612.2 489 L 610.3 487.3 L 606.5 488.6 L 600.5 480.9 L 592.9 478 L 589.7 472.6 L 586.8 476 L 580 475.4 L 574.1 473 L 573.6 469.4 L 565.8 471.2 L 565.7 468.7 L 562.2 466.4 L 547.7 469.3 L 547.7 461.1 L 543.7 454.2 L 543.4 435.4 L 533.3 435.1 L 533.2 432 L 527 432.6 L 524 433.9 L 522.4 441.1 L 507.3 442.2 L 502.1 434.9 L 499.7 425.4 L 497.4 423.1 L 467.8 422.6 L 463.6 424 L 461 421.9 L 463.6 421.4 L 463.1 416 L 466.3 413.1 L 469 411.9 L 471.4 414 L 474 410.6 L 479.5 409.3 L 479.9 413.9 L 482.5 414.3 L 493.6 404.7 L 495.5 391 L 501.2 382.8 L 508.7 377 L 511.5 354.9 L 516.2 343.8 L 515.7 335.6 L 520.1 330.1 L 525.4 328.1 L 532.9 333.8 L 548.9 336.6 L 552.7 331.6 L 571.7 329.5 L 575.6 326.5 L 586.8 328.6 L 589.3 327.5 L 598.6 334.8 L 611.4 332.7 L 621.9 342.4 L 620.4 351.1 L 625.1 353.8 L 613.7 365.2 L 610.5 384.2 L 604.3 393.3 L 607.5 398.6 L 610.2 426.7 L 616 433 Z"
+          },
+          {
+            "code": "KE",
+            "id": "w-ke",
+            "region": "africa",
+            "colorIndex": 6,
+            "name": {
+              "ja": "ケニア",
+              "en": "Kenya"
+            },
+            "capital": {
+              "ja": "ナイロビ",
+              "en": "Nairobi"
+            },
+            "decoys": [
+              {
+                "ja": "モンバサ",
+                "en": "Mombasa"
+              },
+              {
+                "ja": "キスム",
+                "en": "Kisumu"
+              },
+              {
+                "ja": "ナクル",
+                "en": "Nakuru"
+              }
+            ],
+            "trivia": {
+              "ja": "マサイマラ国立保護区のサファリや、世界の長距離ランナー輩出国として有名です。",
+              "en": "Renowned for Maasai Mara safaris and world-champion distance runners."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 681.2,
+              "y": 367
+            },
+            "path": "M 647.8 380.9 L 648.1 370.8 L 655.5 361.5 L 657 357 L 652.3 340.8 L 648.4 335.9 L 659.5 324.9 L 663.6 326.2 L 663.8 330.8 L 666 333.8 L 673.6 334.2 L 683.8 340.8 L 695.9 342.5 L 698.9 339.1 L 706.8 335.4 L 710 338.1 L 716.5 338 L 708.5 348 L 708.7 379.8 L 713.4 386.9 L 707.9 389.7 L 705.8 394.1 L 702.1 395.4 L 694.9 412.1 L 693.3 412.6 L 681.3 403.9 L 679.6 402.4 L 680 398.5 Z"
+          },
+          {
+            "code": "TZ",
+            "id": "w-tz",
+            "region": "africa",
+            "colorIndex": 7,
+            "name": {
+              "ja": "タンザニア",
+              "en": "Tanzania"
+            },
+            "capital": {
+              "ja": "ドドマ",
+              "en": "Dodoma"
+            },
+            "decoys": [
+              {
+                "ja": "ダルエスサラーム",
+                "en": "Dar es Salaam"
+              },
+              {
+                "ja": "アルーシャ",
+                "en": "Arusha"
+              },
+              {
+                "ja": "ムワンザ",
+                "en": "Mwanza"
+              }
+            ],
+            "trivia": {
+              "ja": "アフリカ最高峰のキリマンジャロ山（5,895m）とセレンゲティ国立公園があります。",
+              "en": "Home to Mt. Kilimanjaro (5,895 m), Africa's tallest peak, and the Serengeti."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 655.5,
+              "y": 426.6
+            },
+            "path": "M 639.3 453.6 L 622.5 446.1 L 616 433 L 610.2 426.7 L 609 410.6 L 613.7 409.4 L 621.1 399.8 L 617.8 396.6 L 621.7 390.7 L 618.6 381.4 L 648.4 380.9 L 680 398.5 L 679.6 402.4 L 693.5 412.7 L 689.9 424.6 L 696.3 432.9 L 694.1 437.2 L 695.4 441.5 L 694.2 445.2 L 697.9 458.8 L 704.2 462.8 L 694.4 468.6 L 687.3 471.2 L 682.3 470.1 L 677.6 473.8 L 674.2 472.5 L 668.4 473.7 L 665.1 471.5 L 656.8 472.6 L 653.8 468.2 L 653.5 460.9 L 651.4 456.4 L 648.6 454.4 L 647.6 455.9 Z"
+          },
+          {
+            "code": "ZA",
+            "id": "w-za",
+            "region": "africa",
+            "colorIndex": 0,
+            "name": {
+              "ja": "南アフリカ",
+              "en": "South Africa"
+            },
+            "capital": {
+              "ja": "プレトリア",
+              "en": "Pretoria"
+            },
+            "decoys": [
+              {
+                "ja": "ヨハネスブルグ",
+                "en": "Johannesburg"
+              },
+              {
+                "ja": "ケープタウン",
+                "en": "Cape Town"
+              },
+              {
+                "ja": "ダーバン",
+                "en": "Durban"
+              }
+            ],
+            "trivia": {
+              "ja": "行政首都プレトリア・立法首都ケープタウン・司法首都ブルームフォンテーンの3首都を持ちます。",
+              "en": "Unique for having three capitals: Pretoria, Cape Town, and Bloemfontein."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 571.9,
+              "y": 634.6
+            },
+            "path": "M 608.7 568.3 L 625.2 570.2 L 631 588.3 L 630.9 603.8 L 626.3 601.7 L 624.5 602.7 L 621.1 608.1 L 621.1 611.7 L 625.1 616.1 L 629.2 616.8 L 631 616.8 L 631.3 612 L 639 612.4 L 634.6 628.4 L 625.7 637 L 613.9 656.4 L 591.5 677.2 L 583.4 681.3 L 578.1 681.1 L 576 684.2 L 571.2 683.5 L 567.7 685.6 L 550 683.9 L 543.5 687.7 L 532.6 688.6 L 528.3 692 L 518 687.6 L 517.3 684.7 L 515.2 685 L 514.8 687.4 L 514.6 680.9 L 509.6 671.7 L 513.7 668.4 L 512.7 660.7 L 497.5 629.5 L 501.2 624.8 L 502.7 623.8 L 505.3 626.1 L 506.1 630.3 L 521.6 632.3 L 524.1 629.1 L 527.9 627.9 L 527.9 592.5 L 531.8 596 L 534.9 603.4 L 534 612.1 L 542.7 612.3 L 550.5 605.5 L 554.4 597.6 L 569 602.4 L 574.9 601.5 L 579 592.2 L 586.9 587.5 L 589.1 581.2 L 598.8 572.9 Z"
+          },
+          {
+            "code": "MG",
+            "id": "w-mg",
+            "region": "africa",
+            "colorIndex": 2,
+            "name": {
+              "ja": "マダガスカル",
+              "en": "Madagascar"
+            },
+            "capital": {
+              "ja": "アンタナナリボ",
+              "en": "Antananarivo"
+            },
+            "decoys": [
+              {
+                "ja": "トアマシナ",
+                "en": "Toamasina"
+              },
+              {
+                "ja": "アンツィラベ",
+                "en": "Antsirabe"
+              },
+              {
+                "ja": "マハジャンガ",
+                "en": "Mahajanga"
+              }
+            ],
+            "trivia": {
+              "ja": "バオバブ並木やキツネザルなど、固有種が非常に多い世界第4位の島です。",
+              "en": "The world's fourth-largest island, famed for baobabs and endemic lemurs."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 757.8,
+              "y": 543.2
+            },
+            "path": "M 782.3 480.1 L 785.8 485.8 L 789.8 508.5 L 787.9 511.4 L 785.4 507 L 783.4 507.5 L 784.3 519.1 L 781.6 523 L 780.8 532.9 L 762 592.6 L 758.2 596.1 L 745.1 600.1 L 735 594.6 L 731.8 588 L 732.1 579.7 L 728.3 570 L 730.4 560.5 L 733 558.9 L 738.2 547.3 L 734.5 524.3 L 738.3 518.1 L 738.8 513.8 L 753.2 509.5 L 755.3 511.2 L 756 507.5 L 760 504.8 L 761.3 506.8 L 763.5 500.8 L 764.6 503 L 767.2 499.7 L 768.8 500 L 767.2 497.3 L 768.6 491 L 771.3 491.5 L 776 487.5 L 775.9 480.5 L 779.5 477 Z"
+          }
+        ]
+      },
+      "oceania": {
+        "id": "oceania",
+        "viewBox": "0 0 1000 720",
+        "name": {
+          "ja": "オセアニア",
+          "en": "Oceania"
+        },
+        "items": [
+          {
+            "code": "AU",
+            "id": "w-au",
+            "region": "oceania",
+            "colorIndex": 0,
+            "name": {
+              "ja": "オーストラリア",
+              "en": "Australia"
+            },
+            "capital": {
+              "ja": "キャンベラ",
+              "en": "Canberra"
+            },
+            "decoys": [
+              {
+                "ja": "シドニー",
+                "en": "Sydney"
+              },
+              {
+                "ja": "メルボルン",
+                "en": "Melbourne"
+              },
+              {
+                "ja": "ブリスベン",
+                "en": "Brisbane"
+              }
+            ],
+            "trivia": {
+              "ja": "首都キャンベラは、シドニーとメルボルンの誘致合戦の末に建設された計画都市です。",
+              "en": "Canberra was purpose-built as a compromise capital between Sydney and Melbourne."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 323.4,
+              "y": 352.5
+            },
+            "path": "M 433.9 163.4 L 433.1 167.9 L 436.8 172.3 L 441.2 194.6 L 443.8 196.1 L 450.4 193 L 460.7 202.3 L 462.4 221.6 L 468.6 228.3 L 471.3 237.9 L 470.1 246.4 L 473.9 250.1 L 474.5 255.8 L 484.1 261.4 L 487.7 261.2 L 491.8 266.4 L 504.6 273.4 L 506.2 276 L 503.7 277.4 L 510.3 284.8 L 516.6 302.7 L 518.1 302 L 520 304.2 L 519.6 300.9 L 521.3 298.9 L 527.2 304.3 L 527.6 301.9 L 528.9 302.4 L 531 316.7 L 535 321.2 L 543.6 325.9 L 557.3 344.2 L 557.4 347.8 L 560.5 351.7 L 559.9 369.1 L 565.7 384.1 L 566.2 390.3 L 558.8 417.8 L 557.7 430.7 L 551.7 445.7 L 547.8 450.5 L 543.3 452.7 L 536.7 463 L 536.6 468.2 L 534.6 469.4 L 536 469.8 L 531.4 477 L 530.5 484.9 L 522.8 497.7 L 519.5 524.5 L 513.8 528.3 L 493.5 531 L 480.5 542.7 L 472.4 543.8 L 473.9 546.5 L 475.6 545.6 L 474.8 550.6 L 471.7 546 L 468.9 546.6 L 467 542.8 L 462 540.6 L 463.9 538.4 L 463 535.9 L 460.7 535.8 L 456.5 540.1 L 453.4 537.5 L 455.9 537.6 L 458.5 533.5 L 455.6 530.4 L 449.4 534.2 L 452.8 535.4 L 438.5 545.3 L 424.8 538.2 L 415.5 536.4 L 411.7 537.9 L 406.5 533.2 L 398.6 530.3 L 390.9 519.9 L 391.8 510.7 L 390.2 506.1 L 380.6 493.7 L 383.3 492.8 L 384.7 494.2 L 384.6 490.5 L 374.9 494.7 L 370.7 494.2 L 374.8 485.1 L 374.6 481.1 L 369.4 471.9 L 364.4 486.9 L 354.2 488.4 L 355.9 483.4 L 360.6 483.4 L 361.9 471.8 L 367.5 462.9 L 366.4 457.2 L 368.2 455.6 L 365.6 447.8 L 365.7 451.5 L 358.7 463.7 L 348.5 469.8 L 341.6 479.5 L 342.6 484.4 L 340.4 482.6 L 338.5 483.8 L 331.9 478.3 L 333.1 476.8 L 336 478.3 L 333.1 468.7 L 326.8 458 L 321.5 456.7 L 318.9 450.4 L 320.5 450.1 L 320.6 447.3 L 313.4 442.2 L 307.6 441.9 L 301.9 438.5 L 295 439.3 L 281.5 431.6 L 253.7 434.7 L 233 443.1 L 215.2 443.6 L 200.6 452.4 L 194 454.4 L 184.7 468.1 L 167.5 469.2 L 166.4 467.4 L 158.1 466.7 L 138.4 469 L 133.3 475 L 126.3 476.7 L 113.2 485.6 L 96.2 484.5 L 89.5 481.6 L 84.1 475.9 L 77.1 473.3 L 76.9 462 L 81.5 463.9 L 85.6 457.1 L 85.8 434.6 L 77.9 417.8 L 75.1 397.1 L 66.4 381.8 L 64.7 371.3 L 53.9 354.7 L 55.7 355.6 L 56.1 353.3 L 59 360.1 L 62.2 359.2 L 62.4 356.9 L 56.6 348.1 L 57.3 346.5 L 60.6 349.8 L 60.8 354 L 62.4 352.4 L 64.2 356.7 L 65.4 357.7 L 67 356.2 L 67 350.1 L 56.9 330.3 L 57.8 322.4 L 61.2 316.2 L 60.3 305.4 L 64.6 295.1 L 65.8 294.3 L 66.1 303.3 L 73.3 294.3 L 82.7 289.7 L 98.6 278.4 L 107.4 279.3 L 124.5 273.1 L 129 269.5 L 135 270 L 152.9 264.2 L 157.2 260.4 L 163.5 249.1 L 170 244.2 L 167.5 235.1 L 169.8 230.2 L 177.9 222 L 185.4 236.4 L 185.8 229.8 L 188.8 231.1 L 189.4 228.4 L 184.5 222.7 L 186.2 221.7 L 186 219.2 L 187.5 218.8 L 189.2 221.3 L 191.5 219.7 L 200.7 221.6 L 196.1 220.2 L 199.2 214.5 L 197.4 215.9 L 195.8 213.1 L 196.5 209.6 L 199.7 206.7 L 204.4 208.9 L 204.6 207.1 L 202.5 207.2 L 201.6 205.2 L 204.1 203.1 L 208.1 204.7 L 205.9 199.4 L 211 196.3 L 211.6 193.4 L 212 196.9 L 214 196.1 L 214.9 198.1 L 216.6 196.5 L 217 189.7 L 219.6 192.1 L 221.4 190.3 L 223.5 192.1 L 227.7 186.7 L 234.8 190.4 L 243.9 199.3 L 242.5 207.4 L 243.6 206.1 L 244.8 207 L 244.4 203 L 249 200.1 L 255.1 201.6 L 257 205.2 L 257.7 201.4 L 262.4 204.9 L 262.4 201.1 L 265.1 200.8 L 262 198.5 L 263.1 197.3 L 259.1 195.1 L 264.9 184.4 L 270.3 180.9 L 269.1 176.4 L 272 172.9 L 274.8 172.4 L 274.9 169.6 L 278 171.2 L 278.1 168.8 L 283.3 164.9 L 285.2 167.6 L 295.5 166.4 L 297.5 167.8 L 298.8 165.7 L 301.4 165.6 L 300.9 159.5 L 290 155 L 291.8 153.4 L 294.3 155.1 L 296.6 154 L 300.9 157.6 L 304.5 156.3 L 307.3 160.2 L 322.9 164.7 L 326.9 163.8 L 330.7 166.5 L 333.1 166.9 L 342 161.7 L 339.3 166.7 L 342.2 166 L 344 169.5 L 346.3 169.6 L 346.4 165.7 L 349.8 163.4 L 355 168.5 L 349.8 174.2 L 350.5 177 L 348.8 179.9 L 346.7 178.8 L 342.1 180.9 L 342.4 189.1 L 335.5 199.9 L 336.1 202.1 L 346.7 210.6 L 351.9 212.1 L 352.9 214.8 L 355.7 214.6 L 364.6 219.3 L 371.5 225.7 L 381.1 228.1 L 384.1 233.8 L 394.1 238.8 L 400.1 237.7 L 404.2 235 L 411.5 217.2 L 414.3 203.8 L 412.3 187.4 L 414.1 176.2 L 418.1 173.6 L 415.1 168.5 L 417.4 163.7 L 418.5 164.7 L 421.1 150.4 L 424.8 147.3 L 426.7 147.8 L 426 149.4 L 428.9 152.6 L 430.1 161.7 Z M 457.6 577.7 L 460.6 577.4 L 473.7 584 L 478.9 582.6 L 480.4 584.1 L 482.2 581.1 L 488.1 581.3 L 490.2 578.7 L 493.4 579.1 L 494.6 577.6 L 497.7 578.8 L 499.3 601.9 L 497.7 597.7 L 494 608 L 494.3 618.5 L 492.3 619.2 L 491.2 617.5 L 490.5 615.7 L 492.5 614.1 L 489.6 612.7 L 488.1 616 L 486.1 611.7 L 485.4 619.1 L 482.3 618.1 L 483.3 620.2 L 480.7 626.1 L 476.6 624.2 L 470.2 624.9 L 469.6 621.9 L 472.3 620.9 L 468.1 620.4 L 463.2 614.1 L 459.5 602.1 L 462.9 606.6 L 463.5 604.3 L 461.2 600.7 L 460 601.5 L 460 598.5 L 454.1 587.9 L 452.5 581 L 453.5 575.8 Z M 363.2 496.2 L 367.4 496 L 369.9 498 L 364.2 498.7 L 361.3 501.5 L 358.3 500 L 352.6 500.8 L 349.8 498.6 L 351.1 496.4 L 359.9 493.9 L 363.1 494.4 Z M 274.8 155.9 L 283.1 153.5 L 286.5 156.7 L 279 163 L 273.4 159.1 L 271.8 153.5 Z M 352 187.4 L 354.3 187.2 L 352.4 191 L 355 192.4 L 354.3 193.8 L 347.2 192.8 L 348.4 188.2 L 351.3 185.8 Z M 495 560.6 L 498.8 564.4 L 499 567.5 L 496.4 569 L 492.1 562.5 Z"
+          },
+          {
+            "code": "NZ",
+            "id": "w-nz",
+            "region": "oceania",
+            "colorIndex": 1,
+            "name": {
+              "ja": "ニュージーランド",
+              "en": "New Zealand"
+            },
+            "capital": {
+              "ja": "ウェリントン",
+              "en": "Wellington"
+            },
+            "decoys": [
+              {
+                "ja": "オークランド",
+                "en": "Auckland"
+              },
+              {
+                "ja": "クライストチャーチ",
+                "en": "Christchurch"
+              },
+              {
+                "ja": "クイーンズタウン",
+                "en": "Queenstown"
+              }
+            ],
+            "trivia": {
+              "ja": "首都ウェリントンは世界最南端の首都で、北島と南島の2大島からなります。",
+              "en": "Wellington is the world's southernmost sovereign capital."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 780,
+              "y": 633.5
+            },
+            "path": "M 813.2 586 L 823.7 580 L 821.8 585.8 L 824.4 581.2 L 828.2 581.6 L 824.9 585.3 L 829.1 583 L 825.3 588.5 L 825.5 592.6 L 828 593.8 L 814.5 615 L 807 620.1 L 808.4 621.5 L 805.7 623.5 L 807.8 623.1 L 809.3 626.2 L 812.7 627.1 L 812.6 630.6 L 805.4 630.1 L 806.5 628.8 L 805.1 628 L 802.8 630.5 L 799.5 627.6 L 801.4 631 L 789.4 637.5 L 788.3 649 L 786.4 649 L 787.8 651.3 L 782.6 662.9 L 783.6 666.3 L 779.1 667.6 L 769.7 678.8 L 765.4 680 L 753.2 679.8 L 751.3 675.7 L 746.4 675.4 L 742.6 671.4 L 740.4 673.1 L 732.3 672.3 L 734.7 667.9 L 731.3 669.4 L 732.2 666.7 L 729.3 668 L 729.2 665.6 L 735.8 663.4 L 733.3 663.2 L 735.6 660.2 L 732.3 660.4 L 732.5 659 L 734.7 657.9 L 734.1 656.2 L 737.7 658 L 738.6 655.8 L 736 652.8 L 739 652.1 L 738.2 650 L 740.9 647.5 L 741.6 649.9 L 741.9 646.5 L 745.7 643.4 L 747.2 644.6 L 746.6 641.7 L 754.2 633.4 L 761.9 630.4 L 763.3 631.3 L 763.2 628.9 L 771.6 624.7 L 776.8 618.2 L 778.7 618.5 L 777.5 617.2 L 781.5 617 L 780.4 615.5 L 782.2 614.7 L 783 615.9 L 786 610.5 L 786.5 613.4 L 786.8 610.1 L 790.4 606.1 L 792.6 594.7 L 798.4 590.4 L 800.9 580.4 L 807.2 573.2 L 811 573.2 L 808.3 573.6 L 808 575.7 L 811.6 578.7 Z M 815.1 483.7 L 817.4 482.3 L 817.7 483.9 L 825.7 486.9 L 826.2 489.4 L 828.4 488.5 L 831.8 496.9 L 829.4 497.1 L 834.6 505.1 L 833.6 513.5 L 840.8 515.9 L 841.9 519.3 L 844 519.3 L 842.9 507.8 L 846.9 511.8 L 851.1 526.3 L 865.9 531.9 L 875.2 524.9 L 881.9 527.1 L 878.5 540.9 L 874.8 543.7 L 873.9 552.1 L 869 549.4 L 862.8 552.5 L 861.6 557.3 L 863.8 559.2 L 860.4 567.2 L 849.5 584.9 L 841 591.6 L 839.2 588.3 L 835.6 588.4 L 835.4 585 L 832.5 586.2 L 839.1 575 L 839.8 567.9 L 837.2 563.8 L 823.6 556.5 L 821.4 553.4 L 822.4 550.5 L 831.6 545.6 L 834.6 530.3 L 836.2 528.9 L 831.8 517.6 L 833.7 519.5 L 836.2 517.4 L 834.3 515.1 L 830.4 515.1 L 826.8 508 L 829.5 509.7 L 829.4 504 L 824.8 502.2 L 823.3 498.9 L 826.5 505.4 L 825.1 505.9 L 817 493.1 L 819.7 489.7 L 816.5 492.5 L 813.2 487.9 L 814.2 485 L 808 476.3 L 812.3 475.9 L 811.3 477.6 Z M 750.2 684.5 L 748.9 685.8 L 751.5 686.7 L 751.5 688.4 L 742.3 691.9 L 745.8 685.3 L 745.7 681.5 L 747.8 681.4 Z M 948.8 628.3 L 946.2 630.5 L 944.7 628.8 L 946.8 633.7 L 944.6 634.9 L 943.1 633.5 L 944.1 630.3 L 940.4 629.8 L 943.9 627.9 Z"
+          },
+          {
+            "code": "PG",
+            "id": "w-pg",
+            "region": "oceania",
+            "colorIndex": 2,
+            "name": {
+              "ja": "パプアニューギニア",
+              "en": "Papua New Guinea"
+            },
+            "capital": {
+              "ja": "ポートモレスビー",
+              "en": "Port Moresby"
+            },
+            "decoys": [
+              {
+                "ja": "ラエ",
+                "en": "Lae"
+              },
+              {
+                "ja": "マダン",
+                "en": "Madang"
+              },
+              {
+                "ja": "マウントハーゲン",
+                "en": "Mount Hagen"
+              }
+            ],
+            "trivia": {
+              "ja": "800以上の言語が話される、世界で最も言語的多様性に富む国です。",
+              "en": "The most linguistically diverse nation on Earth, with over 800 languages spoken."
+            },
+            "isSmall": false,
+            "center": {
+              "x": 447.6,
+              "y": 94.8
+            },
+            "path": "M 406 126.9 L 406 98.5 L 404.6 96.4 L 406 91.4 L 406.4 43.9 L 438.1 54.3 L 445.2 59.1 L 450.4 59.4 L 466.7 72 L 466.5 79.4 L 489.5 87.7 L 492.5 91 L 493 95.4 L 481.8 97.6 L 484.7 104.6 L 496.6 113.9 L 502.4 126 L 510.2 125.7 L 511 131.7 L 520.5 134.2 L 517.3 135.7 L 518.8 138.3 L 531.1 141.2 L 526 142.1 L 528.6 144.9 L 524.4 146.6 L 517.2 142.7 L 492.1 139.1 L 482.6 130.3 L 481.9 126.1 L 477.7 124.7 L 470.1 113.5 L 450.8 107 L 446.2 109.4 L 440 105.6 L 443.6 111.8 L 438.2 112.5 L 439.5 115.1 L 425.6 116.7 L 421.6 115 L 433.1 118.6 L 436.4 122.3 L 436.3 124.8 L 427.2 129.6 L 421.9 127.5 L 408 128.2 Z M 544.6 65.3 L 547.2 64.3 L 550.8 65.9 L 550.1 72 L 545.5 75.2 L 546.7 80.1 L 539.6 81.3 L 535.9 86 L 526.3 90.4 L 515.9 90.7 L 499.3 82.8 L 500.5 80.3 L 518.2 80.9 L 521.5 74.4 L 522.7 80.9 L 529.7 80.8 L 537.1 73.8 L 541.5 72.8 L 540.5 64.1 Z M 557.9 71.2 L 557 72.1 L 555.1 69.7 L 554.2 63.2 L 549.2 56.3 L 529.8 45.6 L 530.8 43.4 L 546.1 52.1 L 558.6 62.9 L 560 66.1 Z M 595.8 95.8 L 592.8 98 L 588 96.2 L 586.3 90.9 L 580.7 86.1 L 580.2 79.9 L 584.9 82.2 Z M 483.2 35.7 L 487.9 36.9 L 476.6 38.8 L 478 35.9 Z"
+          },
+          {
+            "code": "SB",
+            "id": "w-sb",
+            "region": "oceania",
+            "colorIndex": 3,
+            "name": {
+              "ja": "ソロモン諸島",
+              "en": "Solomon Islands"
+            },
+            "capital": {
+              "ja": "ホニアラ",
+              "en": "Honiara"
+            },
+            "decoys": [
+              {
+                "ja": "ギゾ",
+                "en": "Gizo"
+              },
+              {
+                "ja": "アウキ",
+                "en": "Auki"
+              },
+              {
+                "ja": "キラキラ",
+                "en": "Kirakira"
+              }
+            ],
+            "trivia": {
+              "ja": "南太平洋に浮かぶ約900以上の島々からなる美しい熱帯の島国です。",
+              "en": "A tropical Melanesian archipelago of more than 900 islands in the South Pacific."
+            },
+            "isSmall": true,
+            "center": {
+              "x": 648.6,
+              "y": 133.2
+            },
+            "path": "M 643.9 128.8 L 646.7 130.9 L 651.5 130.8 L 657.4 136.4 L 645.2 135.5 L 642.2 132.2 L 642.3 129.3 Z M 656.5 116.6 L 659.7 120.4 L 659 122.8 L 661.7 124.9 L 664.3 133.2 L 656.8 124.9 L 654.5 117.3 Z M 645.5 119.4 L 633.7 113.1 L 627.5 106.7 L 639.9 112.9 L 645.1 116.7 Z M 668.8 143.2 L 673.7 144 L 677.1 148.8 L 669.7 147.4 L 666.5 145.5 L 665.9 142.8 L 663.4 142.4 L 663.6 140.8 Z M 615.2 104 L 614.6 105.2 L 610.3 103.9 L 602.1 95.1 L 609.4 98.4 Z M 618.7 115.6 L 620.4 119 L 619.4 120.4 L 616.1 116 L 611.8 115.9 L 615.2 112.1 Z"
+          },
+          {
+            "code": "NC",
+            "id": "w-nc",
+            "region": "oceania",
+            "colorIndex": 4,
+            "name": {
+              "ja": "ニューカレドニア",
+              "en": "New Caledonia"
+            },
+            "capital": {
+              "ja": "ヌメア",
+              "en": "Noumea"
+            },
+            "decoys": [
+              {
+                "ja": "ブーライユ",
+                "en": "Bourail"
+              },
+              {
+                "ja": "コネ",
+                "en": "Kone"
+              },
+              {
+                "ja": "イル・デ・パン",
+                "en": "Isle of Pines"
+              }
+            ],
+            "trivia": {
+              "ja": "「天国にいちばん近い島」として知られ、世界最大級のラグーンが世界遺産です。",
+              "en": "Home to one of the world's largest UNESCO-listed coral lagoons."
+            },
+            "isSmall": true,
+            "center": {
+              "x": 716.6,
+              "y": 287.6
+            },
+            "path": "M 700.3 272.9 L 712.8 279.9 L 718.8 286.7 L 735 297.9 L 735.4 301.1 L 729 300.2 L 709.5 287 L 699.9 276 L 698.5 271.5 Z"
+          },
+          {
+            "code": "FJ",
+            "id": "w-fj",
+            "region": "oceania",
+            "colorIndex": 5,
+            "name": {
+              "ja": "フィジー",
+              "en": "Fiji"
+            },
+            "capital": {
+              "ja": "スバ",
+              "en": "Suva"
+            },
+            "decoys": [
+              {
+                "ja": "ナンディ",
+                "en": "Nadi"
+              },
+              {
+                "ja": "ラウトカ",
+                "en": "Lautoka"
+              },
+              {
+                "ja": "ランバサ",
+                "en": "Labasa"
+              }
+            ],
+            "trivia": {
+              "ja": "330以上の島々からなり、7人制ラグビーの強豪国として世界に知られます。",
+              "en": "An archipelago of over 330 islands and a global powerhouse in rugby sevens."
+            },
+            "isSmall": true,
+            "center": {
+              "x": 874.9,
+              "y": 240.6
+            },
+            "path": "M 878.6 234.4 L 882.6 238.1 L 883.5 243.8 L 874.5 246.3 L 866.5 243.8 L 865.8 240.9 L 868.8 236.6 Z M 900.4 218.5 L 894.9 224.6 L 894.9 226.1 L 899.5 223.1 L 899.5 226.1 L 890.3 225.6 L 884 229.1 L 881.4 226.6 L 882.5 224.4 Z"
+          }
+        ]
+      }
+    }
   };
 })(window);

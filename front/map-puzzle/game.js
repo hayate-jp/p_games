@@ -920,6 +920,21 @@
     const offsetY = getDragVerticalOffset(pointerType);
     const probeX = clientX;
     const probeY = clientY - offsetY;
+
+    // 1. Direct hit on the real SVG polygon slot or enlarged small-piece hit area
+    try {
+      const hitEl = document.elementFromPoint(probeX, probeY);
+      if (hitEl) {
+        const slotId = hitEl.getAttribute('data-slot-id') || hitEl.getAttribute('data-hit-id');
+        if (slotId === item.id) {
+          return true;
+        }
+      }
+    } catch (_err) {
+      // Fall through to magnetic distance check
+    }
+
+    // 2. Magnetic snap radius around piece center
     const coords = clientToMapCoords(probeX, probeY);
     const dx = coords.x - item.center.x;
     const dy = coords.y - item.center.y;
