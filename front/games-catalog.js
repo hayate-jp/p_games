@@ -933,6 +933,39 @@
         linkLabel: '▶ Play Map Puzzle',
         tags: ['Japan & World', 'Expert Capital Quiz', 'JA / EN']
       }
+    },
+    {
+      id: 'vocab',
+      trackGame: 'vocab_quiz',
+      href: './vocab/index.html',
+      status: 'live',
+      kind: 'game',
+      categoryId: 'puzzle_physics',
+      subcategoryId: 'kids_learning',
+      icon: '📚',
+      accent: '#2563eb',
+      ctaClass: 'vocab',
+      aiAssist: false,
+      tempo: 'casual',
+      isNew: true,
+      ja: {
+        title: '英単語クイズ 10問4択（5段階レベル）',
+        shortTitle: '英単語クイズ',
+        pill: '英語学習クイズ（幼稚園〜一般教養）',
+        desc: '英語母語圏の学年基準に沿った5段階レベル対応の1回10問・4択英単語クイズ。幼稚園レベルはイラスト同時表示、発音読み上げ・レベル別解説・復習リスト付き。',
+        ctaLabel: '📚 英単語クイズ',
+        linkLabel: '▶ 英単語クイズに挑戦',
+        tags: ['5段階レベル', '発音読み上げ', '解説＆復習リスト']
+      },
+      en: {
+        title: 'English Vocabulary 4-Choice Quiz (5 Levels)',
+        shortTitle: 'Vocab Quiz',
+        pill: 'English Learning Quiz (K–General)',
+        desc: '10-question 4-choice English vocabulary quiz across 5 native grade levels from Kindergarten (with instant illustrations) to General Education, with pronunciation and review list.',
+        ctaLabel: '📚 Vocab Quiz',
+        linkLabel: '▶ Play Vocab Quiz',
+        tags: ['5 Levels', 'Speech Read-Aloud', 'Review List']
+      }
     }
   ];
 

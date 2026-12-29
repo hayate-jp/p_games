@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>英単語クイズ 10問4択｜5段階レベル対応</title>
+  <meta name="description" content="英語母語圏の学年基準に沿った5段階レベル（幼稚園〜一般教養）対応の1回10問・4択英単語クイズ。発音読み上げ・解説・復習リスト付き。" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <a href="../index.html" class="back-portal-link" aria-label="ポータルトップへ戻る">
+        <span aria-hidden="true">🏠</span>
+        <span>ポータルへ戻る</span>
+      </a>
+      <div class="header-brand">
+        <span class="brand-icon" aria-hidden="true">📚</span>
+        <span class="brand-title">英単語クイズ 10問4択</span>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- スタート画面 -->
+      <section id="screen-start" class="screen is-active" aria-labelledby="start-title">
+        <div class="hero-card">
+          <div class="hero-badge">英語母語圏基準・5段階レベル</div>
+          <h1 id="start-title" class="hero-title">英単語4択クイズ</h1>
+          <p class="hero-desc">
+            幼稚園から一般教養まで5つのレベルに挑戦！<br />
+            1回10問・発音読み上げ・詳しい解説・復習リスト付きで楽しく語彙力アップ。
+          </p>
+        </div>
+
+        <div class="level-section">
+          <h2 class="section-label">レベルを選んでください</h2>
+          <div id="level-grid" class="level-grid" role="radiogroup" aria-label="レベル選択"></div>
+        </div>
+
+        <div class="start-actions">
+          <button id="btn-start-quiz" type="button" class="primary-btn start-btn">
+            <span aria-hidden="true">▶</span>
+            <span>クイズをはじめる（10問）</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- クイズ画面 -->
+      <section id="screen-quiz" class="screen" aria-label="クイズ出題画面">
+        <div class="quiz-topbar">
+          <div class="quiz-topbar-left">
+            <span id="quiz-level-badge" class="level-pill">レベル</span>
+            <span id="quiz-progress-text" class="progress-text" aria-live="polite">1 / 10</span>
+          </div>
+          <div class="quiz-topbar-right">
+            <span id="quiz-score-text" class="score-pill">スコア: 0</span>
+            <button id="btn-quit-quiz" type="button" class="ghost-btn quit-btn" aria-label="レベル選択へ戻る">
+              中断
+            </button>
+          </div>
+        </div>
+
+        <div
+          id="quiz-progress-bar"
+          class="progress-track"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="10"
+          aria-valuenow="1"
+          aria-label="出題の進捗"
+        >
+          <div id="quiz-progress-fill" class="progress-fill"></div>
+        </div>
+
+        <article id="question-card" class="question-card">
+          <!-- 幼稚園レベル専用：問題と同時に表示する正解イラストエリア -->
+          <div id="kindergarten-visual" class="kinder-visual" hidden>
+            <div class="kinder-visual-caption">イラストを見て えらぼう！</div>
+            <div id="kindergarten-visual-stage" class="kinder-visual-stage" aria-hidden="true"></div>
+          </div>
+
+          <div class="word-header">
+            <p id="question-prompt" class="question-prompt">この英単語の意味はどれ？</p>
+            <div class="word-row">
+              <h2 id="question-word" class="question-word" lang="en">apple</h2>
+              <button
+                id="btn-speak"
+                type="button"
+                class="speak-btn"
+                aria-label="英単語の発音を聞く"
+              >
+                <span aria-hidden="true">🔊</span>
+                <span class="speak-label">発音をきく</span>
+              </button>
+            </div>
+            <p id="speech-note" class="speech-note" hidden>お使いのブラウザは音声読み上げに未対応です</p>
+          </div>
+
+          <div id="choices-grid" class="choices-grid" role="group" aria-label="4択の回答ボタン"></div>
+        </article>
+
+        <!-- 回答後フィードバック＆解説エリア -->
+        <section id="feedback-panel" class="feedback-panel" aria-live="polite" hidden>
+          <div id="feedback-banner" class="feedback-banner">
+            <span id="feedback-icon" class="feedback-icon" aria-hidden="true">⭕</span>
+            <div class="feedback-heading-wrap">
+              <strong id="feedback-title" class="feedback-title">正解！</strong>
+              <span id="feedback-answer" class="feedback-answer"></span>
+            </div>
+          </div>
+
+          <div id="explanation-body" class="explanation-body"></div>
+
+          <div class="feedback-actions">
+            <button id="btn-next" type="button" class="primary-btn next-btn">
+              <span>次の問題へ</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </section>
+      </section>
+
+      <!-- リザルト画面 -->
+      <section id="screen-result" class="screen" aria-labelledby="result-heading">
+        <div class="result-card">
+          <div id="result-badge" class="result-badge" aria-hidden="true">🏆</div>
+          <p id="result-level-label" class="result-level-label">レベル名</p>
+          <h2 id="result-heading" class="result-title">称号タイトル</h2>
+          <p id="result-subtitle" class="result-subtitle">おつかれさまでした！</p>
+
+          <div class="result-score-box">
+            <div class="result-score-main">
+              <span id="result-score" class="result-score-num">0</span>
+              <span class="result-score-denom">/ 10</span>
+            </div>
+            <div class="result-score-meta">
+              <span id="result-new-best" class="new-best-pill" hidden>🎉 自己ベスト更新！</span>
+              <span id="result-best-score" class="best-score-text">ベストスコア: 0 / 10</span>
+            </div>
+          </div>
+
+          <div class="result-actions">
+            <button id="btn-retry" type="button" class="primary-btn">
+              <span aria-hidden="true">🔄</span>
+              <span>もう一度挑戦</span>
+            </button>
+            <button id="btn-back-start" type="button" class="secondary-btn">
+              <span aria-hidden="true">📋</span>
+              <span>レベル選択へ戻る</span>
+            </button>
+          </div>
+        </div>
+
+        <section id="review-section" class="review-section" aria-labelledby="review-heading">
+          <h3 id="review-heading" class="review-heading">間違えた単語の復習リスト</h3>
+          <div id="review-perfect" class="review-perfect" hidden>
+            <span class="review-perfect-icon" aria-hidden="true">🌟</span>
+            <p>全問正解！パーフェクトです！この調子で次のレベルにも挑戦してみよう。</p>
+          </div>
+          <ul id="review-list" class="review-list"></ul>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script src="../ga-tracker.js" defer></script>
+  <script src="./game.js" defer></script>
+</body>
+</html>
