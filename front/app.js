@@ -297,31 +297,103 @@
     });
   }
 
+  function createQuickLaunchButton(item, l) {
+    const a = document.createElement('a');
+    a.href = item.href;
+    a.className = `cta-btn ${item.ctaClass || ''}`.trim();
+    a.setAttribute('data-track-game', item.trackGame || item.id);
+    a.setAttribute('data-track-area', 'hero');
+    a.setAttribute('data-track-category', item.categoryId);
+    a.setAttribute('data-track-subcategory', item.subcategoryId);
+
+    const labelSpan = document.createElement('span');
+    labelSpan.textContent = item[l].ctaLabel || item[l].shortTitle;
+    const arrowSpan = document.createElement('span');
+    arrowSpan.textContent = '▶';
+    arrowSpan.setAttribute('aria-hidden', 'true');
+
+    a.appendChild(labelSpan);
+    a.appendChild(arrowSpan);
+    return a;
+  }
+
   function renderHeroQuickLaunch() {
     if (!dom.heroQuickLaunch) return;
     const l = langKey();
     dom.heroQuickLaunch.textContent = '';
 
-    catalog.ITEMS.forEach((item) => {
-      if (item.status !== 'live' || !item.href) return;
-      const a = document.createElement('a');
-      a.href = item.href;
-      a.className = `cta-btn ${item.ctaClass || ''}`.trim();
-      a.setAttribute('data-track-game', item.trackGame || item.id);
-      a.setAttribute('data-track-area', 'hero');
-      a.setAttribute('data-track-category', item.categoryId);
-      a.setAttribute('data-track-subcategory', item.subcategoryId);
+    const liveItems = catalog.ITEMS.filter((item) => item.status === 'live' && item.href);
+    const tiers = Array.isArray(catalog.QUICK_LAUNCH_TIERS) ? catalog.QUICK_LAUNCH_TIERS : [];
 
-      const labelSpan = document.createElement('span');
-      labelSpan.textContent = item[l].ctaLabel || item[l].shortTitle;
-      const arrowSpan = document.createElement('span');
-      arrowSpan.textContent = '▶';
-      arrowSpan.setAttribute('aria-hidden', 'true');
+    if (tiers.length === 0) {
+      const row = document.createElement('div');
+      row.className = 'cta-row';
+      liveItems.forEach((item) => row.appendChild(createQuickLaunchButton(item, l)));
+      dom.heroQuickLaunch.appendChild(row);
+      return;
+    }
 
-      a.appendChild(labelSpan);
-      a.appendChild(arrowSpan);
-      dom.heroQuickLaunch.appendChild(a);
+    const assignedIds = new Set();
+
+    tiers.forEach((tier) => {
+      const groupNodes = [];
+
+      tier.groups.forEach((group) => {
+        const matched = liveItems.filter((item) => {
+          const itemGroup = item.quickLaunchGroup || (item.kind === 'tool' ? 'other' : 'puzzle_action');
+          return itemGroup === group.id;
+        });
+        if (matched.length === 0) return;
+
+        matched.forEach((item) => assignedIds.add(item.id));
+
+        const subWrap = document.createElement('div');
+        subWrap.className = 'cta-subgroup';
+        subWrap.setAttribute('data-cta-group', group.id);
+
+        const groupLabel = group[l] && group[l].label;
+        if (groupLabel) {
+          const subLabel = document.createElement('div');
+          subLabel.className = 'cta-subgroup-label';
+          subLabel.textContent = `${group.icon ? group.icon + ' ' : ''}${groupLabel}`;
+          subWrap.appendChild(subLabel);
+        }
+
+        const row = document.createElement('div');
+        row.className = 'cta-row';
+        matched.forEach((item) => row.appendChild(createQuickLaunchButton(item, l)));
+        subWrap.appendChild(row);
+
+        groupNodes.push(subWrap);
+      });
+
+      if (groupNodes.length === 0) return;
+
+      const tierEl = document.createElement('div');
+      tierEl.className = `cta-tier cta-tier--${tier.id}`;
+      tierEl.setAttribute('data-cta-tier', tier.id);
+
+      const tierHeader = document.createElement('div');
+      tierHeader.className = 'cta-tier-label';
+      tierHeader.textContent = `${tier.icon ? tier.icon + ' ' : ''}${tier[l].label}`;
+      tierEl.appendChild(tierHeader);
+
+      const body = document.createElement('div');
+      body.className = 'cta-tier-body';
+      groupNodes.forEach((node) => body.appendChild(node));
+      tierEl.appendChild(body);
+
+      dom.heroQuickLaunch.appendChild(tierEl);
     });
+
+    // 未分類の稼働中アイテムがあればフォールバックで末尾に追加
+    const unassigned = liveItems.filter((item) => !assignedIds.has(item.id));
+    if (unassigned.length > 0) {
+      const row = document.createElement('div');
+      row.className = 'cta-row';
+      unassigned.forEach((item) => row.appendChild(createQuickLaunchButton(item, l)));
+      dom.heroQuickLaunch.appendChild(row);
+    }
   }
 
   function renderCategoryTabs() {

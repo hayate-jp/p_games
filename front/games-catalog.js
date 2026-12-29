@@ -10,6 +10,63 @@
 (function (global) {
   'use strict';
 
+  const QUICK_LAUNCH_TIERS = [
+    {
+      id: 'learning',
+      icon: '📚',
+      ja: { label: '学習コンテンツ' },
+      en: { label: 'Learning' },
+      groups: [
+        {
+          id: 'learning',
+          icon: '',
+          ja: { label: '' },
+          en: { label: '' }
+        }
+      ]
+    },
+    {
+      id: 'games',
+      icon: '🎮',
+      ja: { label: 'ゲーム' },
+      en: { label: 'Games' },
+      groups: [
+        {
+          id: 'board_logic',
+          icon: '🧠',
+          ja: { label: 'ボード＆論理思考' },
+          en: { label: 'Board & Logic' }
+        },
+        {
+          id: 'card_table',
+          icon: '🃏',
+          ja: { label: 'カード＆テーブル' },
+          en: { label: 'Card & Table' }
+        },
+        {
+          id: 'puzzle_action',
+          icon: '⚡',
+          ja: { label: 'パズル＆アクション' },
+          en: { label: 'Puzzle & Action' }
+        }
+      ]
+    },
+    {
+      id: 'other',
+      icon: '🛠️',
+      ja: { label: 'その他' },
+      en: { label: 'Others' },
+      groups: [
+        {
+          id: 'other',
+          icon: '',
+          ja: { label: '' },
+          en: { label: '' }
+        }
+      ]
+    }
+  ];
+
   const CATEGORIES = [
     {
       id: 'strategy_board_card',
@@ -169,6 +226,7 @@
       href: './reversi/index.html',
       status: 'live',
       kind: 'game',
+      quickLaunchGroup: 'board_logic',
       categoryId: 'strategy_board_card',
       subcategoryId: 'turn_board',
       icon: '⚫⚪',
@@ -202,6 +260,7 @@
       href: './chess/index.html',
       status: 'live',
       kind: 'game',
+      quickLaunchGroup: 'board_logic',
       categoryId: 'strategy_board_card',
       subcategoryId: 'turn_board',
       icon: '♔♕',
@@ -235,6 +294,7 @@
       href: './mnkr/index.html',
       status: 'live',
       kind: 'game',
+      quickLaunchGroup: 'board_logic',
       categoryId: 'strategy_board_card',
       subcategoryId: 'turn_board',
       icon: '🪵🪨',
@@ -268,6 +328,7 @@
       href: './hnfd/index.html',
       status: 'live',
       kind: 'game',
+      quickLaunchGroup: 'card_table',
       categoryId: 'strategy_board_card',
       subcategoryId: 'traditional_card',
       icon: '🎴🌸',
@@ -301,6 +362,7 @@
       href: './sltr/index.html',
       status: 'live',
       kind: 'game',
+      quickLaunchGroup: 'card_table',
       categoryId: 'strategy_board_card',
       subcategoryId: 'traditional_card',
       icon: '🃏♠️',
@@ -334,6 +396,7 @@
       href: './uno/index.html',
       status: 'live',
       kind: 'game',
+      quickLaunchGroup: 'card_table',
       categoryId: 'strategy_board_card',
       subcategoryId: 'traditional_card',
       icon: '🟥🟨',
@@ -367,6 +430,7 @@
       href: './mahjong/index.html',
       status: 'live',
       kind: 'game',
+      quickLaunchGroup: 'card_table',
       categoryId: 'strategy_board_card',
       subcategoryId: 'traditional_card',
       icon: '🀄🀅',
@@ -437,6 +501,7 @@
       href: './sudoku/index.html',
       status: 'live',
       kind: 'game',
+      quickLaunchGroup: 'board_logic',
       categoryId: 'puzzle_physics',
       subcategoryId: 'ai_logic_puzzle',
       icon: '🔢🧠',
@@ -470,6 +535,7 @@
       href: './mns/index.html',
       status: 'live',
       kind: 'game',
+      quickLaunchGroup: 'board_logic',
       categoryId: 'puzzle_physics',
       subcategoryId: 'ai_logic_puzzle',
       icon: '💣🧠',
@@ -503,6 +569,7 @@
       href: './ttls/index.html',
       status: 'live',
       kind: 'game',
+      quickLaunchGroup: 'puzzle_action',
       categoryId: 'puzzle_physics',
       subcategoryId: 'falling_spatial',
       icon: '🧱✨',
@@ -536,6 +603,7 @@
       href: './planet-merge/index.html',
       status: 'live',
       kind: 'game',
+      quickLaunchGroup: 'puzzle_action',
       categoryId: 'puzzle_physics',
       subcategoryId: 'physics_merge_breaker',
       icon: '🪐🕳️',
@@ -569,6 +637,7 @@
       href: './nbk/index.html',
       status: 'live',
       kind: 'game',
+      quickLaunchGroup: 'puzzle_action',
       categoryId: 'puzzle_physics',
       subcategoryId: 'physics_merge_breaker',
       icon: '⚡💥',
@@ -606,6 +675,7 @@
       href: './gdb/index.html',
       status: 'live',
       kind: 'game',
+      quickLaunchGroup: 'puzzle_action',
       categoryId: 'action_shooting',
       subcategoryId: 'physics_runner',
       icon: '🟢✨',
@@ -639,6 +709,7 @@
       href: './crs/index.html',
       status: 'live',
       kind: 'game',
+      quickLaunchGroup: 'puzzle_action',
       categoryId: 'action_shooting',
       subcategoryId: 'physics_runner',
       icon: '🚲💨',
@@ -672,6 +743,7 @@
       href: './stg/index.html',
       status: 'live',
       kind: 'game',
+      quickLaunchGroup: 'puzzle_action',
       categoryId: 'action_shooting',
       subcategoryId: 'danmaku_stg',
       icon: '🌸🌕',
@@ -808,6 +880,7 @@
       href: './geo/index.html',
       status: 'live',
       kind: 'tool',
+      quickLaunchGroup: 'other',
       categoryId: 'utilities',
       subcategoryId: 'map_utility',
       icon: '📍🗺️',
@@ -841,6 +914,7 @@
       href: './memo/index.html',
       status: 'live',
       kind: 'tool',
+      quickLaunchGroup: 'other',
       categoryId: 'utilities',
       subcategoryId: 'text_utility',
       icon: '📝✨',
@@ -874,6 +948,7 @@
       href: './kids-quiz/index.html',
       status: 'live',
       kind: 'game',
+      quickLaunchGroup: 'learning',
       categoryId: 'puzzle_physics',
       subcategoryId: 'kids_learning',
       icon: '🌈✏️',
@@ -907,6 +982,7 @@
       href: './map-puzzle/index.html',
       status: 'live',
       kind: 'game',
+      quickLaunchGroup: 'learning',
       categoryId: 'puzzle_physics',
       subcategoryId: 'falling_spatial',
       icon: '🗺️',
@@ -940,6 +1016,7 @@
       href: './vocab/index.html',
       status: 'live',
       kind: 'game',
+      quickLaunchGroup: 'learning',
       categoryId: 'puzzle_physics',
       subcategoryId: 'kids_learning',
       icon: '📚',
@@ -1041,6 +1118,7 @@
   }
 
   global.PGamesCatalog = {
+    QUICK_LAUNCH_TIERS: QUICK_LAUNCH_TIERS,
     CATEGORIES: CATEGORIES,
     SUBCATEGORIES: SUBCATEGORIES,
     ITEMS: ITEMS,
