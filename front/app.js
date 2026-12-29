@@ -452,12 +452,16 @@
     }
   }
 
-  function createCardElement(item, l) {
+  function createCardElement(item, l, cardIndex) {
     const loc = item[l];
     const isPlanned = item.status !== 'live';
 
     const article = document.createElement('article');
-    article.className = 'card' + (isPlanned ? ' is-planned' : '');
+    article.className = 'card reveal-item' + (isPlanned ? ' is-planned' : '');
+    article.style.setProperty('--item-accent', item.accent || '#FF4D79');
+    if (typeof cardIndex === 'number') {
+      article.style.setProperty('--reveal-delay', `${Math.min(cardIndex, 5) * 45}ms`);
+    }
 
     const cardTop = document.createElement('div');
     cardTop.className = 'card-top';
@@ -540,7 +544,6 @@
       const a = document.createElement('a');
       a.href = item.href;
       a.className = 'card-link';
-      a.style.color = item.accent || '#7dd3fc';
       a.setAttribute('data-track-game', item.trackGame || item.id);
       a.setAttribute('data-track-area', 'card');
       a.setAttribute('data-track-category', item.categoryId);
@@ -659,8 +662,8 @@
 
         const grid = document.createElement('div');
         grid.className = 'features';
-        sg.items.forEach((item) => {
-          grid.appendChild(createCardElement(item, l));
+        sg.items.forEach((item, idx) => {
+          grid.appendChild(createCardElement(item, l, idx));
         });
         subBlock.appendChild(grid);
         subList.appendChild(subBlock);
@@ -669,6 +672,41 @@
       section.appendChild(subList);
       dom.catalogHierarchy.appendChild(section);
     });
+
+    observeRevealItems(dom.catalogHierarchy);
+  }
+
+  // スクロール連動のポップイン出現（IntersectionObserver / 視差効果低減にも対応）
+  let revealObserver = null;
+  function getRevealObserver() {
+    if (revealObserver) return revealObserver;
+    if (typeof window.IntersectionObserver !== 'function') return null;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return null;
+    }
+    revealObserver = new window.IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-visible');
+          revealObserver.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.02, rootMargin: '0px 0px 40px 0px' }
+    );
+    return revealObserver;
+  }
+
+  function observeRevealItems(rootEl) {
+    const scope = rootEl || document;
+    const targets = scope.querySelectorAll('.reveal-item:not(.is-visible)');
+    if (!targets.length) return;
+    const obs = getRevealObserver();
+    if (!obs) {
+      targets.forEach((el) => el.classList.add('is-visible'));
+      return;
+    }
+    targets.forEach((el) => obs.observe(el));
   }
 
   function renderTabsAndHierarchy() {
@@ -734,5 +772,12 @@
   I18N.onChange(() => renderAll(), true);
   if (window.ScoreAPI && typeof window.ScoreAPI.onAuthChange === 'function') {
     window.ScoreAPI.onAuthChange(() => renderAccountNav(), true);
+  }
+
+  // 掲示板セクション等もスクロール出現対象に登録
+  const bbsEl = document.getElementById('bbsSection');
+  if (bbsEl) {
+    bbsEl.classList.add('reveal-item');
+    observeRevealItems(document);
   }
 })();

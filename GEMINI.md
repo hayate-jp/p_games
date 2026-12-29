@@ -25,3 +25,4 @@
 - 管理者権限（掲示板の返信・削除など）は `backend/wrangler.toml` の `ADMIN_LOGIN_IDS`（カンマ区切り、現在 `hayate-jp`）で管理し、既存の Bearer セッション認証で判定すること。
 - D1 にテーブルやカラムを追加した場合は、`backend/schema.sql` と併せて差分適用用の `backend/migration_*.sql` を作成し、本番反映コマンドを案内すること。
 - 新規ゲームやツールを追加した際は、必ずポータルトップからアクセスできるよう `front/games-catalog.js`（クイック起動バー分類用の `quickLaunchGroup`: `learning` / `board_logic` / `card_table` / `puzzle_action` / `other` も必ず指定し、必要に応じ `front/style.css` の `.cta-btn` スタイルも追加）および `front/index.html`（`<noscript>` フォールバック一覧）にリンクを追加すること。
+- ポータルトップのテーマ（ポップ＆ウォーム系フラットデザイン）に合わせて共通UI（`front/i18n.js` の `.pg-lang-toggle` や `front/score-api.js` の `.sapi-*`）の見た目を調整する際は、個別ゲームのダークテーマへ影響させないよう共通JS本体を直接変えず、`front/style.css` の `body.portal-pop` スコープで上書きすること。

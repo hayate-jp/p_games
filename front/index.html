@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ブラウザゲームコレクション | ジャンル別カタログ（思考ボード・AI論理パズル・物理マージ・アクション・STG）</title>
   <meta name="description" content="思考ボード＆カード、AI論理パズル、物理マージ＆ブロック崩し、アクション＆弾幕STG、マップツールまでジャンル別に探せるPC・スマホ対応ブラウザゲーム集。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
 
   <!-- 共通基盤モジュール（ストレージ・GA4計測・共有ランキング・多言語・UIヘルパー・カタログ定義） -->
   <script src="./common/storage.js"></script>
@@ -16,7 +19,17 @@
   <script src="./version.js"></script>
   <link rel="stylesheet" href="./style.css" />
 </head>
-<body>
+<body class="portal-pop">
+  <!-- 背景の幾何学フラット装飾シェイプ（動きの演出） -->
+  <div class="bg-shapes" aria-hidden="true">
+    <span class="bg-shape bg-shape--circle-pink"></span>
+    <span class="bg-shape bg-shape--circle-yellow"></span>
+    <span class="bg-shape bg-shape--ring-mint"></span>
+    <span class="bg-shape bg-shape--tri-blue"></span>
+    <span class="bg-shape bg-shape--pill-orange"></span>
+    <span class="bg-shape bg-shape--dot-grid"></span>
+  </div>
+
   <!-- 画面最上部バージョンバー（Gitリビジョン・最新コミット表示） -->
   <div id="versionBar" class="version-bar" role="status" aria-label="バージョン情報">
     <div class="version-bar-inner">
@@ -55,6 +68,28 @@
 
       <span class="sub-note" data-i18n="sub_note">登録不要・無料・PC / スマートフォン完全対応</span>
     </section>
+
+    <!-- 動きのあるポップ・マーキー帯 -->
+    <div class="pop-marquee" aria-hidden="true">
+      <div class="pop-marquee-track">
+        <div class="pop-marquee-group">
+          <span>PLAY FREE NOW</span><i class="marquee-star">★</i>
+          <span>BOARD &amp; STRATEGY</span><i class="marquee-star">●</i>
+          <span>AI LOGIC PUZZLES</span><i class="marquee-star">▲</i>
+          <span>PHYSICS &amp; ACTION</span><i class="marquee-star">★</i>
+          <span>LEARNING &amp; TOOLS</span><i class="marquee-star">●</i>
+          <span>NO INSTALL NEEDED</span><i class="marquee-star">▲</i>
+        </div>
+        <div class="pop-marquee-group" aria-hidden="true">
+          <span>PLAY FREE NOW</span><i class="marquee-star">★</i>
+          <span>BOARD &amp; STRATEGY</span><i class="marquee-star">●</i>
+          <span>AI LOGIC PUZZLES</span><i class="marquee-star">▲</i>
+          <span>PHYSICS &amp; ACTION</span><i class="marquee-star">★</i>
+          <span>LEARNING &amp; TOOLS</span><i class="marquee-star">●</i>
+          <span>NO INSTALL NEEDED</span><i class="marquee-star">▲</i>
+        </div>
+      </div>
+    </div>
 
     <!-- 階層カタログ操作バー（大カテゴリタブ・AIフィルタ・企画中表示切替） -->
     <section class="catalog-toolbar" aria-label="ゲーム分類フィルタ">
@@ -107,8 +142,8 @@
     </noscript>
 
     <footer>
-      <p>© 2026 Browser Game Collection — Powered by GitHub Pages</p>
-      <p style="margin-top:6px; font-size:0.74rem; color:#64748b;" data-i18n="footer_ga">
+      <p class="footer-copy">© 2026 Browser Game Collection — Powered by GitHub Pages</p>
+      <p class="footer-ga" data-i18n="footer_ga">
         当サイトではアクセス状況の把握とサービス改善のため Google Analytics を利用しています（個人を特定する情報は収集しません）。
       </p>
     </footer>
