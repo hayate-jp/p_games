@@ -76,10 +76,10 @@
       chrome_show: '上部を表示',
       memo_empty: 'まだ記録されたメモがありません。\n「現在地を取得」後に青いマーカーをタップして最初の記録を残しましょう。',
       memo_search_empty: '「{query}」に一致する記録メモがありません。',
-      search_placeholder: '地名・メモで検索…',
-      place_input_label: '場所・地名',
-      place_placeholder: '座標から地名を自動取得（手動入力も可）',
-      place_fetching: '座標から地名を取得しています…',
+      search_placeholder: '住所・メモで検索…',
+      place_input_label: '住所',
+      place_placeholder: '座標から住所を自動取得（手動入力も可）',
+      place_fetching: '座標から住所を取得しています…',
       place_refresh_btn: '再取得',
       item_jump: '地図で見る',
       item_edit: '編集',
@@ -164,10 +164,10 @@
       chrome_show: 'Show Top',
       memo_empty: 'No location memos recorded yet.\nPress "Locate Me" and tap your blue marker to save your first note.',
       memo_search_empty: 'No memos match "{query}".',
-      search_placeholder: 'Search by place or memo…',
-      place_input_label: 'Place / Address',
-      place_placeholder: 'Auto-detected from coordinates (editable)',
-      place_fetching: 'Looking up place name…',
+      search_placeholder: 'Search by address or memo…',
+      place_input_label: 'Address',
+      place_placeholder: 'Auto-detected address from coordinates (editable)',
+      place_fetching: 'Looking up address…',
       place_refresh_btn: 'Refresh',
       item_jump: 'Locate',
       item_edit: 'Edit',
@@ -371,47 +371,158 @@
       .slice(0, MAX_PLACE_NAME_LEN);
   }
 
+  const JP_PREFECTURE_MAP = {
+    'JP-01': { ja: '北海道', en: 'Hokkaido' },
+    'JP-02': { ja: '青森県', en: 'Aomori' },
+    'JP-03': { ja: '岩手県', en: 'Iwate' },
+    'JP-04': { ja: '宮城県', en: 'Miyagi' },
+    'JP-05': { ja: '秋田県', en: 'Akita' },
+    'JP-06': { ja: '山形県', en: 'Yamagata' },
+    'JP-07': { ja: '福島県', en: 'Fukushima' },
+    'JP-08': { ja: '茨城県', en: 'Ibaraki' },
+    'JP-09': { ja: '栃木県', en: 'Tochigi' },
+    'JP-10': { ja: '群馬県', en: 'Gunma' },
+    'JP-11': { ja: '埼玉県', en: 'Saitama' },
+    'JP-12': { ja: '千葉県', en: 'Chiba' },
+    'JP-13': { ja: '東京都', en: 'Tokyo' },
+    'JP-14': { ja: '神奈川県', en: 'Kanagawa' },
+    'JP-15': { ja: '新潟県', en: 'Niigata' },
+    'JP-16': { ja: '富山県', en: 'Toyama' },
+    'JP-17': { ja: '石川県', en: 'Ishikawa' },
+    'JP-18': { ja: '福井県', en: 'Fukui' },
+    'JP-19': { ja: '山梨県', en: 'Yamanashi' },
+    'JP-20': { ja: '長野県', en: 'Nagano' },
+    'JP-21': { ja: '岐阜県', en: 'Gifu' },
+    'JP-22': { ja: '静岡県', en: 'Shizuoka' },
+    'JP-23': { ja: '愛知県', en: 'Aichi' },
+    'JP-24': { ja: '三重県', en: 'Mie' },
+    'JP-25': { ja: '滋賀県', en: 'Shiga' },
+    'JP-26': { ja: '京都府', en: 'Kyoto' },
+    'JP-27': { ja: '大阪府', en: 'Osaka' },
+    'JP-28': { ja: '兵庫県', en: 'Hyogo' },
+    'JP-29': { ja: '奈良県', en: 'Nara' },
+    'JP-30': { ja: '和歌山県', en: 'Wakayama' },
+    'JP-31': { ja: '鳥取県', en: 'Tottori' },
+    'JP-32': { ja: '島根県', en: 'Shimane' },
+    'JP-33': { ja: '岡山県', en: 'Okayama' },
+    'JP-34': { ja: '広島県', en: 'Hiroshima' },
+    'JP-35': { ja: '山口県', en: 'Yamaguchi' },
+    'JP-36': { ja: '徳島県', en: 'Tokushima' },
+    'JP-37': { ja: '香川県', en: 'Kagawa' },
+    'JP-38': { ja: '愛媛県', en: 'Ehime' },
+    'JP-39': { ja: '高知県', en: 'Kochi' },
+    'JP-40': { ja: '福岡県', en: 'Fukuoka' },
+    'JP-41': { ja: '佐賀県', en: 'Saga' },
+    'JP-42': { ja: '長崎県', en: 'Nagasaki' },
+    'JP-43': { ja: '熊本県', en: 'Kumamoto' },
+    'JP-44': { ja: '大分県', en: 'Oita' },
+    'JP-45': { ja: '宮崎県', en: 'Miyazaki' },
+    'JP-46': { ja: '鹿児島県', en: 'Kagoshima' },
+    'JP-47': { ja: '沖縄県', en: 'Okinawa' }
+  };
+
   function formatReverseGeocodePlace(data, lang) {
     if (!data || typeof data !== 'object') return '';
     const addr = data.address && typeof data.address === 'object' ? data.address : {};
     const spotName = typeof data.name === 'string' ? data.name.trim() : '';
+    const isoLvl4 =
+      typeof addr['ISO3166-2-lvl4'] === 'string' ? addr['ISO3166-2-lvl4'].trim().toUpperCase() : '';
+    const jpPref = JP_PREFECTURE_MAP[isoLvl4] || null;
+    const isJapan =
+      (typeof addr.country_code === 'string' && addr.country_code.toLowerCase() === 'jp') ||
+      Boolean(jpPref);
 
-    const pushUnique = (list, val) => {
+    const combineSpotAndAddress = (addressStr) => {
+      if (
+        spotName &&
+        addressStr &&
+        !addressStr.includes(spotName) &&
+        !spotName.includes(addressStr)
+      ) {
+        return sanitizePlaceName(`${spotName}|${addressStr}`);
+      }
+      if (addressStr) return sanitizePlaceName(addressStr);
+      if (spotName) return sanitizePlaceName(spotName);
+      return sanitizePlaceName(data.display_name || '');
+    };
+
+    const pushAddressPart = (
+      list,
+      val,
+      { dedupeSubstring = false, replaceMoreSpecific = false } = {}
+    ) => {
       const s = typeof val === 'string' ? val.trim() : '';
       if (!s) return;
-      if (!list.some((existing) => existing === s || existing.includes(s))) {
-        list.push(s);
+      if (list.some((existing) => existing === s || (dedupeSubstring && existing.includes(s)))) {
+        return;
       }
+      if (replaceMoreSpecific) {
+        const idx = list.findIndex((existing) => s.includes(existing));
+        if (idx !== -1) {
+          list[idx] = s;
+          return;
+        }
+      }
+      list.push(s);
     };
 
     if (lang === 'ja') {
-      const areaParts = [];
-      pushUnique(areaParts, addr.province || addr.state);
-      pushUnique(areaParts, addr.city || addr.town || addr.village || addr.municipality || addr.county);
-      pushUnique(areaParts, addr.city_district);
-      pushUnique(areaParts, addr.suburb || addr.quarter || addr.neighbourhood || addr.hamlet);
-      if (areaParts.length === 0) {
-        pushUnique(areaParts, addr.road);
+      const parts = [];
+      if (!isJapan) {
+        pushAddressPart(parts, addr.country);
       }
+      const prefecture = addr.province || addr.state || (jpPref ? jpPref.ja : '');
+      pushAddressPart(parts, prefecture);
+      pushAddressPart(parts, addr.county);
+      pushAddressPart(parts, addr.city || addr.town || addr.village || addr.municipality);
+      pushAddressPart(parts, addr.city_district);
 
-      const areaStr = areaParts.join(' ');
-      if (spotName && areaStr && !areaStr.includes(spotName) && !spotName.includes(areaStr)) {
-        return sanitizePlaceName(`${spotName}（${areaStr}）`);
+      const localityParts = [];
+      const locOpts = { dedupeSubstring: true, replaceMoreSpecific: true };
+      pushAddressPart(localityParts, addr.suburb, locOpts);
+      pushAddressPart(localityParts, addr.quarter, locOpts);
+      pushAddressPart(localityParts, addr.neighbourhood, locOpts);
+      pushAddressPart(localityParts, addr.hamlet, locOpts);
+      if (localityParts.length === 0) {
+        pushAddressPart(localityParts, addr.road);
       }
-      if (areaStr) return sanitizePlaceName(areaStr);
-      if (spotName) return sanitizePlaceName(spotName);
-      return sanitizePlaceName(data.display_name || '');
+      for (const loc of localityParts) {
+        pushAddressPart(parts, loc);
+      }
+      pushAddressPart(parts, addr.house_number);
+
+      const addressStr = parts.length > 0 ? (isJapan ? parts.join('') : parts.join(' ')) : '';
+      return combineSpotAndAddress(addressStr);
     }
 
     const enParts = [];
-    pushUnique(enParts, spotName);
-    pushUnique(enParts, addr.neighbourhood || addr.suburb || addr.quarter || addr.road);
-    pushUnique(enParts, addr.city || addr.town || addr.village || addr.municipality);
-    pushUnique(enParts, addr.state || addr.province);
-    if (enParts.length > 0) {
-      return sanitizePlaceName(enParts.join(', '));
+    const streetLine = [addr.house_number, addr.road]
+      .filter((v) => typeof v === 'string' && v.trim())
+      .map((v) => v.trim())
+      .join(' ');
+    pushAddressPart(enParts, streetLine);
+
+    const enLocalities = [];
+    const enLocOpts = { dedupeSubstring: true, replaceMoreSpecific: true };
+    pushAddressPart(enLocalities, addr.neighbourhood, enLocOpts);
+    pushAddressPart(enLocalities, addr.quarter, enLocOpts);
+    pushAddressPart(enLocalities, addr.suburb, enLocOpts);
+    pushAddressPart(enLocalities, addr.hamlet, enLocOpts);
+    for (const loc of enLocalities) {
+      pushAddressPart(enParts, loc);
     }
-    return sanitizePlaceName(data.display_name || '');
+
+    pushAddressPart(enParts, addr.city_district);
+    pushAddressPart(enParts, addr.city || addr.town || addr.village || addr.municipality);
+    pushAddressPart(enParts, addr.county);
+    const enState = addr.state || addr.province || (jpPref ? jpPref.en : '');
+    pushAddressPart(enParts, enState);
+    if (!isJapan) {
+      pushAddressPart(enParts, addr.country);
+    }
+
+    const addressStr = enParts.length > 0 ? enParts.join(', ') : '';
+    return combineSpotAndAddress(addressStr);
   }
 
   async function reverseGeocodeCoords(lat, lng, lang, { force = false } = {}) {
@@ -434,7 +545,7 @@
         `https://nominatim.openstreetmap.org/reverse?format=jsonv2` +
         `&lat=${encodeURIComponent(lat.toFixed(6))}` +
         `&lon=${encodeURIComponent(lng.toFixed(6))}` +
-        `&zoom=16&addressdetails=1` +
+        `&zoom=18&addressdetails=1` +
         `&accept-language=${encodeURIComponent(langKey)}`;
       const res = await fetch(url, {
         method: 'GET',
