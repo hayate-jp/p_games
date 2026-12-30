@@ -1633,7 +1633,7 @@
       };
       this.pendingImages = sanitizeImageList(memo.images);
       this.imageProcessing = false;
-      this.placeEditedManually = Boolean(existingPlace);
+      this.placeEditedManually = false;
       this.setModalImageError('');
 
       this.updateModalModeLabels();
@@ -1647,9 +1647,7 @@
       if (this.memoImageInputEl) this.memoImageInputEl.value = '';
       this.memoModal.classList.add('open');
       this.memoModal.setAttribute('aria-hidden', 'false');
-      if (!existingPlace) {
-        this.fetchPlaceNameForDraft({ force: false });
-      }
+      this.fetchPlaceNameForDraft({ force: false });
       setTimeout(() => {
         this.memoInputEl.focus();
         const len = this.memoInputEl.value.length;
